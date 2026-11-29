@@ -8,6 +8,7 @@ v0.8.5: Added test database support for isolated testing.
 """
 
 import os
+import tempfile
 from pathlib import Path
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -31,9 +32,8 @@ _database_url = os.getenv("DATABASE_URL")
 
 if IS_TEST_ENV:
     # Use separate test database in test environment (fast isolated pytest unit tests)
-    TEST_DB_PATH = os.getenv(
-        "TEST_DB_PATH", "/tmp/soc_copilot_test.db"
-    )  # nosec B108 - test-only path
+    _default_test_db = (Path(tempfile.gettempdir()) / "soc_copilot_test.db").as_posix()
+    TEST_DB_PATH = Path(os.getenv("TEST_DB_PATH", _default_test_db)).as_posix()
     _database_url = f"sqlite+aiosqlite:///{TEST_DB_PATH}"
 
 if not _database_url:
@@ -62,7 +62,7 @@ if IS_SQLITE or (IS_TEST_ENV):
         DB_PATH = DATA_DIR / "app.db"
 
     if not DATABASE_URL.startswith("sqlite+aiosqlite:///"):
-        DATABASE_URL = f"sqlite+aiosqlite:///{DB_PATH}"
+        DATABASE_URL = f"sqlite+aiosqlite:///{DB_PATH.as_posix()}"
 
     engine = create_async_engine(
         DATABASE_URL,
