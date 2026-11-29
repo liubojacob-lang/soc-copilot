@@ -205,6 +205,18 @@ cmd_sync_data() {
     success "数据同步完成！"
 }
 
+# 跨平台拷贝目录内容到容器：使用 tar 流 + docker cp -，
+# 避免 Windows Docker CLI 对 `docker cp src/. dst/` 剥离尾部 `/.` 导致嵌套成 `/dst/src/...`
+# 仅对 docker 调用关闭 MSYS2 路径转换，避免影响 curl -o /dev/null 等宿主机命令
+copy_dir_to_container() {
+    local src="$1"
+    local container="$2"
+    local dst="$3"
+    shift 3
+    MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*" docker exec -u 0 "$container" mkdir -p "$dst"
+    tar -C "$src" "$@" -cf - . | MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*" docker cp - "${container}:${dst}"
+}
+
 # 极速增量更新前端 (宿主机增量编译 + 容器热注入，无需耗时几分钟全量打包)
 fast_update_frontend() {
     info "正在利用宿主机快速增量构建前端静态产物..."
@@ -235,18 +247,17 @@ fast_update_frontend() {
     fi
 
     info "正在将构建产物热注入容器 soc-frontend-sim 并平滑重启..."
-    docker exec -u 0 soc-frontend-sim rm -rf /app/Desktop /app/Users /app/frontend /app/.next/server /app/.next/static 2>/dev/null || true
-    docker cp "$app_src/." soc-frontend-sim:/app/
-    if [ -d "$app_src/.next" ]; then
-        docker cp "$app_src/.next" soc-frontend-sim:/app/
-    fi
+    MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*" docker exec -u 0 soc-frontend-sim rm -rf /app/Desktop /app/Users /app/frontend /app/.next/server /app/.next/static /app/node_modules/node_modules 2>/dev/null || true
+    copy_dir_to_container "$app_src" soc-frontend-sim /app
     # 嵌套布局时 node_modules 挂在 standalone 根上，需单独并入 /app/node_modules
     if [ "$app_src" != "$standalone_dir" ] && [ -d "$standalone_dir/node_modules" ]; then
-        docker cp "$standalone_dir/node_modules/." soc-frontend-sim:/app/node_modules/
+        copy_dir_to_container "$standalone_dir/node_modules" soc-frontend-sim /app/node_modules
     fi
-    docker cp "$ROOT_DIR/frontend/.next/static/." soc-frontend-sim:/app/.next/static/
-    docker cp "$ROOT_DIR/frontend/public/." soc-frontend-sim:/app/public/ 2>/dev/null || true
-    docker exec -u 0 soc-frontend-sim sh -c 'chown -R nextjs:nodejs /app/.next /app/node_modules /app/server.js /app/public 2>/dev/null; true'
+    copy_dir_to_container "$ROOT_DIR/frontend/.next/static" soc-frontend-sim /app/.next/static
+    if [ -d "$ROOT_DIR/frontend/public" ]; then
+        copy_dir_to_container "$ROOT_DIR/frontend/public" soc-frontend-sim /app/public
+    fi
+    MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*" docker exec -u 0 soc-frontend-sim sh -c 'chown -R nextjs:nodejs /app/.next /app/node_modules /app/server.js /app/public 2>/dev/null; true'
     docker restart soc-frontend-sim >/dev/null
 
     # 确认服务真的起来再报成功，避免"报喜式崩溃"
@@ -267,8 +278,9 @@ fast_update_backend() {
     info "正在平滑更新后端容器 soc-backend-sim..."
     cd "$ROOT_DIR"
     if docker ps -a --format '{{.Names}}' | grep -q "^soc-backend-sim$"; then
-        docker cp "$ROOT_DIR/backend/." soc-backend-sim:/app/
-        docker exec -u 0 soc-backend-sim sh -c 'chown -R appuser:appuser /app 2>/dev/null; true'
+        copy_dir_to_container "$ROOT_DIR/backend" soc-backend-sim /app \
+            --exclude="__pycache__" --exclude=".pytest_cache" --exclude="htmlcov" --exclude=".ruff_cache"
+        MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*" docker exec -u 0 soc-backend-sim sh -c 'chown -R appuser:appuser /app 2>/dev/null; true'
         docker restart soc-backend-sim >/dev/null
     else
         compose_sim up -d --force-recreate --no-deps backend
