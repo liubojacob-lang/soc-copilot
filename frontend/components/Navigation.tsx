@@ -3,7 +3,8 @@
 import { useEffect, useState, useMemo } from "react";
 import { useRouter, Link, usePathname } from "@/i18n/navigation";
 import { loadAuthState, logout, type User } from "@/lib/auth";
-import { Menu, ShieldCheck, Search } from "lucide-react";
+import { Menu, ShieldCheck, Search, Sparkles } from "lucide-react";
+import { OPEN_COPILOT_EVENT } from "@/components/GlobalSearch";
 import { useTranslations } from "next-intl";
 import { useDashboardStats } from "@/hooks/useDashboard";
 import { useHeader } from "./providers/HeaderProvider";
@@ -78,13 +79,13 @@ export default function Navigation({ apiStatus, actions, onOpenMobileNav }: Navi
 
   const statusDotClass =
     effectiveApiStatus === "healthy"
-      ? "bg-emerald-500 animate-pulse"
+      ? "bg-status-active"
       : effectiveApiStatus === "checking"
-        ? "bg-amber-500 animate-pulse"
-        : "bg-rose-500";
+        ? "bg-status-pending animate-pulse"
+        : "bg-status-failed";
 
   return (
-    <header className="sticky top-0 z-40 h-[var(--header-h)] border-b border-border-subtle bg-surface-card">
+    <header className="sticky top-0 z-40 h-[var(--header-h)] border-b border-border-subtle bg-surface-card/95 backdrop-blur-sm">
       <div className="flex h-full items-center gap-3 px-4 sm:px-6">
         <button
           type="button"
@@ -133,24 +134,18 @@ export default function Navigation({ apiStatus, actions, onOpenMobileNav }: Navi
               {headerData?.badge}
               {effectiveApiStatus && (
                 <div
-                  className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-surface-card border border-border-subtle shadow-subtle shrink-0"
+                  className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-surface-ground border border-border-subtle shrink-0"
                   title={statusLabel}
                 >
                   <span
-                    className={`h-2 w-2 shrink-0 rounded-full ${statusDotClass}`}
+                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusDotClass}`}
                     aria-hidden="true"
                   />
-                  <span className="text-[11px] font-medium text-text-secondary">{statusLabel}</span>
+                  <span className="font-mono text-[11px] font-medium text-text-secondary">
+                    {statusLabel}
+                  </span>
                 </div>
               )}
-              <div
-                className="hidden xl:flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-red-500/10 border border-red-500/30 text-red-500 dark:text-red-400 font-mono text-[10px] font-bold shrink-0"
-                title="DEFCON 2 (ELEVATED) - Active Threat Monitoring"
-              >
-                <span className="h-1.5 w-1.5 rounded-full bg-red-500 animate-ping" />
-                <span>DEFCON 2</span>
-                <span className="opacity-70 font-normal">ELEVATED</span>
-              </div>
             </div>
           ) : (
             <Breadcrumbs />
@@ -186,6 +181,22 @@ export default function Navigation({ apiStatus, actions, onOpenMobileNav }: Navi
               />
               <span className="text-[10px] font-semibold text-text-secondary">{statusLabel}</span>
             </div>
+          )}
+
+          {!pathname?.startsWith("/ai-assistant") && (
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent(OPEN_COPILOT_EVENT))}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ai-border bg-ai-bg px-2.5 text-xs font-medium text-ai-fg transition-colors hover:opacity-90"
+              title="AI Copilot (⌘.)"
+              aria-label="AI Copilot"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span className="hidden xl:inline">Copilot</span>
+              <kbd className="hidden 2xl:inline rounded border border-ai-border bg-surface-card/70 px-1 py-0.5 font-mono text-[10px] leading-none text-ai-fg">
+                ⌘.
+              </kbd>
+            </button>
           )}
 
           <button

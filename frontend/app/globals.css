@@ -40,8 +40,8 @@
   --color-neutral-bg: #f8fafc;
   --color-neutral-text: #475569;
 
-  /* 文字层级补充：muted 与 tertiary 同值，保留独立变量以便后续微调 */
-  --color-text-muted: #64748b;
+  /* 文字层级补充：经 WCAG 2.1 实算，在 surface-active (#e6eaf0) 上仍达标 (≥4.5:1) */
+  --color-text-muted: #57667a;
 
   /* ==================== Severity 语义色 ====================
      Critical 红 / High 橙 / Medium 黄 / Low 蓝 / Info 中性灰
@@ -168,20 +168,20 @@
   --ai-approved-fg: #047857;
   --ai-approved-border: rgba(5, 150, 105, 0.22);
 
-  /* 背景层级 */
-  --color-bg-page: #f8fafc;
+  /* 背景层级 (Precision Ops 清透纸感浅色) */
+  --color-bg-page: #f7f8fa;
   --color-bg-card: #ffffff;
-  --color-bg-hover: #f1f5f9;
-  --color-bg-active: #e2e8f0;
+  --color-bg-hover: #f1f3f6;
+  --color-bg-active: #e6eaf0;
   --color-bg-input: #ffffff;
 
-  /* 文字层级 */
+  /* 文字层级 (全层级在 page/card/hover/active 均 ≥ WCAG AA 4.5:1) */
   --color-text-primary: #0f172a;
   --color-text-secondary: #334155;
-  --color-text-tertiary: #64748b;
+  --color-text-tertiary: #4e5c70;
   --color-text-disabled: #94a3b8;
   --color-text-inverse: #f8fafc;
-  --color-text-link: #2563eb;
+  --color-text-link: #1d4ed8;
   --color-text-mono: #0f172a;
 
   /* 边框 (现代微透明边框) */
@@ -259,7 +259,7 @@
      最宽英文条目 "Playbook Runs" 89.1px、最宽中文条目 "用户行为分析" 79.6px，
      两侧均有 50px 以上富余，不会出现截断，且中英富余量已基本对称。 */
   --sidebar-w: 216px;
-  --header-h: 56px;
+  --header-h: 52px;
   --safe-area-inset-top: env(safe-area-inset-top, 0px);
   --safe-area-inset-bottom: env(safe-area-inset-bottom, 0px);
   --safe-area-inset-left: env(safe-area-inset-left, 0px);
@@ -271,37 +271,33 @@
   /* 深色下原生表单控件自动反色（日历图标、下拉面板、滚动条） */
   color-scheme: dark;
 
-  /* 背景层级 (深邃黑曜石 Sentinel Cyber-Defense) */
-  --color-bg-page: #080c14;
-  --color-bg-card: #131b2e;
-  --color-bg-hover: #1e293b;
-  --color-bg-active: #222f4c;
-  --color-bg-input: #0d131f;
-  --color-bg-elevated: #1a243b;
+  /* 背景层级 (Precision Ops 中性石墨暗色：零蓝偏、低疲劳、清晰层级差) */
+  --color-bg-page: #090b0e;
+  --color-bg-card: #101318;
+  --color-bg-hover: #171c24;
+  --color-bg-active: #1e2530;
+  --color-bg-input: #0c0f14;
+  --color-bg-elevated: #161b22;
 
-  /* 文字层级
-     深色底（#0f172a / #090d16）比浅底暗得多，中性灰必须随主题整体提亮。
-     tertiary/muted 一旦沿用浅色值，在深底上只有 3.75:1，低于 WCAG AA 的 4.5:1。
-     现值全部经 WCAG 2.1 实算，四级递降且每级均达标：
-       primary   #f8fafc  on card 17.06 : 1
-       secondary #94a3b8  on card  6.96 : 1
-       tertiary  #8595ab  on card  5.85 : 1
-       muted     #7c8ba1  on card  5.16 : 1
-     disabled  #475569  on card  2.36 : 1 —— WCAG 对"非活动控件"有豁免，
-     因此它只允许用在真正的 disabled 控件上，不得作为"次级可读信息"使用。 */
-  --color-text-primary: #f8fafc;
-  --color-text-secondary: #94a3b8;
-  --color-text-tertiary: #8595ab;
+  /* 文字层级 (四级严格递降，且全层级即使在 surface-active #1e2530 上仍 ≥ WCAG AA 4.5:1)
+       primary   #f1f5f9  on card ~17.3:1 / on active ~13.7:1
+       secondary #b0bac6  on card  ~9.6:1 / on active  ~7.6:1
+       tertiary  #929ead  on card  ~6.9:1 / on active  ~5.5:1
+       muted     #8592a2  on card  ~5.9:1 / on active  ~4.7:1
+     disabled #475569 仅用于真正 disabled 控件（WCAG 1.4.3 豁免）。 */
+  --color-text-primary: #f1f5f9;
+  --color-text-secondary: #b0bac6;
+  --color-text-tertiary: #929ead;
   --color-text-disabled: #475569;
-  --color-text-inverse: #080c14;
-  --color-text-link: #38bdf8;
-  --color-text-mono: #f8fafc;
+  --color-text-inverse: #090b0e;
+  --color-text-link: #60a5fa;
+  --color-text-mono: #f1f5f9;
 
-  /* 边框 (赛博微边高光，取代单一灰色) */
-  --color-border-subtle: rgba(56, 189, 248, 0.09);
-  --color-border-default: rgba(56, 189, 248, 0.16);
-  --color-border-strong: rgba(56, 189, 248, 0.28);
-  --color-border-focus: #38bdf8;
+  /* 边框 (1px 中性精密细线，替代偏青赛博发光边) */
+  --color-border-subtle: rgba(255, 255, 255, 0.075);
+  --color-border-default: rgba(255, 255, 255, 0.14);
+  --color-border-strong: rgba(255, 255, 255, 0.24);
+  --color-border-focus: #3b82f6;
 
   /* 语义色深色映射 */
   --color-success-bg: rgba(16, 185, 129, 0.12);
@@ -313,13 +309,13 @@
   --color-danger-bg: rgba(239, 68, 68, 0.12);
   --color-danger-text: #f87171;
 
-  --color-info-bg: rgba(2, 132, 199, 0.12);
-  --color-info-text: #38bdf8;
+  --color-info-bg: rgba(59, 130, 246, 0.12);
+  --color-info-text: #60a5fa;
 
   --color-neutral-bg: rgba(148, 163, 184, 0.1);
   --color-neutral-text: #94a3b8;
 
-  --color-text-muted: #7c8ba1;
+  --color-text-muted: #8592a2;
 
   /* Severity 深色映射（低透明度底 + 高亮前景，保证 WCAG 对比度） */
   --sev-critical: #f87171;
@@ -470,15 +466,7 @@ html[data-sidebar-collapsed="true"] .sidebar-group-label {
   display: none;
 }
 
-/* 折叠态完全隐藏侧栏滚动条槽位，确保图标 100% 水平几何对称居中 */
-html[data-sidebar-collapsed="true"] .sidebar-scrollbar {
-  scrollbar-width: none;
-}
-html[data-sidebar-collapsed="true"] .sidebar-scrollbar::-webkit-scrollbar {
-  display: none;
-  width: 0;
-  height: 0;
-}
+/* 侧边栏导航区全程隐藏原生滚动条，避免 Windows/Chromium 出现粗硬槽位 */
 
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -576,15 +564,15 @@ body {
   }
 
   .glass-surface {
-    background: rgba(255, 255, 255, 0.85);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
   }
 
   .dark .glass-surface {
-    background: rgba(15, 23, 42, 0.82);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    background: rgba(16, 19, 24, 0.88);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
   }
 
   .card-hover {
@@ -618,71 +606,23 @@ body {
     height: 0;
   }
 
-  /* 侧边栏专属浮动感应滚动条 (Sidebar Overlay Scrollbar)
-     - 默认闲置：滑块 100% 透明，完全无视觉打扰，侧栏保持极致清爽
-     - 悬停侧栏：精致 5px 胶囊滑块平滑淡入 (0.2s 渐变)
-     - 悬停/拖拽滑块：高亮加深反馈
-     - 轨道：完全透明，不挤占任何内容布局
-     - 边缘呼吸感：使用 transparent border + background-clip: padding-box 留出 1px 呼吸间隙，不贴死边框
-     - 滚动隔离：overscroll-behavior-y: contain，触顶/触底不带动外层页面晃动
+  /* 侧边栏无感滚动容器 (Linear / Raycast 风格)
+     - 彻底隐藏各浏览器原生滚动条与槽位（修复 Chrome/Edge 121+ 设置 scrollbar-width 后回退粗原生滚动条的问题）
+     - 保留完整滚轮、触控板、触摸及键盘滚动能力，搭配 Sidebar 顶部/底部边缘渐隐提示溢出方向
+     - 滚动隔离：overscroll-behavior-y: contain，触顶/触底不带动主内容区晃动
   */
   .sidebar-scrollbar {
     overflow-y: auto;
     overflow-x: hidden;
     overscroll-behavior-y: contain;
-    scrollbar-width: thin;
-    scrollbar-color: transparent transparent;
-    transition: scrollbar-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    -ms-overflow-style: none;
+    scrollbar-width: none;
   }
 
-  /* Firefox 容器悬停触发 */
-  .sidebar-scrollbar:hover,
-  .group\/sidebar:hover .sidebar-scrollbar {
-    scrollbar-color: rgba(100, 116, 139, 0.35) transparent;
-  }
-  .dark .sidebar-scrollbar:hover,
-  .dark .group\/sidebar:hover .sidebar-scrollbar {
-    scrollbar-color: rgba(148, 163, 184, 0.26) transparent;
-  }
-
-  /* WebKit 浏览器 (Chrome, Edge, Safari, Arc, Brave) */
   .sidebar-scrollbar::-webkit-scrollbar {
-    width: 5px;
-    height: 5px;
-  }
-
-  .sidebar-scrollbar::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  .sidebar-scrollbar::-webkit-scrollbar-thumb {
-    background-color: transparent;
-    border-radius: 9999px;
-    border: 1px solid transparent;
-    background-clip: padding-box;
-    transition: background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  /* 鼠标悬停在侧栏时平滑淡入显示 */
-  .sidebar-scrollbar:hover::-webkit-scrollbar-thumb,
-  .group\/sidebar:hover .sidebar-scrollbar::-webkit-scrollbar-thumb {
-    background-color: rgba(100, 116, 139, 0.32);
-  }
-
-  /* 鼠标直接悬停或抓取滑块时加深视觉反馈 */
-  .sidebar-scrollbar::-webkit-scrollbar-thumb:hover,
-  .sidebar-scrollbar::-webkit-scrollbar-thumb:active {
-    background-color: rgba(71, 85, 105, 0.65);
-  }
-
-  .dark .sidebar-scrollbar:hover::-webkit-scrollbar-thumb,
-  .dark .group\/sidebar:hover .sidebar-scrollbar::-webkit-scrollbar-thumb {
-    background-color: rgba(148, 163, 184, 0.26);
-  }
-
-  .dark .sidebar-scrollbar::-webkit-scrollbar-thumb:hover,
-  .dark .sidebar-scrollbar::-webkit-scrollbar-thumb:active {
-    background-color: rgba(203, 213, 225, 0.55);
+    display: none;
+    width: 0;
+    height: 0;
   }
 
   /* 通用精致滚动条 (Custom Scrollbar - 适用于弹窗、数据面板、代码块等) */
@@ -823,7 +763,7 @@ body {
 /* ==================== Components ==================== */
 @layer components {
   .card-responsive {
-    @apply bg-white dark:bg-slate-800 rounded-md border border-slate-200 dark:border-slate-700;
+    @apply bg-surface-card rounded-lg border border-border-subtle;
     @apply p-3 sm:p-4 md:p-6;
   }
 
@@ -842,8 +782,8 @@ body {
   }
 
   .input-responsive {
-    @apply w-full rounded-md border border-slate-300 dark:border-slate-600;
-    @apply bg-white dark:bg-slate-900 text-slate-900 dark:text-white;
+    @apply w-full rounded-md border border-border-default;
+    @apply bg-surface-input text-text-primary;
     @apply px-4 py-2.5 text-sm;
     @apply sm:px-4 sm:py-2;
     @apply focus:ring-2 focus:ring-accent-600 focus:border-transparent focus:outline-none;
@@ -1064,6 +1004,18 @@ input[type="time"]:hover::-webkit-calendar-picker-indicator {
   outline-offset: 2px !important;
 }
 
+/* 复合输入卡片（如 AI 对话输入框）：将焦点环统一委托给外层卡片容器，
+   避免外层 ring 与内层 textarea :focus-visible 叠出双重蓝框，同时保持 WCAG 2.4.7 焦点可见性。 */
+.composer-shell:focus-within {
+  border-color: var(--color-border-focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-border-focus) 18%, transparent);
+}
+
+.composer-input:focus-visible {
+  outline-width: 0 !important;
+  outline-style: none !important;
+}
+
 /* ==================== 第三方组件样式覆盖 ==================== */
 
 /* reactflow@11 的 attribution 水印（画布左下角的 "React Flow"）默认写死
@@ -1096,6 +1048,8 @@ input[type="time"]:hover::-webkit-calendar-picker-indicator {
    所以这里可以直接覆盖掉组件传入的 maskColor。 */
 .react-flow .react-flow__minimap {
   background-color: var(--color-bg-card);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 8px;
 }
 
 .react-flow .react-flow__minimap-mask {
@@ -1103,42 +1057,62 @@ input[type="time"]:hover::-webkit-calendar-picker-indicator {
   fill-opacity: 0.22;
 }
 
-/* ==================== Sentinel Cyber Design Utilities ==================== */
+.react-flow .react-flow__controls {
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.react-flow .react-flow__controls-button {
+  background-color: var(--color-bg-card);
+  color: var(--color-text-secondary);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.react-flow .react-flow__controls-button:hover {
+  background-color: var(--color-bg-hover);
+  color: var(--color-text-primary);
+}
+
+.react-flow .react-flow__controls-button svg {
+  fill: currentColor;
+}
+
+/* ==================== Precision Ops Surface Utilities ==================== */
 .dark .glass-panel {
-  background: rgba(19, 27, 46, 0.75);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(56, 189, 248, 0.09);
-  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.5);
+  background: rgba(16, 19, 24, 0.92);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 2px 10px -2px rgba(0, 0, 0, 0.35);
 }
 
 .dark .glass-panel-elevated {
-  background: rgba(26, 36, 59, 0.85);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(56, 189, 248, 0.16);
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
+  background: rgba(22, 27, 34, 0.96);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.5);
 }
 
 .glow-border-accent {
-  box-shadow: 0 0 15px -3px rgba(37, 99, 235, 0.28);
+  box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.25);
 }
 
 .glow-border-critical {
-  box-shadow: 0 0 15px -3px rgba(239, 68, 68, 0.35);
+  box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.32);
 }
 
 .glow-border-cyan {
-  box-shadow: 0 0 15px -3px rgba(56, 189, 248, 0.25);
+  box-shadow: 0 0 0 1px rgba(6, 182, 212, 0.24);
 }
 
 @keyframes pulseGlow {
   0%,
   100% {
     opacity: 1;
-    filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.8));
   }
   50% {
-    opacity: 0.4;
-    filter: drop-shadow(0 0 2px rgba(239, 68, 68, 0.2));
+    opacity: 0.45;
   }
 }
 

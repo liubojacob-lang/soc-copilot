@@ -14,11 +14,12 @@
 
 import { useState, useMemo, useCallback, useEffect } from "react";
 import { useParams } from "next/navigation";
-import { useRouter } from "@/i18n/navigation";
+import { useRouter, Link } from "@/i18n/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import {
   ArrowLeft,
   Briefcase,
+  Check,
   Clock,
   User,
   Tag,
@@ -77,27 +78,38 @@ function getStatusLabel(status: string, t: (key: string) => string): string {
   return map[status] || status;
 }
 
+const LIFECYCLE_STAGES: CaseStatus[] = [
+  "new",
+  "investigating",
+  "contained",
+  "remediated",
+  "closed",
+];
+
 function getStatusColor(status: string): string {
   const m: Record<string, string> = {
-    new: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300",
-    investigating: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300",
-    contained: "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300",
-    remediated: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300",
-    closed: "bg-surface-hover text-text-primary dark:bg-surface-card dark:text-text-muted",
-    false_positive: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300",
+    new: "bg-status-investigating-bg text-status-investigating-fg border border-status-investigating-border",
+    investigating:
+      "bg-status-pending-bg text-status-pending-fg border border-status-pending-border",
+    contained: "bg-ai-bg text-ai-fg border border-ai-border",
+    remediated:
+      "bg-status-resolved-bg text-status-resolved-fg border border-status-resolved-border",
+    closed: "bg-surface-hover text-text-secondary border border-border-subtle",
+    false_positive:
+      "bg-status-disabled-bg text-status-disabled-fg border border-status-disabled-border",
   };
-  return m[status] || "bg-surface-hover dark:bg-surface-card";
+  return m[status] || "bg-surface-hover text-text-secondary border border-border-subtle";
 }
 
 function getTimelineIcon(eventType: string) {
   const icons: Record<string, React.ReactNode> = {
-    created: <Shield className="w-3.5 h-3.5 text-blue-500" />,
-    status_changed: <RefreshCw className="w-3.5 h-3.5 text-amber-500" />,
-    assigned: <User className="w-3.5 h-3.5 text-purple-500" />,
-    sla_updated: <Timer className="w-3.5 h-3.5 text-orange-500" />,
-    alert_linked: <LinkIcon className="w-3.5 h-3.5 text-green-500" />,
-    alert_unlinked: <Unlink className="w-3.5 h-3.5 text-red-500" />,
-    comment_added: <MessageSquare className="w-3.5 h-3.5 text-indigo-500" />,
+    created: <Shield className="w-3.5 h-3.5 text-status-investigating-fg" />,
+    status_changed: <RefreshCw className="w-3.5 h-3.5 text-status-pending-fg" />,
+    assigned: <User className="w-3.5 h-3.5 text-ai-fg" />,
+    sla_updated: <Timer className="w-3.5 h-3.5 text-severity-high-fg" />,
+    alert_linked: <LinkIcon className="w-3.5 h-3.5 text-status-resolved-fg" />,
+    alert_unlinked: <Unlink className="w-3.5 h-3.5 text-severity-critical-fg" />,
+    comment_added: <MessageSquare className="w-3.5 h-3.5 text-ai-fg" />,
     updated: <Clock className="w-3.5 h-3.5 text-text-tertiary" />,
   };
   return icons[eventType] || <Clock className="w-3.5 h-3.5 text-text-muted" />;
@@ -132,18 +144,27 @@ function StatusModal({
   isOpen,
   onClose,
   currentStatus,
+  initialStatus = "",
   onTransition,
   t,
 }: {
   isOpen: boolean;
   onClose: () => void;
   currentStatus: string;
+  initialStatus?: CaseStatus | "";
   onTransition: (status: CaseStatus, reason: string) => void;
   t: (key: string) => string;
 }) {
-  const [selectedStatus, setSelectedStatus] = useState<CaseStatus | "">("");
+  const [selectedStatus, setSelectedStatus] = useState<CaseStatus | "">(initialStatus);
   const [reason, setReason] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setSelectedStatus(initialStatus);
+      setReason("");
+    }
+  }, [isOpen, initialStatus]);
 
   const availableTransitions = STATUS_TRANSITIONS[currentStatus] || [];
 
@@ -373,6 +394,7 @@ export default function CaseDetailPage() {
 
   // ── Modal state ────────────────────────────────────
   const [statusModalOpen, setStatusModalOpen] = useState(false);
+  const [pendingStage, setPendingStage] = useState<CaseStatus | "">("");
   const [linkAlertModalOpen, setLinkAlertModalOpen] = useState(false);
   const [newComment, setNewComment] = useState("");
   const [submittingComment, setSubmittingComment] = useState(false);
@@ -520,6 +542,66 @@ export default function CaseDetailPage() {
               </span>
             )}
           </div>
+
+          {/* Precision Ops 5-Stage Incident Lifecycle Stepper */}
+          <div className="mt-4 pt-3 border-t border-border-subtle">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-text-tertiary">
+                {t("cases.lifecycleStage")}
+              </span>
+              {c.status === "false_positive" && (
+                <span className="text-[11px] font-mono text-status-disabled-fg">
+                  {getStatusLabel("false_positive", t)}
+                </span>
+              )}
+            </div>
+            <ol className="grid grid-cols-5 gap-2">
+              {LIFECYCLE_STAGES.map((stage, idx) => {
+                const currentIdx = LIFECYCLE_STAGES.indexOf(c.status as CaseStatus);
+                const isCurrent = c.status === stage;
+                const isCompleted = currentIdx > idx;
+                const canClick = (STATUS_TRANSITIONS[c.status] || []).includes(stage);
+                return (
+                  <li key={stage} className="min-w-0">
+                    <button
+                      type="button"
+                      disabled={!canClick}
+                      onClick={() => {
+                        if (!canClick) return;
+                        setPendingStage(stage);
+                        setStatusModalOpen(true);
+                      }}
+                      className={cn(
+                        "w-full flex items-center gap-2 px-2.5 py-2 rounded-lg border text-left transition-colors",
+                        isCurrent
+                          ? "bg-surface-active border-accent-500 text-text-primary font-semibold"
+                          : isCompleted
+                            ? "bg-status-resolved-bg/60 border-status-resolved-border text-status-resolved-fg"
+                            : "bg-surface-ground/60 border-border-subtle text-text-tertiary",
+                        canClick
+                          ? "cursor-pointer hover:border-accent-500/60 hover:text-text-primary"
+                          : "cursor-default"
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "flex h-4 w-4 shrink-0 items-center justify-center rounded-full font-mono text-[10px]",
+                          isCurrent
+                            ? "bg-accent-600 text-white"
+                            : isCompleted
+                              ? "bg-status-resolved text-white"
+                              : "bg-surface-hover text-text-tertiary border border-border-subtle"
+                        )}
+                      >
+                        {isCompleted ? <Check className="w-2.5 h-2.5" /> : idx + 1}
+                      </span>
+                      <span className="text-xs truncate">{getStatusLabel(stage, t)}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
         </div>
       </div>
 
@@ -620,86 +702,101 @@ export default function CaseDetailPage() {
             </section>
 
             {/* Status Action Bar */}
-            <section className="bg-white dark:bg-surface-card rounded-xl border border-border-subtle dark:border-border-strong p-5">
-              <h2 className="text-sm font-semibold text-text-secondary dark:text-text-muted mb-3">
-                {t("cases.actions")}
-              </h2>
+            <section className="bg-surface-card rounded-xl border border-border-subtle p-5">
+              <h2 className="text-sm font-semibold text-text-primary mb-3">{t("cases.actions")}</h2>
               <div className="flex flex-wrap items-center gap-2">
-                <button
-                  onClick={() => setStatusModalOpen(true)}
-                  className="px-4 py-2 bg-blue-600 text-white rounded-lg focus-visible:ring-2 focus-visible:ring-primary-600/50 hover:bg-blue-700 active:bg-blue-700 text-sm font-medium transition-colors"
+                <Button
+                  size="sm"
+                  variant="primary"
+                  onClick={() => {
+                    setPendingStage("");
+                    setStatusModalOpen(true);
+                  }}
                 >
                   {t("cases.transitionStatus")}
-                </button>
+                </Button>
                 {c.status !== "closed" && c.status !== "false_positive" && (
-                  <button
+                  <Button
+                    size="sm"
+                    variant="secondary"
                     onClick={() => setLinkAlertModalOpen(true)}
-                    className="px-4 py-2 bg-green-600 text-white rounded-lg focus-visible:ring-2 focus-visible:ring-primary-600/50 hover:bg-green-700 text-sm font-medium flex items-center gap-1.5 transition-colors"
+                    leftIcon={<LinkIcon className="w-3.5 h-3.5" />}
                   >
-                    <LinkIcon className="w-4 h-4" />
                     {t("cases.linkAlert")}
-                  </button>
+                  </Button>
                 )}
-                <button
+                <Button
+                  size="sm"
+                  variant="outline"
                   onClick={handleDelete}
-                  className="px-4 py-2 bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 rounded-lg focus-visible:ring-2 focus-visible:ring-primary-600/50 hover:bg-red-100 active:bg-red-100 dark:hover:bg-red-900 active:bg-red-900/40 text-sm font-medium flex items-center gap-1.5 transition-colors ml-auto"
+                  leftIcon={<Trash2 className="w-3.5 h-3.5" />}
+                  className="ml-auto text-severity-critical-fg border-severity-critical-border hover:bg-severity-critical-bg"
                 >
-                  <Trash2 className="w-4 h-4" />
                   {t("cases.delete")}
-                </button>
+                </Button>
               </div>
               {c.resolution_note && (
-                <div className="mt-3 p-3 bg-surface-card dark:bg-surface-active/50 rounded-lg">
-                  <p className="text-xs font-medium text-text-tertiary dark:text-text-muted mb-1">
+                <div className="mt-3 p-3 bg-surface-ground border border-border-subtle rounded-lg">
+                  <p className="text-xs font-medium text-text-tertiary mb-1">
                     {t("cases.resolutionNote")}
                   </p>
-                  <p className="text-sm text-text-secondary dark:text-text-muted">
-                    {c.resolution_note}
-                  </p>
+                  <p className="text-sm text-text-secondary">{c.resolution_note}</p>
                 </div>
               )}
             </section>
 
             {/* Linked Alerts */}
-            <section className="bg-white dark:bg-surface-card rounded-xl border border-border-subtle dark:border-border-strong p-5">
-              <h2 className="text-sm font-semibold text-text-secondary dark:text-text-muted mb-3">
+            <section className="bg-surface-card rounded-xl border border-border-subtle p-5">
+              <h2 className="text-sm font-semibold text-text-primary mb-3">
                 {t("cases.linkedAlerts")} ({alerts?.length ?? 0})
               </h2>
               {!alerts || alerts.length === 0 ? (
-                <p className="text-sm text-text-tertiary dark:text-text-muted">
-                  {t("cases.noAlerts")}
-                </p>
+                <p className="text-sm text-text-tertiary">{t("cases.noAlerts")}</p>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="text-left text-xs text-text-tertiary dark:text-text-muted border-b border-gray-100 dark:border-border-strong">
-                        <th className="pb-2 font-medium">{t("cases.alertId")}</th>
-                        <th className="pb-2 font-medium">{t("cases.title")}</th>
-                        <th className="pb-2 font-medium">{t("cases.severity")}</th>
-                        <th className="pb-2 font-medium">{t("cases.status")}</th>
-                        <th className="pb-2 font-medium text-right">{t("cases.actions")}</th>
+                      <tr className="text-left text-[11px] uppercase tracking-wider text-text-tertiary border-b border-border-subtle">
+                        <th className="pb-2 font-semibold">{t("cases.alertId")}</th>
+                        <th className="pb-2 font-semibold">{t("cases.title")}</th>
+                        <th className="pb-2 font-semibold">{t("cases.severity")}</th>
+                        <th className="pb-2 font-semibold">{t("cases.status")}</th>
+                        <th className="pb-2 font-semibold text-right">{t("cases.actions")}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {alerts.map((alert: CaseAlert) => (
                         <tr
                           key={alert.id}
-                          className="border-b border-gray-50 dark:border-border-strong/50"
+                          className="border-b border-border-subtle/70 hover:bg-surface-hover transition-colors"
                         >
-                          <td className="py-2.5 text-text-primary dark:text-white">#{alert.id}</td>
-                          <td className="py-2.5 text-text-secondary dark:text-text-muted max-w-[200px] truncate">
-                            {alert.title}
+                          <td className="py-2.5 font-mono text-xs text-text-secondary tabular-nums">
+                            #{alert.id}
                           </td>
-                          <td className="py-2.5 capitalize">{alert.severity}</td>
-                          <td className="py-2.5">{alert.status}</td>
+                          <td className="py-2.5 max-w-[260px]">
+                            <Link
+                              href={`/alerts/${alert.id}`}
+                              title={alert.title}
+                              className="text-accent-600 dark:text-accent-400 hover:underline font-medium truncate block"
+                            >
+                              {alert.title}
+                            </Link>
+                          </td>
+                          <td className="py-2.5">
+                            <Badge severity={mapCaseSeverity(alert.severity) as any} size="xs" dot>
+                              {alert.severity}
+                            </Badge>
+                          </td>
+                          <td className="py-2.5 text-xs text-text-secondary">{alert.status}</td>
                           <td className="py-2.5 text-right">
                             <button
+                              type="button"
                               onClick={() => handleUnlinkAlert(alert.id)}
-                              className="p-1 rounded text-text-muted hover:text-red-500 hover:bg-red-50 active:bg-red-50 dark:hover:bg-red-900 active:bg-red-900/20"
+                              className="p-1.5 rounded-md text-text-tertiary hover:text-severity-critical-fg hover:bg-severity-critical-bg transition-colors"
                               title={t("cases.unlink")}
+                              aria-label={t("cases.unlink")}
                             >
-                              <Unlink className="w-4 h-4" />
+                              <Unlink className="w-3.5 h-3.5" />
                             </button>
                           </td>
                         </tr>
@@ -711,8 +808,8 @@ export default function CaseDetailPage() {
             </section>
 
             {/* Comments */}
-            <section className="bg-white dark:bg-surface-card rounded-xl border border-border-subtle dark:border-border-strong p-5">
-              <h2 className="text-sm font-semibold text-text-secondary dark:text-text-muted mb-4">
+            <section className="bg-surface-card rounded-xl border border-border-subtle p-5">
+              <h2 className="text-sm font-semibold text-text-primary mb-4">
                 {t("cases.comments")} ({comments?.length ?? 0})
               </h2>
 
@@ -724,38 +821,38 @@ export default function CaseDetailPage() {
                   onChange={(e) => setNewComment(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleAddComment()}
                   placeholder={t("cases.commentPlaceholder")}
-                  className="flex-1 px-3 py-2 rounded-lg border border-border-subtle dark:border-gray-600 bg-white dark:bg-surface-active text-sm text-text-primary dark:text-white focus:ring-2 focus:ring-blue-500"
+                  className="flex-1 px-3 py-2 rounded-lg border border-border-default bg-surface-input text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-accent-500"
                 />
-                <button
+                <Button
+                  size="sm"
+                  variant="primary"
                   onClick={handleAddComment}
                   disabled={submittingComment || !newComment.trim()}
-                  className="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 active:bg-blue-700 disabled:opacity-50 flex items-center gap-1 text-sm"
+                  leftIcon={<Send className="w-3.5 h-3.5" />}
                 >
-                  <Send className="w-4 h-4" />
-                </button>
+                  {t("common.submit")}
+                </Button>
               </div>
 
               {/* Comments list */}
-              <div className="space-y-3 max-h-96 overflow-y-auto">
+              <div className="space-y-3 max-h-96 overflow-y-auto custom-scrollbar">
                 {!comments || comments.length === 0 ? (
-                  <p className="text-sm text-text-tertiary dark:text-text-muted">
-                    {t("cases.noComments")}
-                  </p>
+                  <p className="text-sm text-text-tertiary">{t("cases.noComments")}</p>
                 ) : (
                   comments.map((comment: CaseComment) => (
                     <div
                       key={comment.id}
-                      className="p-3 bg-surface-card dark:bg-surface-active/50 rounded-lg"
+                      className="p-3 bg-surface-ground border border-border-subtle rounded-lg"
                     >
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="text-xs font-medium text-text-secondary dark:text-text-muted">
+                        <span className="text-xs font-medium text-text-primary">
                           {comment.username}
                         </span>
-                        <span className="text-xs text-text-muted">
+                        <span className="font-mono text-[11px] text-text-tertiary tabular-nums">
                           {formatDate(comment.created_at, format)}
                         </span>
                       </div>
-                      <p className="text-sm text-text-secondary dark:text-text-muted whitespace-pre-wrap">
+                      <p className="text-sm text-text-secondary whitespace-pre-wrap">
                         {comment.content}
                       </p>
                     </div>
@@ -767,36 +864,32 @@ export default function CaseDetailPage() {
 
           {/* Right column: Timeline / Activity */}
           <div className="space-y-6">
-            <section className="bg-white dark:bg-surface-card rounded-xl border border-border-subtle dark:border-border-strong p-5">
-              <h2 className="text-sm font-semibold text-text-secondary dark:text-text-muted mb-4 flex items-center gap-2">
-                <History className="w-4 h-4 text-text-muted" />
+            <section className="bg-surface-card rounded-xl border border-border-subtle p-5">
+              <h2 className="text-sm font-semibold text-text-primary mb-4 flex items-center gap-2">
+                <History className="w-4 h-4 text-text-tertiary" />
                 {t("cases.timeline")}
               </h2>
 
               {!timeline || timeline.length === 0 ? (
-                <p className="text-sm text-text-tertiary dark:text-text-muted">
-                  {t("cases.noEvents")}
-                </p>
+                <p className="text-sm text-text-tertiary">{t("cases.noEvents")}</p>
               ) : (
                 <div className="space-y-0">
                   {timeline.map((event: CaseTimelineEvent) => (
                     <div
                       key={event.id}
-                      className="relative pl-5 pb-4 last:pb-0 border-l border-border-subtle dark:border-border-strong"
+                      className="relative pl-5 pb-4 last:pb-0 border-l border-border-subtle"
                     >
-                      <div className="absolute left-0 top-1 -translate-x-1/2 w-5 h-5 rounded-full bg-white dark:bg-surface-card border-2 border-border-subtle dark:border-border-strong flex items-center justify-center">
+                      <div className="absolute left-0 top-1 -translate-x-1/2 w-5 h-5 rounded-full bg-surface-card border border-border-default flex items-center justify-center">
                         {getTimelineIcon(event.event_type)}
                       </div>
                       <div className="ml-1">
-                        <p className="text-xs text-text-secondary dark:text-text-muted leading-relaxed">
+                        <p className="text-xs text-text-secondary leading-relaxed">
                           {event.description}
                         </p>
                         {event.user && (
-                          <p className="text-xs text-text-muted dark:text-text-tertiary mt-0.5">
-                            by {event.user}
-                          </p>
+                          <p className="text-xs text-text-tertiary mt-0.5">by {event.user}</p>
                         )}
-                        <p className="text-[10px] text-text-muted dark:text-text-tertiary mt-0.5">
+                        <p className="font-mono text-[10px] text-text-tertiary mt-0.5 tabular-nums">
                           {formatDate(event.timestamp, format)}
                         </p>
                       </div>
@@ -812,8 +905,12 @@ export default function CaseDetailPage() {
       {/* Modals */}
       <StatusModal
         isOpen={statusModalOpen}
-        onClose={() => setStatusModalOpen(false)}
+        onClose={() => {
+          setStatusModalOpen(false);
+          setPendingStage("");
+        }}
         currentStatus={c.status}
+        initialStatus={pendingStage}
         onTransition={handleTransition}
         t={t}
       />

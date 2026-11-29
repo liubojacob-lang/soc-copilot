@@ -83,13 +83,13 @@ function Card({
       {(title || subtitle || icon || action) && (
         <div
           className={cn(
-            "flex items-start justify-between border-b border-border-subtle dark:border-slate-700",
+            "flex items-start justify-between border-b border-border-subtle",
             headerPaddingClasses[padding || "md"]
           )}
         >
           <div className="flex items-center gap-3">
             {icon && (
-              <div className="p-2.5 rounded-lg bg-surface-hover dark:bg-slate-700 text-text-secondary dark:text-slate-300">
+              <div className="p-2 rounded-lg bg-surface-hover border border-border-subtle text-text-secondary">
                 {icon}
               </div>
             )}

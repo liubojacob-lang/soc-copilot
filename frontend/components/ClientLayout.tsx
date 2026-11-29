@@ -6,6 +6,7 @@ import { usePathname } from "@/i18n/navigation";
 import Navigation from "@/components/Navigation";
 import { Sidebar, MobileNavDrawer } from "@/components/layout/Sidebar";
 import { GlobalSearch } from "@/components/GlobalSearch";
+import { CopilotDrawer } from "@/components/ai/CopilotDrawer";
 import { ToastProvider } from "@/components/Toast";
 import { SkipToContent } from "@/components/common";
 import { QueryProvider } from "./providers/QueryProvider";
@@ -71,7 +72,7 @@ export function ClientLayout({
           <div
             className={cn(
               "flex min-h-screen flex-col",
-              isMounted && "transition-[padding] duration-200"
+              isMounted && "transition-[padding] duration-150 ease-out"
             )}
             style={{ paddingLeft: "var(--sidebar-w)" }}
           >
@@ -81,6 +82,7 @@ export function ClientLayout({
             </main>
           </div>
           <GlobalSearch />
+          <CopilotDrawer />
         </HeaderProvider>
       </ToastProvider>
     </QueryProvider>

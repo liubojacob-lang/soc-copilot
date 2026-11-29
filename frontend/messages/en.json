@@ -995,6 +995,33 @@
       "activeFilters": "Active filters:",
       "clearFilters": "Clear all filters"
     },
+    "triage": {
+      "inspect": "Quick triage",
+      "openFullDetail": "Full detail",
+      "aiTriaged": "AI Triaged",
+      "aiPreTriage": "AI Pre-Triage",
+      "aiNotRun": "AI analysis not run yet",
+      "runAiInDetail": "Analyze in detail view",
+      "host": "Affected Host",
+      "source": "Source",
+      "sourceIp": "Source IP",
+      "destIp": "Destination IP",
+      "iocs": "Extracted IOCs",
+      "noIocs": "No IOCs extracted for this alert.",
+      "addNote": "Quick Note",
+      "quickNotePlaceholder": "Add a triage note and press Enter...",
+      "escalateToCase": "Escalate to Case",
+      "prevAlert": "Previous alert",
+      "nextAlert": "Next alert",
+      "closePanel": "Close inspector",
+      "shortcutHint": "J/K navigate · I investigate · R resolve · Esc close",
+      "statusUpdated": "Alert updated to {status}",
+      "statusUpdateFailed": "Failed to update alert status",
+      "caseCreated": "Case created from alert",
+      "caseCreateFailed": "Failed to create case",
+      "noteAdded": "Note added",
+      "noteAddFailed": "Failed to add note"
+    },
     "detail": {
       "relatedCasesTitle": "Related Cases",
       "createCase": "Create Case",
@@ -1063,6 +1090,8 @@
       "relatedSameIp": "Same source IP: {ip}",
       "relatedNone": "No other alerts share this asset.",
       "relatedLoadFailed": "Could not load related alerts.",
+      "notFound": "Alert not found or has been deleted.",
+      "loadFailed": "Failed to load alert details. Please try again later.",
       "addNotePlaceholder": "Add a note...",
       "ai": {
         "title": "AI Analysis",
@@ -2082,6 +2111,7 @@
   },
   "aiAssistant": {
     "title": "AI Assistant",
+    "newSession": "New Session",
     "subtitle": "Intelligent Security Operations Assistant",
     "context": {
       "loadFailed": "Couldn't load the referenced alert. Context removed — you can still chat normally.",
@@ -2089,7 +2119,49 @@
       "suggestions": "About this alert",
       "promptAnalyze": "Analyze alert #{id}: {title}",
       "promptActions": "What containment actions do you recommend for alert #{id}?",
-      "promptInvestigate": "What should I check next while investigating alert #{id}?"
+      "promptInvestigate": "What should I check next while investigating alert #{id}?",
+      "attachAlert": "Attach Alert",
+      "attachAlertTitle": "Attach a recent alert as investigation context",
+      "pickerTitle": "Recent Security Alerts",
+      "loadingAlerts": "Loading alerts...",
+      "noAlerts": "No recent alerts available",
+      "alertAttached": "Alert #{id}"
+    },
+    "hero": {
+      "title": "SOC Copilot · Security Workbench",
+      "subtitleWithModel": "Active model: {model} · Alert triage, payload analysis, ATT&CK mapping & SOAR",
+      "subtitleDefault": "Security operations workbench for alert triage, payload analysis & incident response",
+      "scenarios": {
+        "alert": {
+          "tag": "Alert Triage",
+          "title": "Critical Network Alert Triage",
+          "desc": "Analyze abnormal outbound connections and brute-force attempts",
+          "prompt": "High-frequency abnormal outbound connections to suspicious external IP detected. Please analyze threat level and provide containment recommendations."
+        },
+        "reverse": {
+          "tag": "Reverse Analysis",
+          "title": "Deobfuscation & Payload Analysis",
+          "desc": "Decompile and decode PowerShell, Bash, or Base64 payloads",
+          "prompt": "Please analyze this suspicious command payload, reverse its execution intent and extract potential malicious C2/domains: powershell -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBjAHQA..."
+        },
+        "attack": {
+          "tag": "Attack Chain",
+          "title": "ATT&CK Chain & Incident Report",
+          "desc": "Map lateral movement to MITRE matrix and generate incident report",
+          "prompt": "Based on recent ransomware alert logs, map the attack chain to MITRE ATT&CK tactics and generate a standard incident response report."
+        },
+        "playbook": {
+          "tag": "SOAR Playbook",
+          "title": "Automated Incident Playbook",
+          "desc": "Recommend SOAR defensive playbooks for SQLi or WebShell attacks",
+          "prompt": "For widespread SQL injection attacks, recommend an automated incident response playbook including firewall blocking, WAF sync, and alerting."
+        }
+      }
+    },
+    "composer": {
+      "hint": "↵ Send · Shift+↵ New line",
+      "analyzing": "Analyzing...",
+      "disclaimer": "AI outputs are model-generated. Verify with a SOC analyst before executing containment actions."
     },
     "placeholder": "Ask your question...",
     "send": "Send",
@@ -2183,9 +2255,16 @@
     },
     "model": {
       "select": "Select Model",
+      "panelTitle": "Analysis Model",
+      "autoRoute": "Auto Route",
+      "recommended": "Auto",
       "noModels": "No models available",
       "testing": "Testing...",
       "testConnection": "Test Connection",
+      "testSpeed": "Ping",
+      "testSpeedTitle": "Test model latency",
+      "testError": "Error",
+      "switchTitle": "Switch AI model",
       "isDefault": "Default",
       "setDefault": "Set as Default"
     },
@@ -2668,7 +2747,10 @@
     "systemHealth": "System Health",
     "secrets": "Secrets",
     "userAccount": "User account menu",
-    "mainNavigation": "Main navigation"
+    "mainNavigation": "Main navigation",
+    "quickSearch": "Search",
+    "quickCopilot": "AI Copilot",
+    "toggleSidebarHint": "Toggle sidebar"
   },
   "runs": "Runs",
   "analytics": "Analytics",
@@ -2859,6 +2941,58 @@
   },
   "alertDetails": {
     "realtimeUpdate": "Alert updated in real time"
+  },
+  "commandPalette": {
+    "placeholder": "Search pages, modules, and quick actions...",
+    "quickActions": "Quick Actions",
+    "navigation": "Navigation",
+    "openCopilot": "Open AI Copilot Drawer",
+    "toggleTheme": "Switch Light / Dark Theme",
+    "newPlaybook": "Create SOAR Playbook",
+    "noResults": "No matching commands for \"{query}\"",
+    "noResultsHint": "Try searching for alerts, cases, playbooks, or settings",
+    "navigate": "Navigate",
+    "open": "Open",
+    "brand": "SOC Copilot Command",
+    "close": "Close command palette"
+  },
+  "copilotDrawer": {
+    "title": "AI Copilot",
+    "subtitle": "Contextual SecOps Assistant",
+    "openFull": "Full workspace",
+    "clear": "Clear",
+    "close": "Close AI Copilot",
+    "contextLabel": "Active context",
+    "contextGeneral": "SOC Operations",
+    "contextAlert": "Alert #{id}",
+    "contextCase": "Case #{id}",
+    "contextPlaybooks": "SOAR Playbooks",
+    "emptyTitle": "Ask SOC Copilot anything",
+    "emptyDesc": "Analyze suspicious IPs, draft containment plans, or explain alert payloads without leaving this page.",
+    "promptTriage": "Summarize risk and next triage steps for this context",
+    "promptContain": "Suggest defensive containment & verification steps",
+    "promptSiem": "Draft a SIEM hunting query for related lateral movement",
+    "inputPlaceholder": "Ask about this alert, IOC, or remediation...",
+    "send": "Send",
+    "streaming": "Analyzing...",
+    "copied": "Copied",
+    "copy": "Copy",
+    "errorUnavailable": "AI service is temporarily unavailable. Please try again later."
+  },
+  "userMenu": {
+    "statusOnline": "Status: Online",
+    "twoFaProtected": "2FA Protected",
+    "twoFaInactive": "2FA Inactive",
+    "policyLogin": "Login",
+    "policySudo": "Sudo",
+    "setupTwoFa": "Setup",
+    "groupPersonal": "Personal",
+    "preferencesSettings": "Preferences & Settings",
+    "groupAdmin": "Administration",
+    "teamRoles": "Team & Permissions",
+    "auditCompliance": "Audit & Compliance",
+    "keyboardShortcuts": "Keyboard Shortcuts",
+    "signOut": "Sign out"
   },
   "auditPage": {
     "dateRange": {
@@ -3159,6 +3293,7 @@
     "title": "Loading…"
   },
   "cases": {
+    "lifecycleStage": "Incident Lifecycle",
     "notFoundTitle": "Case Not Found",
     "notFoundDescription": "The requested case could not be loaded.",
     "title": "Cases",

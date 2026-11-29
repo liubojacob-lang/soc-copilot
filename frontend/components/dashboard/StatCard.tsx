@@ -72,8 +72,8 @@ const variantStyles: Record<
     trendBad: "text-danger-600 dark:text-danger-400",
   },
   purple: {
-    iconBg: "bg-purple-500/10 border border-purple-500/20",
-    iconColor: "text-purple-600 dark:text-purple-400",
+    iconBg: "bg-ai-bg border border-ai-border",
+    iconColor: "text-ai-fg",
     trendGood: "text-success-600 dark:text-success-400",
     trendBad: "text-danger-600 dark:text-danger-400",
   },
@@ -114,12 +114,12 @@ const StatCard = React.memo(function StatCard({
   return (
     <div
       className={cn(
-        "flex flex-col rounded-xl border border-border-subtle bg-surface-card p-4 shadow-subtle transition-all duration-200 hover:border-border-default hover:shadow-elevated min-h-[110px]",
+        "flex flex-col rounded-xl border border-border-subtle bg-surface-card p-4 transition-colors duration-150 hover:border-border-default min-h-[108px]",
         className
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-xs font-medium text-text-muted truncate">{title}</h3>
+        <h3 className="text-xs font-medium text-text-tertiary truncate">{title}</h3>
         {icon && (
           <div
             className={cn(
@@ -135,7 +135,7 @@ const StatCard = React.memo(function StatCard({
       </div>
 
       <div className="mt-2.5 flex items-baseline gap-2 pb-3">
-        <span className="text-[26px] leading-none font-semibold tracking-tight text-text-primary tabular-nums">
+        <span className="font-mono text-[26px] leading-none font-semibold tracking-tight text-text-primary tabular-nums">
           {value}
         </span>
         {trend && isNumericTrend(trend) && (

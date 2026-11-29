@@ -84,17 +84,17 @@ export function PageHeader({
             )}
             {badge}
             {apiStatus && (
-              <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-surface-card border border-border-subtle shadow-subtle">
+              <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-surface-ground border border-border-subtle">
                 <span
-                  className={`w-2 h-2 rounded-full ${
+                  className={`w-1.5 h-1.5 rounded-full ${
                     apiStatus === "healthy"
-                      ? "bg-emerald-500 animate-pulse"
+                      ? "bg-status-active"
                       : apiStatus === "checking"
-                        ? "bg-amber-500 animate-pulse"
-                        : "bg-rose-500"
+                        ? "bg-status-pending animate-pulse"
+                        : "bg-status-failed"
                   }`}
                 />
-                <span className="text-[11px] font-medium text-text-secondary">
+                <span className="font-mono text-[11px] font-medium text-text-secondary">
                   {apiStatus === "healthy"
                     ? "API Online"
                     : apiStatus === "checking"

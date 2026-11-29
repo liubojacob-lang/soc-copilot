@@ -995,6 +995,33 @@
       "activeFilters": "当前筛选：",
       "clearFilters": "清除全部筛选"
     },
+    "triage": {
+      "inspect": "快速研判",
+      "openFullDetail": "完整详情",
+      "aiTriaged": "AI 已分诊",
+      "aiPreTriage": "AI 预分诊结论",
+      "aiNotRun": "尚未执行 AI 研判",
+      "runAiInDetail": "前往详情页分析",
+      "host": "受影响主机",
+      "source": "告警来源",
+      "sourceIp": "源 IP",
+      "destIp": "目标 IP",
+      "iocs": "提取的 IOC 证据",
+      "noIocs": "该告警暂未提取到 IOC 指标。",
+      "addNote": "快速备注",
+      "quickNotePlaceholder": "输入研判备注，回车提交...",
+      "escalateToCase": "升级为工单",
+      "prevAlert": "上一条告警",
+      "nextAlert": "下一条告警",
+      "closePanel": "关闭研判面板",
+      "shortcutHint": "J/K 切换 · I 调查 · R 解决 · Esc 关闭",
+      "statusUpdated": "告警状态已更新为 {status}",
+      "statusUpdateFailed": "更新告警状态失败",
+      "caseCreated": "已升级为事件调查工单",
+      "caseCreateFailed": "创建事件工单失败",
+      "noteAdded": "研判备注已添加",
+      "noteAddFailed": "添加备注失败"
+    },
     "detail": {
       "relatedCasesTitle": "关联事件工单",
       "createCase": "升级为工单",
@@ -1063,6 +1090,8 @@
       "relatedSameIp": "同一源 IP：{ip}",
       "relatedNone": "没有其他告警共享该资产。",
       "relatedLoadFailed": "关联告警加载失败。",
+      "notFound": "未找到该告警或已被删除。",
+      "loadFailed": "告警详情加载失败，请稍后重试。",
       "addNotePlaceholder": "添加备注...",
       "ai": {
         "title": "AI 分析",
@@ -1668,6 +1697,7 @@
   },
   "aiAssistant": {
     "title": "AI 助手",
+    "newSession": "新研判会话",
     "subtitle": "智能安全运营助手",
     "context": {
       "loadFailed": "无法加载引用的告警，上下文已移除，你可以正常继续提问。",
@@ -1675,7 +1705,49 @@
       "suggestions": "关于该告警",
       "promptAnalyze": "分析告警 #{id}：{title}",
       "promptActions": "针对告警 #{id}，你建议采取哪些遏制措施？",
-      "promptInvestigate": "调查告警 #{id} 时，下一步应该检查什么？"
+      "promptInvestigate": "调查告警 #{id} 时，下一步应该检查什么？",
+      "attachAlert": "关联告警",
+      "attachAlertTitle": "从近期真实告警中勾选一条注入分析上下文",
+      "pickerTitle": "近期安全告警",
+      "loadingAlerts": "正在加载告警...",
+      "noAlerts": "暂无可关联的安全告警",
+      "alertAttached": "告警 #{id}"
+    },
+    "hero": {
+      "title": "SOC Copilot · 安全研判工作台",
+      "subtitleWithModel": "当前模型：{model} · 支持告警研判、载荷分析、ATT&CK 映射与剧本编排",
+      "subtitleDefault": "安全运营智能研判工作台 · 覆盖告警排查、载荷还原与应急响应",
+      "scenarios": {
+        "alert": {
+          "tag": "告警研判",
+          "title": "高危网络告警排查",
+          "desc": "针对异常外部连接与暴力破解提供处置建议",
+          "prompt": "发现内网主机向可疑外部IP发生高频异常连接，请帮我分析潜在威胁等级，并给出阻断与排查排障建议。"
+        },
+        "reverse": {
+          "tag": "反混淆分析",
+          "title": "混淆命令与代码逆向",
+          "desc": "反编译还原 PowerShell、Bash 或 Base64 载荷",
+          "prompt": "请帮我分析这段可疑的命令载荷，还原其真实执行意图并提取潜在的恶意域名/C2地址：powershell -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBjAHQA..."
+        },
+        "attack": {
+          "tag": "攻击链推演",
+          "title": "ATT&CK 攻击链与报告",
+          "desc": "对标 MITRE 矩阵梳理横向移动并生成事件报告",
+          "prompt": "根据近期勒索攻击相关的告警日志，按 MITRE ATT&CK 战术阶段梳理攻击链拓扑，并撰写标准应急响应总结报告。"
+        },
+        "playbook": {
+          "tag": "安全剧本",
+          "title": "应急响应自动化剧本",
+          "desc": "针对 SQL 注入或 WebShell 推荐防御编排",
+          "prompt": "针对大量探测的 SQL 注入攻击行为，推荐自动化事件响应剧本（Playbook），包括防火墙封禁、WAF联动与通知流程。"
+        }
+      }
+    },
+    "composer": {
+      "hint": "↵ 发送 · Shift+↵ 换行",
+      "analyzing": "研判中...",
+      "disclaimer": "AI 分析结论由大模型生成，涉及网络阻断等高危处置前请经 SOC 专家复核确认。"
     },
     "placeholder": "输入您的问题...",
     "send": "发送",
@@ -1772,9 +1844,16 @@
     },
     "model": {
       "select": "选择模型",
+      "panelTitle": "研判模型",
+      "autoRoute": "自动分配",
+      "recommended": "推荐",
       "noModels": "暂无可用模型",
       "testing": "测试中...",
       "testConnection": "测试连接",
+      "testSpeed": "测速",
+      "testSpeedTitle": "测试当前模型网络延迟",
+      "testError": "异常",
+      "switchTitle": "切换 AI 研判模型",
       "isDefault": "已设为默认",
       "setDefault": "设为默认"
     },
@@ -2668,7 +2747,10 @@
     "systemHealth": "系统健康",
     "secrets": "凭据管理",
     "userAccount": "用户账户菜单",
-    "mainNavigation": "主导航"
+    "mainNavigation": "主导航",
+    "quickSearch": "搜索",
+    "quickCopilot": "AI 副驾驶",
+    "toggleSidebarHint": "折叠侧边栏"
   },
   "runs": "运行",
   "analytics": "分析",
@@ -2859,6 +2941,58 @@
   },
   "alertDetails": {
     "realtimeUpdate": "告警已实时更新"
+  },
+  "commandPalette": {
+    "placeholder": "搜索页面、功能模块或快捷指令...",
+    "quickActions": "快捷操作",
+    "navigation": "功能导航",
+    "openCopilot": "呼出 AI Copilot 副驾驶",
+    "toggleTheme": "切换浅色 / 深色主题",
+    "newPlaybook": "新建 SOAR 剧本",
+    "noResults": "未找到与「{query}」匹配的指令",
+    "noResultsHint": "试试搜索告警、案例、剧本或设置",
+    "navigate": "选择",
+    "open": "打开",
+    "brand": "SOC Copilot 指令面板",
+    "close": "关闭指令面板"
+  },
+  "copilotDrawer": {
+    "title": "AI Copilot",
+    "subtitle": "上下文安全研判副驾驶",
+    "openFull": "完整工作台",
+    "clear": "清空",
+    "close": "关闭 AI 副驾驶",
+    "contextLabel": "当前上下文",
+    "contextGeneral": "安全运营全局",
+    "contextAlert": "告警 #{id}",
+    "contextCase": "案例 #{id}",
+    "contextPlaybooks": "SOAR 剧本编排",
+    "emptyTitle": "随时向 SOC Copilot 提问",
+    "emptyDesc": "无需离开当前页面，即可分析可疑载荷、排查 IOC 或生成防御处置建议。",
+    "promptTriage": "结合当前上下文评估威胁风险并给出下一步研判建议",
+    "promptContain": "给出防御性遏制与验证排查清单",
+    "promptSiem": "生成用于排查相关横向移动的 SIEM 狩猎查询",
+    "inputPlaceholder": "输入研判问题、IP/哈希或处置咨询...",
+    "send": "发送",
+    "streaming": "研判生成中...",
+    "copied": "已复制",
+    "copy": "复制",
+    "errorUnavailable": "AI 服务暂时不可用，请稍后重试。"
+  },
+  "userMenu": {
+    "statusOnline": "在线状态：正常",
+    "twoFaProtected": "2FA 保护已启用",
+    "twoFaInactive": "2FA 双因素未启用",
+    "policyLogin": "登录保护",
+    "policySudo": "Sudo 模式",
+    "setupTwoFa": "立即配置",
+    "groupPersonal": "个人中心",
+    "preferencesSettings": "偏好与系统设置",
+    "groupAdmin": "平台管理",
+    "teamRoles": "团队与权限",
+    "auditCompliance": "操作审计合规",
+    "keyboardShortcuts": "键盘快捷键帮助",
+    "signOut": "退出登录"
   },
   "auditPage": {
     "dateRange": {
@@ -3159,6 +3293,7 @@
     "title": "正在加载…"
   },
   "cases": {
+    "lifecycleStage": "事件处置生命周期",
     "notFoundTitle": "案例未找到",
     "notFoundDescription": "无法加载所请求的案例。",
     "title": "案例管理",

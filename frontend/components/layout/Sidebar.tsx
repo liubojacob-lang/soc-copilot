@@ -1,18 +1,32 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { usePathname, Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
-import { ChevronDown, PanelLeftClose, PanelLeftOpen, ShieldCheck, X } from "lucide-react";
+import {
+  ChevronDown,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ShieldCheck,
+  Search,
+  Sparkles,
+  X,
+} from "lucide-react";
 
 import { NAV_GROUPS, isVisible, isPathActive, type NavItem } from "@/lib/navigation";
 import { isAdmin, isAnalystOrAdmin, loadAuthState, type User } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
-import { useRef } from "react";
+import { OPEN_COPILOT_EVENT } from "@/components/GlobalSearch";
 
 const SIDEBAR_STORAGE_KEY = "sidebar-collapsed";
 const GROUP_COLLAPSE_STORAGE_KEY = "sidebar-collapsed-groups";
+
+interface FloatingTip {
+  label: string;
+  shortcut?: string;
+  top: number;
+}
 
 function readCollapsed(): boolean {
   try {
@@ -64,6 +78,7 @@ interface NavContentProps {
   initialRole?: string | null;
   initialCollapsedGroups?: string[];
   isMounted?: boolean;
+  onShowTip?: (tip: FloatingTip | null) => void;
 }
 
 function useAuthFlags(initialRole?: string | null) {
@@ -90,12 +105,14 @@ function SidebarLink({
   active,
   collapsed,
   onNavigate,
+  onShowTip,
 }: {
   item: NavItem;
   label: string;
   active: boolean;
   collapsed: boolean;
   onNavigate?: () => void;
+  onShowTip?: (tip: FloatingTip | null) => void;
 }) {
   const Icon = item.icon;
   const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
@@ -103,38 +120,58 @@ function SidebarLink({
       e.preventDefault();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
+    onShowTip?.(null);
     onNavigate?.();
+  };
+
+  const triggerTip = (el: HTMLElement) => {
+    if (!collapsed || !onShowTip) return;
+    const rect = el.getBoundingClientRect();
+    onShowTip({
+      label: item.badge ? `${label} (${item.badge})` : label,
+      top: rect.top + rect.height / 2,
+    });
   };
 
   return (
     <Link
       href={item.path}
       onClick={handleClick}
+      onMouseEnter={(e) => triggerTip(e.currentTarget)}
+      onMouseLeave={() => collapsed && onShowTip?.(null)}
+      onFocus={(e) => triggerTip(e.currentTarget)}
+      onBlur={() => collapsed && onShowTip?.(null)}
       aria-current={active ? "page" : undefined}
-      title={label}
+      aria-label={collapsed ? label : undefined}
+      title={collapsed ? undefined : label}
       className={cn(
-        "group relative flex items-center gap-2.5 rounded-lg text-[13px] transition-colors duration-150",
-        collapsed ? "justify-center h-9 w-9 mx-auto" : "h-9 px-2.5",
+        "group relative flex items-center gap-2.5 rounded-md text-[13px] transition-colors duration-150",
+        collapsed ? "justify-center h-9 w-9 mx-auto" : "h-8 px-2.5",
         active
-          ? "bg-accent-50 text-accent-700 dark:bg-accent-950/40 dark:text-accent-300 font-semibold"
+          ? "bg-surface-active text-text-primary font-medium"
           : "text-text-secondary hover:text-text-primary hover:bg-surface-hover"
       )}
     >
-      {!collapsed && active && (
+      {active && (
         <span
           aria-hidden="true"
-          className="absolute left-0 top-1/2 -translate-y-1/2 h-4 w-0.5 rounded-r bg-accent-600 dark:bg-accent-400"
+          className={cn(
+            "absolute top-1/2 -translate-y-1/2 h-4 w-[2.5px] rounded-full bg-accent-600 dark:bg-accent-400",
+            collapsed ? "-left-[11px]" : "left-0"
+          )}
         />
       )}
       <Icon
         className={cn(
-          "h-4 w-4 shrink-0",
-          active ? "text-accent-600 dark:text-accent-400" : "text-text-tertiary"
+          "h-4 w-4 shrink-0 transition-colors",
+          active
+            ? "text-accent-600 dark:text-accent-400"
+            : "text-text-tertiary group-hover:text-text-secondary"
         )}
       />
-      <span className="sidebar-label truncate flex-1 min-w-0">{label}</span>
+      <span className="sidebar-label truncate whitespace-nowrap flex-1 min-w-0">{label}</span>
       {!collapsed && item.badge && (
-        <span className="sidebar-label shrink-0 ml-auto px-1.5 py-0.2 text-[10px] font-semibold tracking-wider uppercase rounded bg-severity-medium-bg text-severity-medium-fg border border-severity-medium-border">
+        <span className="sidebar-label shrink-0 ml-auto px-1.5 py-0.5 text-[10px] font-mono font-semibold tracking-wider uppercase rounded bg-severity-medium-bg text-severity-medium-fg border border-severity-medium-border leading-none">
           {item.badge}
         </span>
       )}
@@ -153,6 +190,7 @@ function NavContent({
   initialRole,
   initialCollapsedGroups = [],
   isMounted = true,
+  onShowTip,
 }: NavContentProps) {
   const pathname = usePathname();
   const t = useTranslations("navigation");
@@ -213,89 +251,222 @@ function NavContent({
     });
   };
 
-  return (
-    <nav
-      aria-label={t("mainNavigation")}
-      className={cn(
-        "sidebar-scrollbar flex-1 overflow-y-auto overflow-x-hidden py-3 space-y-2.5",
-        collapsed ? "px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" : "px-2"
-      )}
-    >
-      {groups.map((group) => {
-        const isGroupCollapsed = !collapsed && collapsedGroups.has(group.key);
-        const hasActiveItem = group.items.some((item) => isPathActive(pathname, item.path));
+  const navRef = useRef<HTMLElement>(null);
+  const [scrollEdges, setScrollEdges] = useState({ top: false, bottom: false });
 
-        return (
-          <div key={group.key}>
-            {!collapsed && (
-              <button
-                type="button"
-                onClick={() => toggleGroup(group.key)}
-                aria-expanded={!isGroupCollapsed}
-                aria-controls={`sidebar-group-${group.key}`}
-                title={group.label}
-                className={cn(
-                  "group/btn flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 transition-colors duration-150 cursor-pointer select-none",
-                  hasActiveItem && isGroupCollapsed
-                    ? "bg-accent-50/80 dark:bg-accent-950/40"
-                    : "hover:bg-surface-hover"
-                )}
-              >
-                {/* 分组标题用排版层级区分，不再配图标：
-                    小一档字号 + 字距 + 次级色，明确表达"这是一段的分隔"，
-                    与 13px 的子项拉开层级；图标语汇完整留给子项。 */}
-                <span
-                  className={cn(
-                    "sidebar-group-label truncate text-[11px] font-semibold uppercase tracking-[0.07em] transition-colors",
-                    hasActiveItem && isGroupCollapsed
-                      ? "text-accent-700 dark:text-accent-300"
-                      : "text-text-tertiary group-hover/btn:text-text-secondary"
-                  )}
+  const updateScrollEdges = useCallback(() => {
+    const el = navRef.current;
+    if (!el) return;
+    const top = el.scrollTop > 4;
+    const bottom = el.scrollTop + el.clientHeight < el.scrollHeight - 4;
+    setScrollEdges((prev) => (prev.top === top && prev.bottom === bottom ? prev : { top, bottom }));
+  }, []);
+
+  useEffect(() => {
+    updateScrollEdges();
+    const timer = window.setTimeout(updateScrollEdges, 220);
+    const el = navRef.current;
+    if (!el || typeof ResizeObserver === "undefined") {
+      return () => window.clearTimeout(timer);
+    }
+    const observer = new ResizeObserver(updateScrollEdges);
+    observer.observe(el);
+    return () => {
+      window.clearTimeout(timer);
+      observer.disconnect();
+    };
+  }, [updateScrollEdges, collapsed, collapsedGroups, groups.length]);
+
+  const handleNavScroll = useCallback(() => {
+    if (collapsed) onShowTip?.(null);
+    updateScrollEdges();
+  }, [collapsed, onShowTip, updateScrollEdges]);
+
+  return (
+    <div className="relative flex-1 min-h-0 flex flex-col">
+      <div
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none absolute inset-x-0 top-0 z-10 h-6 bg-gradient-to-b from-surface-card via-surface-card/75 to-transparent transition-opacity duration-200",
+          scrollEdges.top ? "opacity-100" : "opacity-0"
+        )}
+      />
+      <nav
+        ref={navRef}
+        aria-label={t("mainNavigation")}
+        onScroll={handleNavScroll}
+        className={cn(
+          "sidebar-scrollbar flex-1 min-h-0 overflow-y-auto overflow-x-hidden py-3",
+          collapsed ? "px-0 space-y-2.5" : "px-2.5 space-y-3.5"
+        )}
+      >
+        {groups.map((group, groupIdx) => {
+          const isGroupCollapsed = !collapsed && collapsedGroups.has(group.key);
+          const hasActiveItem = group.items.some((item) => isPathActive(pathname, item.path));
+
+          return (
+            <div key={group.key}>
+              {!collapsed && (
+                <button
+                  type="button"
+                  onClick={() => toggleGroup(group.key)}
+                  aria-expanded={!isGroupCollapsed}
+                  aria-controls={`sidebar-group-${group.key}`}
+                  title={group.label}
+                  className="group/btn flex w-full items-center justify-between rounded-md px-2.5 py-1 mb-0.5 transition-colors duration-150 cursor-pointer select-none hover:bg-surface-hover/70"
                 >
-                  {group.label}
-                </span>
-                <ChevronDown
-                  className={cn(
-                    "ml-2 h-3.5 w-3.5 shrink-0 text-text-tertiary transition-transform duration-200 group-hover/btn:text-text-primary",
-                    isGroupCollapsed && "-rotate-90"
-                  )}
-                  aria-hidden="true"
-                />
-              </button>
-            )}
-            {collapsed && (
-              <div className="mx-auto my-1.5 h-px w-8 bg-border-subtle" aria-hidden="true" />
-            )}
-            <div
-              id={`sidebar-group-${group.key}`}
-              className={cn(
-                "grid",
-                isMounted && "transition-all duration-200 ease-in-out",
-                isGroupCollapsed ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr] opacity-100"
+                  {/* Group headings use typography hierarchy without redundant icons or indent rules */}
+                  <span className="flex items-center gap-2 min-w-0">
+                    <span
+                      className={cn(
+                        "sidebar-group-label truncate text-[10px] font-semibold uppercase tracking-[0.08em] transition-colors",
+                        hasActiveItem && isGroupCollapsed
+                          ? "text-text-primary"
+                          : "text-text-tertiary group-hover/btn:text-text-secondary"
+                      )}
+                    >
+                      {group.label}
+                    </span>
+                    {hasActiveItem && isGroupCollapsed && (
+                      <span
+                        aria-hidden="true"
+                        className="h-1.5 w-1.5 rounded-full bg-accent-600 dark:bg-accent-400 shrink-0"
+                      />
+                    )}
+                  </span>
+                  <ChevronDown
+                    className={cn(
+                      "ml-2 h-3 w-3 shrink-0 text-text-tertiary opacity-70 transition-transform duration-200 group-hover/btn:opacity-100 group-hover/btn:text-text-primary",
+                      isGroupCollapsed && "-rotate-90"
+                    )}
+                    aria-hidden="true"
+                  />
+                </button>
               )}
-            >
+              {collapsed && groupIdx > 0 && (
+                <div className="mx-auto mb-2.5 h-px w-6 bg-border-subtle" aria-hidden="true" />
+              )}
               <div
+                id={`sidebar-group-${group.key}`}
                 className={cn(
-                  "overflow-hidden space-y-0.5 pt-0.5",
-                  !collapsed && "ml-3 pl-2 border-l border-border-subtle/80"
+                  "grid",
+                  isMounted && "transition-all duration-200 ease-in-out",
+                  isGroupCollapsed ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr] opacity-100"
                 )}
               >
-                {group.items.map((item) => (
-                  <SidebarLink
-                    key={item.path}
-                    item={item}
-                    label={t(item.key as never)}
-                    active={isPathActive(pathname, item.path)}
-                    collapsed={collapsed}
-                    onNavigate={onNavigate}
-                  />
-                ))}
+                <div className={cn("overflow-hidden", collapsed ? "space-y-1" : "space-y-0.5")}>
+                  {group.items.map((item) => (
+                    <SidebarLink
+                      key={item.path}
+                      item={item}
+                      label={t(item.key as never)}
+                      active={isPathActive(pathname, item.path)}
+                      collapsed={collapsed}
+                      onNavigate={onNavigate}
+                      onShowTip={onShowTip}
+                    />
+                  ))}
+                </div>
               </div>
             </div>
-          </div>
-        );
-      })}
-    </nav>
+          );
+        })}
+      </nav>
+      <div
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none absolute inset-x-0 bottom-0 z-10 h-7 bg-gradient-to-t from-surface-card via-surface-card/80 to-transparent transition-opacity duration-200",
+          scrollEdges.bottom ? "opacity-100" : "opacity-0"
+        )}
+      />
+    </div>
+  );
+}
+
+function SidebarFooter({
+  collapsed,
+  onShowTip,
+}: {
+  collapsed: boolean;
+  onShowTip?: (tip: FloatingTip | null) => void;
+}) {
+  const t = useTranslations("navigation");
+
+  const openCommand = () => {
+    onShowTip?.(null);
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true }));
+  };
+
+  const openCopilot = () => {
+    onShowTip?.(null);
+    window.dispatchEvent(new CustomEvent(OPEN_COPILOT_EVENT));
+  };
+
+  const showTip = (el: HTMLElement, label: string, shortcut?: string) => {
+    if (!collapsed || !onShowTip) return;
+    const rect = el.getBoundingClientRect();
+    onShowTip({ label, shortcut, top: rect.top + rect.height / 2 });
+  };
+
+  if (collapsed) {
+    return (
+      <div className="shrink-0 border-t border-border-subtle bg-surface-ground/40 py-2.5 flex flex-col items-center gap-1.5">
+        <button
+          type="button"
+          onClick={openCommand}
+          onMouseEnter={(e) => showTip(e.currentTarget, t("quickSearch"), "⌘K")}
+          onMouseLeave={() => onShowTip?.(null)}
+          onFocus={(e) => showTip(e.currentTarget, t("quickSearch"), "⌘K")}
+          onBlur={() => onShowTip?.(null)}
+          aria-label={t("quickSearch")}
+          className="flex h-8 w-8 items-center justify-center rounded-md text-text-tertiary hover:bg-surface-hover hover:text-text-primary transition-colors cursor-pointer"
+        >
+          <Search className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          onClick={openCopilot}
+          onMouseEnter={(e) => showTip(e.currentTarget, t("quickCopilot"), "⌘.")}
+          onMouseLeave={() => onShowTip?.(null)}
+          onFocus={(e) => showTip(e.currentTarget, t("quickCopilot"), "⌘.")}
+          onBlur={() => onShowTip?.(null)}
+          aria-label={t("quickCopilot")}
+          className="flex h-8 w-8 items-center justify-center rounded-md text-ai-fg bg-ai-bg/70 border border-ai-border hover:bg-ai-bg transition-colors cursor-pointer"
+        >
+          <Sparkles className="h-4 w-4" />
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="shrink-0 border-t border-border-subtle bg-surface-ground/40 p-2.5">
+      <div className="grid grid-cols-2 gap-1.5">
+        <button
+          type="button"
+          onClick={openCommand}
+          className="flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-md border border-border-subtle bg-surface-card hover:bg-surface-hover text-[11px] font-medium text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+        >
+          <span className="inline-flex items-center gap-1.5 min-w-0">
+            <Search className="h-3 w-3 shrink-0 text-text-tertiary" />
+            <span className="truncate whitespace-nowrap">{t("quickSearch")}</span>
+          </span>
+          <kbd className="font-mono text-[9px] text-text-tertiary shrink-0">⌘K</kbd>
+        </button>
+
+        <button
+          type="button"
+          onClick={openCopilot}
+          className="flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-md border border-ai-border bg-ai-bg/80 hover:bg-ai-bg text-[11px] font-medium text-ai-fg transition-colors cursor-pointer"
+        >
+          <span className="inline-flex items-center gap-1.5 min-w-0">
+            <Sparkles className="h-3 w-3 shrink-0" />
+            <span className="truncate whitespace-nowrap">Copilot</span>
+          </span>
+          <kbd className="font-mono text-[9px] opacity-80 shrink-0">⌘.</kbd>
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -303,10 +474,12 @@ function SidebarBrand({
   collapsed,
   onToggle,
   isMounted = true,
+  onShowTip,
 }: {
   collapsed: boolean;
   onToggle: () => void;
   isMounted?: boolean;
+  onShowTip?: (tip: FloatingTip | null) => void;
 }) {
   const tCommon = useTranslations("common");
   const collapseTitle = `${tCommon("collapse")} (⌘B)`;
@@ -321,13 +494,25 @@ function SidebarBrand({
       )}
     >
       {collapsed ? (
-        // 折叠态：居中品牌按钮，点击展开，Hover 时徽标变动为展开图标
+        // 折叠态：居中品牌按钮，点击展开，Hover 时徽标切换为展开图标并弹出浮动提示
         <button
           type="button"
-          onClick={onToggle}
+          onClick={() => {
+            onShowTip?.(null);
+            onToggle();
+          }}
+          onMouseEnter={(e) => {
+            if (!onShowTip) return;
+            const rect = e.currentTarget.getBoundingClientRect();
+            onShowTip({
+              label: tCommon("expand"),
+              shortcut: "⌘B",
+              top: rect.top + rect.height / 2,
+            });
+          }}
+          onMouseLeave={() => onShowTip?.(null)}
           aria-expanded={false}
           aria-label={tCommon("expand")}
-          title={expandTitle}
           className="group relative flex h-9 w-9 items-center justify-center rounded-lg transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/40 cursor-pointer"
         >
           <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent-600 text-white shadow-subtle transition-all duration-150 group-hover:scale-95 group-hover:opacity-0">
@@ -336,7 +521,7 @@ function SidebarBrand({
           <PanelLeftOpen className="absolute h-4 w-4 text-accent-600 dark:text-accent-400 opacity-0 transition-all duration-150 group-hover:opacity-100 group-hover:scale-110" />
         </button>
       ) : (
-        // 展开态：左侧品牌 Logo + 标题，右侧优雅放置折叠按钮（主流大众规范）
+        // 展开态：左侧品牌 Logo + 标题，右侧放置折叠按钮
         <>
           <Link
             href="/"
@@ -355,8 +540,8 @@ function SidebarBrand({
               <span className="truncate text-sm font-semibold tracking-tight text-text-primary leading-none">
                 SOC Copilot
               </span>
-              <span className="text-[9px] font-mono font-bold text-accent-600 dark:text-cyan-400 tracking-wider uppercase leading-none mt-1">
-                SENTINEL
+              <span className="text-[10px] font-mono font-medium text-text-tertiary tracking-wider uppercase leading-none mt-1">
+                SECOPS
               </span>
             </div>
           </Link>
@@ -383,7 +568,7 @@ interface SidebarProps {
   initialCollapsedGroups?: string[];
 }
 
-/** 桌面端固定侧栏。宽度由 --sidebar-w 驱动，折叠只留图标。 */
+/** 桌面端固定侧栏。宽度由 --sidebar-w 驱动，折叠只留图标并配即时浮动 Tooltip。 */
 export function Sidebar({
   initialRole = null,
   initialCollapsed = false,
@@ -391,6 +576,7 @@ export function Sidebar({
 }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(initialCollapsed);
   const [isMounted, setIsMounted] = useState(false);
+  const [floatingTip, setFloatingTip] = useState<FloatingTip | null>(null);
 
   // 首屏由 layout.tsx 的内联脚本设置属性，这里同步一次以对齐按钮图标状态。
   useEffect(() => {
@@ -401,11 +587,14 @@ export function Sidebar({
     }
   }, []);
 
-  const toggle = () => {
-    const next = !collapsed;
-    setCollapsed(next);
-    setSidebarCollapsed(next);
-  };
+  const toggle = useCallback(() => {
+    setFloatingTip(null);
+    setCollapsed((prev) => {
+      const next = !prev;
+      setSidebarCollapsed(next);
+      return next;
+    });
+  }, []);
 
   // 全局快捷键 ⌘B / Ctrl+B 切换侧边栏展开与折叠
   useEffect(() => {
@@ -420,31 +609,54 @@ export function Sidebar({
           return;
         }
         e.preventDefault();
-        const next = !collapsed;
-        setCollapsed(next);
-        setSidebarCollapsed(next);
+        toggle();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [collapsed]);
+  }, [toggle]);
 
   return (
-    <aside
-      className={cn(
-        "group/sidebar fixed inset-y-0 left-0 z-30 hidden w-[var(--sidebar-w)] flex-col border-r border-border-subtle bg-surface-card lg:flex",
-        isMounted && "transition-[width] duration-200"
+    <>
+      <aside
+        className={cn(
+          "group/sidebar fixed inset-y-0 left-0 z-30 hidden w-[var(--sidebar-w)] overflow-hidden flex-col border-r border-border-subtle bg-surface-card lg:flex",
+          isMounted && "transition-[width] duration-150 ease-out"
+        )}
+        style={{ height: "100dvh" }}
+      >
+        <SidebarBrand
+          collapsed={collapsed}
+          onToggle={toggle}
+          isMounted={isMounted}
+          onShowTip={setFloatingTip}
+        />
+        <NavContent
+          collapsed={collapsed}
+          initialRole={initialRole}
+          initialCollapsedGroups={initialCollapsedGroups}
+          isMounted={isMounted}
+          onShowTip={setFloatingTip}
+        />
+        <SidebarFooter collapsed={collapsed} onShowTip={setFloatingTip} />
+      </aside>
+
+      {/* 折叠态专属即时浮动 Tooltip（fixed 定位，不被滚动容器裁切） */}
+      {collapsed && floatingTip && (
+        <div
+          role="tooltip"
+          style={{ top: floatingTip.top }}
+          className="pointer-events-none fixed left-[72px] z-50 -translate-y-1/2 hidden lg:inline-flex items-center gap-2 rounded-md border border-border-default bg-surface-card px-2.5 py-1.5 text-xs font-medium text-text-primary shadow-md whitespace-nowrap"
+        >
+          <span>{floatingTip.label}</span>
+          {floatingTip.shortcut && (
+            <kbd className="font-mono text-[10px] text-text-tertiary px-1 py-0.5 rounded bg-surface-ground border border-border-subtle leading-none">
+              {floatingTip.shortcut}
+            </kbd>
+          )}
+        </div>
       )}
-      style={{ height: "100dvh" }}
-    >
-      <SidebarBrand collapsed={collapsed} onToggle={toggle} isMounted={isMounted} />
-      <NavContent
-        collapsed={collapsed}
-        initialRole={initialRole}
-        initialCollapsedGroups={initialCollapsedGroups}
-        isMounted={isMounted}
-      />
-    </aside>
+    </>
   );
 }
 
@@ -479,7 +691,7 @@ export function MobileNavDrawer({
     <>
       <div
         className={cn(
-          "fixed inset-0 z-[200] bg-black/50 transition-opacity duration-200",
+          "fixed inset-0 z-[200] bg-black/50 backdrop-blur-[2px] transition-opacity duration-200",
           isOpen ? "opacity-100" : "pointer-events-none opacity-0"
         )}
         onClick={onClose}
