@@ -61,13 +61,14 @@ const FORMAT_OPTIONS = [
 
 function severityClass(severity: string): string {
   const m: Record<string, string> = {
-    critical: "text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-900/20",
-    high: "text-orange-700 dark:text-orange-400 bg-orange-50 dark:bg-orange-900/20",
-    medium: "text-yellow-700 dark:text-yellow-400 bg-yellow-50 dark:bg-yellow-900/20",
-    low: "text-green-700 dark:text-green-400 bg-green-50 dark:bg-green-900/20",
-    info: "text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20",
+    critical:
+      "text-severity-critical-fg bg-severity-critical-bg border border-severity-critical-border",
+    high: "text-severity-high-fg bg-severity-high-bg border border-severity-high-border",
+    medium: "text-severity-medium-fg bg-severity-medium-bg border border-severity-medium-border",
+    low: "text-severity-low-fg bg-severity-low-bg border border-severity-low-border",
+    info: "text-severity-info-fg bg-severity-info-bg border border-severity-info-border",
   };
-  return m[severity] || "text-gray-700 dark:text-gray-400";
+  return m[severity] || "text-severity-neutral-fg bg-severity-neutral-bg";
 }
 
 // ── Component ──────────────────────────────────────────
@@ -250,25 +251,26 @@ export default function ImportAlertModal({
     >
       {/* Modal */}
       <div
-        className="relative bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700 max-w-2xl w-full max-h-[90vh] flex flex-col"
+        className="relative bg-surface-card rounded-xl shadow-elevated border border-border-default max-w-2xl w-full max-h-[90vh] flex flex-col"
         onMouseDown={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-border-subtle">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
-              <Upload className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+            <div className="p-2 bg-status-investigating-bg border border-status-investigating-border rounded-lg">
+              <Upload className="w-5 h-5 text-status-investigating-fg" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Import Alerts</h2>
-              <p className="text-xs text-gray-500 dark:text-gray-400">
+              <h2 className="text-lg font-semibold text-text-primary">Import Alerts</h2>
+              <p className="text-xs text-text-tertiary">
                 Paste or upload CEF, Syslog, JSON, or CSV alerts
               </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 text-text-tertiary hover:text-gray-600 dark:hover:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+            className="p-1.5 text-text-tertiary hover:text-text-primary rounded-lg hover:bg-surface-hover transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -277,26 +279,28 @@ export default function ImportAlertModal({
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-6 space-y-4">
           {/* Tab Switcher */}
-          <div className="flex items-center gap-1 bg-gray-100 dark:bg-gray-900 rounded-lg p-1">
+          <div className="flex items-center gap-1 bg-surface-ground border border-border-subtle rounded-lg p-1">
             <button
+              type="button"
               onClick={() => setTab("text")}
               className={cn(
                 "flex-1 flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium rounded-md transition-colors",
                 tab === "text"
-                  ? "bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm"
-                  : "text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
+                  ? "bg-surface-card text-text-primary shadow-subtle"
+                  : "text-text-tertiary hover:text-text-primary"
               )}
             >
               <FileText className="w-4 h-4" />
               Paste Text
             </button>
             <button
+              type="button"
               onClick={() => setTab("file")}
               className={cn(
                 "flex-1 flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium rounded-md transition-colors",
                 tab === "file"
-                  ? "bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm"
-                  : "text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
+                  ? "bg-surface-card text-text-primary shadow-subtle"
+                  : "text-text-tertiary hover:text-text-primary"
               )}
             >
               <Upload className="w-4 h-4" />
@@ -306,11 +310,11 @@ export default function ImportAlertModal({
 
           {/* Format Selector */}
           <div className="flex items-center gap-2">
-            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Format:</label>
+            <label className="text-sm font-medium text-text-secondary">Format:</label>
             <select
               value={format}
               onChange={(e) => setFormat(e.target.value)}
-              className="px-3 py-1.5 text-sm border border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="px-3 py-1.5 text-sm border border-border-default rounded-lg bg-surface-input text-text-primary focus:outline-none focus:ring-2 focus:ring-accent-500"
             >
               {FORMAT_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -328,10 +332,7 @@ export default function ImportAlertModal({
                 onChange={(e) => setTextContent(e.target.value)}
                 placeholder="Paste alert content here (CEF, Syslog, JSON, or CSV)..."
                 rows={8}
-                className={cn(
-                  "w-full px-4 py-3 text-sm border rounded-lg bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent font-mono resize-y",
-                  "border-gray-200 dark:border-gray-700"
-                )}
+                className="w-full px-4 py-3 text-sm border border-border-default rounded-lg bg-surface-input text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent font-mono resize-y"
               />
               <p className="text-xs text-text-tertiary mt-1">{textContent.length} characters</p>
             </div>
@@ -346,10 +347,10 @@ export default function ImportAlertModal({
               className={cn(
                 "border-2 border-dashed rounded-lg p-8 text-center transition-colors cursor-pointer",
                 isDragOver
-                  ? "border-blue-400 bg-blue-50 dark:bg-blue-900/20"
+                  ? "border-accent-500 bg-status-investigating-bg"
                   : selectedFile
-                    ? "border-green-400 bg-green-50 dark:bg-green-900/20"
-                    : "border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500"
+                    ? "border-status-active-border bg-status-active-bg"
+                    : "border-border-default hover:border-border-strong"
               )}
               onClick={() => fileInputRef.current?.click()}
             >
@@ -365,11 +366,9 @@ export default function ImportAlertModal({
               />
               {selectedFile ? (
                 <div className="flex flex-col items-center gap-2">
-                  <FileText className="w-10 h-10 text-green-500" />
-                  <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                    {selectedFile.name}
-                  </p>
-                  <p className="text-xs text-gray-500">
+                  <FileText className="w-10 h-10 text-status-active-fg" />
+                  <p className="text-sm font-medium text-text-primary">{selectedFile.name}</p>
+                  <p className="text-xs text-text-tertiary">
                     {(selectedFile.size / 1024).toFixed(1)} KB
                   </p>
                   <button
@@ -379,7 +378,7 @@ export default function ImportAlertModal({
                       setSelectedFile(null);
                       setTextContent("");
                     }}
-                    className="text-xs text-red-500 hover:text-red-700 underline"
+                    className="text-xs text-status-failed-fg hover:opacity-80 underline"
                   >
                     Remove
                   </button>
@@ -387,7 +386,7 @@ export default function ImportAlertModal({
               ) : (
                 <div className="flex flex-col items-center gap-2">
                   <Upload className="w-10 h-10 text-text-tertiary" />
-                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                  <p className="text-sm text-text-secondary">
                     Drag & drop a file here, or click to browse
                   </p>
                   <p className="text-xs text-text-tertiary">
@@ -401,12 +400,13 @@ export default function ImportAlertModal({
           {/* Action Buttons */}
           <div className="flex items-center gap-3">
             <button
+              type="button"
               onClick={handlePreview}
               disabled={isPreviewing || !textContent.trim()}
               className={cn(
                 "flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-colors",
-                "border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300",
-                "hover:bg-gray-50 dark:hover:bg-gray-700",
+                "border border-border-default text-text-primary bg-surface-card",
+                "hover:bg-surface-hover",
                 "disabled:opacity-50 disabled:cursor-not-allowed"
               )}
             >
@@ -415,11 +415,12 @@ export default function ImportAlertModal({
             </button>
 
             <button
+              type="button"
               onClick={handleImport}
               disabled={isImporting || !textContent.trim()}
               className={cn(
                 "flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-colors",
-                "bg-blue-600 text-white hover:bg-blue-700",
+                "bg-accent-600 text-white hover:bg-accent-700",
                 "disabled:opacity-50 disabled:cursor-not-allowed"
               )}
             >
@@ -437,8 +438,9 @@ export default function ImportAlertModal({
             </button>
 
             <button
+              type="button"
               onClick={handleClear}
-              className="flex items-center gap-1 px-3 py-2 text-sm text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
+              className="flex items-center gap-1 px-3 py-2 text-sm text-text-tertiary hover:text-text-primary transition-colors"
             >
               <Trash2 className="w-4 h-4" />
               Clear
@@ -447,17 +449,17 @@ export default function ImportAlertModal({
 
           {/* Preview Section */}
           {(isPreviewing || previewData.length > 0) && (
-            <div className="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
+            <div className="border border-border-subtle rounded-lg overflow-hidden">
               {/* Preview header */}
-              <div className="flex items-center justify-between px-4 py-2 bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
+              <div className="flex items-center justify-between px-4 py-2 bg-surface-ground border-b border-border-subtle">
                 <div className="flex items-center gap-2">
-                  <Eye className="w-4 h-4 text-gray-500" />
-                  <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                    Preview
-                  </span>
+                  <Eye className="w-4 h-4 text-text-tertiary" />
+                  <span className="text-sm font-medium text-text-primary">Preview</span>
                   {formatDetected && <Badge severity="info">{formatDetected.toUpperCase()}</Badge>}
                   {totalParsed > 0 && (
-                    <span className="text-xs text-gray-500">{totalParsed} alert(s) parsed</span>
+                    <span className="text-xs text-text-tertiary">
+                      {totalParsed} alert(s) parsed
+                    </span>
                   )}
                 </div>
               </div>
@@ -466,10 +468,7 @@ export default function ImportAlertModal({
               {isPreviewing && (
                 <div className="p-4 space-y-2">
                   {[1, 2, 3].map((i) => (
-                    <div
-                      key={i}
-                      className="h-12 bg-gray-100 dark:bg-gray-700 rounded animate-pulse"
-                    />
+                    <div key={i} className="h-12 bg-surface-hover rounded animate-pulse" />
                   ))}
                 </div>
               )}
@@ -478,37 +477,34 @@ export default function ImportAlertModal({
               {!isPreviewing && previewData.length > 0 && (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
-                    <thead className="bg-gray-50 dark:bg-gray-900">
+                    <thead className="bg-surface-ground">
                       <tr>
-                        <th className="px-3 py-2 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                        <th className="px-3 py-2 text-left text-xs font-semibold text-text-tertiary uppercase tracking-wider">
                           #
                         </th>
-                        <th className="px-3 py-2 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                        <th className="px-3 py-2 text-left text-xs font-semibold text-text-tertiary uppercase tracking-wider">
                           Title
                         </th>
-                        <th className="px-3 py-2 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                        <th className="px-3 py-2 text-left text-xs font-semibold text-text-tertiary uppercase tracking-wider">
                           Severity
                         </th>
-                        <th className="px-3 py-2 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                        <th className="px-3 py-2 text-left text-xs font-semibold text-text-tertiary uppercase tracking-wider">
                           Source
                         </th>
-                        <th className="px-3 py-2 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                        <th className="px-3 py-2 text-left text-xs font-semibold text-text-tertiary uppercase tracking-wider">
                           Event Type
                         </th>
-                        <th className="px-3 py-2 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                        <th className="px-3 py-2 text-left text-xs font-semibold text-text-tertiary uppercase tracking-wider">
                           Source IP
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                    <tbody className="divide-y divide-border-subtle">
                       {previewData.slice(0, 20).map((item, idx) => (
-                        <tr
-                          key={idx}
-                          className="hover:bg-gray-50 dark:hover:bg-gray-750 transition-colors"
-                        >
+                        <tr key={idx} className="hover:bg-surface-hover transition-colors">
                           <td className="px-3 py-2 text-text-tertiary text-xs">{idx + 1}</td>
                           <td className="px-3 py-2 max-w-[200px]">
-                            <span className="text-gray-900 dark:text-white truncate block">
+                            <span className="text-text-primary truncate block">
                               {String(item.title || "-")}
                             </span>
                           </td>
@@ -522,15 +518,15 @@ export default function ImportAlertModal({
                               {String(item.severity || "info")}
                             </span>
                           </td>
-                          <td className="px-3 py-2 text-gray-600 dark:text-gray-400 text-xs">
+                          <td className="px-3 py-2 text-text-secondary text-xs">
                             {String(item.source || "-")}
                           </td>
-                          <td className="px-3 py-2 text-gray-600 dark:text-gray-400 text-xs">
+                          <td className="px-3 py-2 text-text-secondary text-xs">
                             {String(item.event_type || "-")}
                           </td>
                           <td className="px-3 py-2">
                             {item.source_ip ? (
-                              <code className="text-xs bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded text-gray-700 dark:text-gray-300">
+                              <code className="text-xs bg-surface-ground border border-border-subtle px-1.5 py-0.5 rounded text-text-primary font-mono">
                                 {String(item.source_ip)}
                               </code>
                             ) : (
@@ -542,7 +538,7 @@ export default function ImportAlertModal({
                     </tbody>
                   </table>
                   {previewData.length > 20 && (
-                    <div className="px-4 py-2 text-xs text-text-tertiary bg-gray-50 dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700">
+                    <div className="px-4 py-2 text-xs text-text-tertiary bg-surface-ground border-t border-border-subtle">
                       Showing 20 of {previewData.length} parsed alerts
                     </div>
                   )}
@@ -552,8 +548,8 @@ export default function ImportAlertModal({
               {/* Empty preview */}
               {!isPreviewing && previewData.length === 0 && (
                 <div className="flex flex-col items-center justify-center py-8 text-center">
-                  <AlertTriangle className="w-8 h-8 text-gray-300 dark:text-gray-600 mb-2" />
-                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                  <AlertTriangle className="w-8 h-8 text-text-tertiary mb-2" />
+                  <p className="text-sm text-text-secondary">
                     No alerts were parsed. Check the format and try again.
                   </p>
                 </div>
@@ -563,13 +559,14 @@ export default function ImportAlertModal({
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-3 border-t border-gray-200 dark:border-gray-700 flex items-center justify-between">
+        <div className="px-6 py-3 border-t border-border-subtle flex items-center justify-between">
           <p className="text-xs text-text-tertiary">
             Supported formats: CEF, Syslog (RFC 3164), JSON, CSV
           </p>
           <button
+            type="button"
             onClick={onClose}
-            className="px-4 py-2 text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 border border-gray-200 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+            className="px-4 py-2 text-sm font-medium text-text-secondary hover:text-text-primary border border-border-default rounded-lg hover:bg-surface-hover transition-colors"
           >
             Close
           </button>

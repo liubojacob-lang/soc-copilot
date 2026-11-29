@@ -142,19 +142,20 @@ export function ChatHistoryPanel({
   const content = (
     <div className="flex flex-col h-full min-h-0 select-none">
       {/* Sidebar Header */}
-      <div className="h-13 px-3.5 border-b border-border-subtle flex items-center justify-between flex-shrink-0">
+      <div className="h-12 px-3.5 border-b border-border-subtle flex items-center justify-between flex-shrink-0">
         <div className="flex items-center gap-2">
-          <div className="p-1 rounded-lg bg-ai/10 text-ai-fg border border-ai/20">
+          <div className="p-1 rounded-md bg-ai-bg text-ai-fg border border-ai-border">
             <History className="w-3.5 h-3.5" />
           </div>
           <span className="text-xs font-semibold text-text-primary">{t("title")}</span>
-          <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-surface-hover text-text-secondary font-medium">
+          <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-surface-ground border border-border-subtle text-text-secondary font-mono tabular-nums leading-none">
             {conversations.length}
           </span>
         </div>
 
         {/* Collapse button */}
         <button
+          type="button"
           onClick={onToggle}
           className="p-1.5 text-text-tertiary hover:text-text-primary hover:bg-surface-hover rounded-lg transition-colors cursor-pointer"
           title={`${t("collapse")} (⌘/)`}
@@ -167,14 +168,15 @@ export function ChatHistoryPanel({
       {/* New Chat & Search Controls */}
       <div className="p-2.5 space-y-2 border-b border-border-subtle flex-shrink-0 bg-surface-card">
         <button
+          type="button"
           onClick={onNewChat}
-          className="w-full flex items-center justify-between px-3 py-2 text-xs font-medium text-accent-700 dark:text-accent-300 bg-accent-50/80 hover:bg-accent-100/90 dark:bg-accent-950/50 dark:hover:bg-accent-900/60 border border-accent-200/60 dark:border-accent-800/50 rounded-xl transition-all shadow-subtle active:scale-[0.98] cursor-pointer"
+          className="w-full flex items-center justify-between px-3 py-1.5 text-xs font-medium text-text-primary bg-surface-ground hover:bg-surface-hover border border-border-default rounded-lg transition-colors cursor-pointer"
         >
           <div className="flex items-center gap-1.5">
-            <Plus className="w-3.5 h-3.5" />
+            <Plus className="w-3.5 h-3.5 text-accent-600 dark:text-accent-400" />
             <span>{t("newChat")}</span>
           </div>
-          <kbd className="text-[10px] px-1.5 py-0.2 bg-accent-100 dark:bg-accent-900/60 rounded text-accent-700 dark:text-accent-300 font-mono">
+          <kbd className="text-[10px] px-1 py-0.5 bg-surface-card border border-border-subtle rounded text-text-tertiary font-mono leading-none">
             ⌘N
           </kbd>
         </button>
@@ -187,12 +189,13 @@ export function ChatHistoryPanel({
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={t("searchPlaceholder")}
-            className="w-full pl-8 pr-7 py-1.5 text-xs bg-surface-ground border border-border-subtle rounded-lg text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-accent-500 transition-all"
+            className="w-full pl-8 pr-7 py-1.5 text-xs bg-surface-ground border border-border-subtle rounded-lg text-text-primary placeholder:text-text-muted focus:border-border-focus transition-colors"
           />
           {searchQuery && (
             <button
+              type="button"
               onClick={() => onSearchChange("")}
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary p-0.5"
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary p-0.5 cursor-pointer"
             >
               <X className="w-3 h-3" />
             </button>
@@ -201,7 +204,7 @@ export function ChatHistoryPanel({
       </div>
 
       {/* Conversation List */}
-      <div className="flex-1 min-h-0 overflow-y-auto px-2 py-2 space-y-3">
+      <div className="sidebar-scrollbar flex-1 min-h-0 overflow-y-auto px-2 py-2 space-y-3">
         {conversations.length === 0 ? (
           <div className="py-12 text-center">
             <div className="w-10 h-10 mx-auto rounded-xl bg-surface-hover flex items-center justify-center mb-2.5 text-text-muted">
@@ -298,11 +301,12 @@ export function ChatHistoryPanel({
                           <Edit2 className="w-3 h-3" />
                         </button>
                         <button
+                          type="button"
                           onClick={(e) => {
                             e.stopPropagation();
                             setDeleteConfirmId(conv.id);
                           }}
-                          className="p-1 text-text-muted hover:text-rose-600 dark:hover:text-rose-400 rounded hover:bg-surface-active transition-colors"
+                          className="p-1 text-text-muted hover:text-status-failed-fg rounded hover:bg-surface-active transition-colors cursor-pointer"
                           title={t("delete")}
                         >
                           <Trash2 className="w-3 h-3" />
@@ -320,22 +324,24 @@ export function ChatHistoryPanel({
       {/* Delete Confirmation Modal */}
       {deleteConfirmId && (
         <div className="absolute inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-surface-card rounded-2xl shadow-xl border border-border-subtle max-w-[240px] w-full p-4 animate-in zoom-in-95 duration-150">
-            <div className="flex items-center gap-2.5 text-rose-600 dark:text-rose-400 mb-2">
+          <div className="bg-surface-card rounded-xl shadow-elevated border border-border-default max-w-[240px] w-full p-4 animate-in zoom-in-95 duration-150">
+            <div className="flex items-center gap-2.5 text-status-failed-fg mb-2">
               <AlertTriangle className="w-4 h-4 flex-shrink-0" />
               <h4 className="text-xs font-semibold text-text-primary">{t("deleteConfirm")}</h4>
             </div>
             <p className="text-[11px] text-text-muted mb-3">{t("deleteWarning")}</p>
             <div className="flex gap-2">
               <button
+                type="button"
                 onClick={() => setDeleteConfirmId(null)}
                 className="flex-1 py-1.5 text-xs text-text-secondary hover:bg-surface-hover rounded-lg transition-colors cursor-pointer"
               >
                 {t("cancelRename")}
               </button>
               <button
+                type="button"
                 onClick={confirmDelete}
-                className="flex-1 py-1.5 text-xs text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition-colors font-medium shadow-subtle cursor-pointer"
+                className="flex-1 py-1.5 text-xs text-white bg-severity-critical hover:opacity-90 rounded-lg transition-opacity font-medium cursor-pointer"
               >
                 {t("delete")}
               </button>
@@ -347,27 +353,24 @@ export function ChatHistoryPanel({
   );
 
   return (
-    <>
-      {/* Desktop Column: Flush Sub-Sidebar with main navigation */}
+    <div
+      className={`absolute inset-0 z-30 transition-opacity duration-200 ${
+        isOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+      }`}
+      aria-hidden={!isOpen}
+    >
+      {/* Subtle backdrop click-to-dismiss; main canvas never shifts or reflows */}
+      <div
+        className="absolute inset-0 bg-black/20 dark:bg-black/45 backdrop-blur-[1px]"
+        onClick={onToggle}
+      />
       <aside
-        className={`hidden md:flex flex-col h-full bg-surface-card border-r border-border-subtle flex-shrink-0 transition-[width,opacity] duration-300 ease-in-out relative ${
-          isOpen
-            ? "w-64 lg:w-72 opacity-100"
-            : "w-0 border-r-0 opacity-0 pointer-events-none overflow-hidden"
+        className={`absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-surface-card border-r border-border-default shadow-elevated flex flex-col transform transition-transform duration-200 ease-out will-change-transform ${
+          isOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <div className="w-64 lg:w-72 h-full min-h-0 flex flex-col">{content}</div>
+        {content}
       </aside>
-
-      {/* Mobile Drawer */}
-      {isOpen && (
-        <div className="md:hidden">
-          <div className="fixed inset-0 bg-black/40 backdrop-blur-xs z-40" onClick={onToggle} />
-          <aside className="fixed inset-y-0 left-0 z-50 w-72 bg-surface-card shadow-2xl border-r border-border-subtle animate-in slide-in-from-left duration-200">
-            {content}
-          </aside>
-        </div>
-      )}
-    </>
+    </div>
   );
 }
