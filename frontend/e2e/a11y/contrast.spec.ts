@@ -448,6 +448,18 @@ async function audit(
 async function discoverIds(page: Page, baseUrl: string): Promise<Record<string, string>> {
   const ids: Record<string, string> = {};
   try {
+    const alertsRes = await page.request.get(
+      `${baseUrl}/api/v1/security-alerts?page=1&page_size=5`
+    );
+    if (alertsRes.ok()) {
+      const body = await alertsRes.json();
+      const list = body?.alerts || body?.items || [];
+      if (list.length > 0) ids.alertId = String(list[0].id);
+    }
+  } catch {
+    /* 单页发现失败不应让整道闸失败 */
+  }
+  try {
     const casesRes = await page.request.get(`${baseUrl}/api/v1/cases?page=1&page_size=5`);
     if (casesRes.ok()) {
       const body = await casesRes.json();
@@ -716,6 +728,7 @@ test.describe("运行时对比度与主题适配闸", () => {
     const targets = [...STATIC_PAGES];
     // 详情类页面：ID 在运行时通过 API 发现。
     // 不这样做的话，这类页面根本进不了覆盖面 —— 而本闸抓到的第一个真实缺陷就在工单详情上。
+    if (ids.alertId) targets.push({ label: "告警详情", path: `/alerts/${ids.alertId}` });
     if (ids.caseId) targets.push({ label: "工单详情", path: `/cases/${ids.caseId}` });
     if (ids.playbookId) {
       targets.push({ label: "剧本详情", path: `/playbooks/${ids.playbookId}` });

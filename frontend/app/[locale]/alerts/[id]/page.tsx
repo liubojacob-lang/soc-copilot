@@ -842,8 +842,14 @@ export default function AlertDetailPage() {
   }, [router]);
 
   // Data fetching
-  const { data: alert, isLoading, error, refetch } = useAlertDetail(alertId);
-  const { data: lifecycle } = useAlertLifecycle(alertId);
+  const isValidAlertId = /^\d+$/.test(alertId);
+  const {
+    data: alert,
+    isLoading,
+    error,
+    refetch,
+  } = useAlertDetail(isValidAlertId ? alertId : null);
+  const { data: lifecycle } = useAlertLifecycle(isValidAlertId ? alertId : null);
   const updateAlert = useUpdateAlert();
   const addNote = useAddAlertNote();
 
@@ -913,14 +919,18 @@ export default function AlertDetailPage() {
   }
 
   // ── Error / Not Found ────────────────────────────────
-  if (error || !alert) {
+  if (!isValidAlertId || error || !alert) {
+    const status = (error as { status?: number } | null)?.status;
+    const rawMessage = error instanceof Error ? error.message : "";
+    const isNotFound =
+      !isValidAlertId || !error || status === 404 || /\b404\b|not found/i.test(rawMessage);
     return (
       <div className="min-h-screen bg-surface-ground">
         <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <LoadingState
             isLoading={false}
-            error={error || "Alert not found"}
-            onRetry={() => refetch()}
+            error={isNotFound ? t("notFound") : t("loadFailed")}
+            onRetry={isValidAlertId ? () => refetch() : undefined}
           />
           <BackButton fallbackUrl="/alerts" label={tCommon("back")} className="mt-4" />
         </div>

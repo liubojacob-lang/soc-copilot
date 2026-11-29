@@ -14,7 +14,7 @@
  */
 
 import { useState, useMemo, useCallback } from "react";
-import { useRouter } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import {
   Briefcase,
@@ -209,7 +209,6 @@ function CreateCaseModal({
 // ── Main Component ─────────────────────────────────────
 
 export default function CasesPage() {
-  const router = useRouter();
   const t = useTranslations();
   const format = useFormatter();
   const tCommon = useTranslations("common");
@@ -278,12 +277,13 @@ export default function CasesPage() {
         width: "2fr",
         cell: (row) => (
           <div className="min-w-0">
-            <button
-              onClick={() => router.push(`/cases/${row.id}`)}
+            <Link
+              href={`/cases/${row.id}`}
+              title={row.title}
               className="text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline truncate block max-w-[300px] text-left"
             >
               {row.title}
-            </button>
+            </Link>
             {row.description && (
               <p className="text-xs text-gray-500 dark:text-gray-400 truncate max-w-[300px] mt-0.5">
                 {row.description}
@@ -370,7 +370,7 @@ export default function CasesPage() {
         ),
       },
     ],
-    [t, router]
+    [t]
   );
 
   // ── Mobile card render ─────────────────────────────
@@ -383,12 +383,12 @@ export default function CasesPage() {
           className="bg-surface-card rounded-xl border border-border-subtle hover:border-border-default p-4 space-y-3 shadow-subtle transition-all"
         >
           <div className="flex items-start justify-between gap-2">
-            <button
-              onClick={() => router.push(`/cases/${c.id}`)}
-              className="text-sm font-semibold text-text-primary hover:text-accent-600 dark:hover:text-accent-400 text-left transition-colors line-clamp-1"
+            <Link
+              href={`/cases/${c.id}`}
+              className="text-sm font-semibold text-text-primary hover:text-accent-600 dark:hover:text-accent-400 text-left transition-colors line-clamp-1 block"
             >
               {c.title}
-            </button>
+            </Link>
             <Badge severity={mapToTableSeverity(mapCaseSeverity(c.severity))} size="xs">
               {c.severity}
             </Badge>
@@ -433,7 +433,7 @@ export default function CasesPage() {
         </div>
       );
     },
-    [t, router, format]
+    [t, format]
   );
 
   // ── Content ────────────────────────────────────────

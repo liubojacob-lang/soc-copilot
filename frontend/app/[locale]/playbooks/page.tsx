@@ -299,13 +299,12 @@ export default function PlaybooksPage() {
                     return (
                       <tr key={run.id} className="hover:bg-surface-hover/50 transition-colors">
                         <td className="px-4 py-2.5">
-                          <button
-                            type="button"
-                            onClick={() => router.push(`/playbooks/${run.id}`)}
+                          <Link
+                            href={`/playbooks/${run.id}`}
                             className="font-semibold text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300 hover:underline text-left block text-sm transition-colors"
                           >
                             {playbooks[run.playbook_name]?.name || run.playbook_name}
-                          </button>
+                          </Link>
                           <div className="text-xs text-text-muted font-mono mt-0.5">
                             {run.id.slice(0, 8)}...
                           </div>
