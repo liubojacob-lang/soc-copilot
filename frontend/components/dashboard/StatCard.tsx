@@ -9,6 +9,8 @@
  */
 
 import React, { type ReactNode } from "react";
+import { ArrowUpRight } from "lucide-react";
+import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
 interface StatCardProps {
@@ -27,6 +29,8 @@ interface StatCardProps {
   /** Legacy prop accepted for backward compatibility (no longer rendered). */
   trendDirection?: "up" | "down" | "neutral";
   variant?: "default" | "blue" | "red" | "green" | "amber" | "purple";
+  /** 可选下钻链接：传入后整卡可点击跳转并展示轻量箭头提示 */
+  href?: string;
   className?: string;
   loading?: boolean;
 }
@@ -86,6 +90,7 @@ const StatCard = React.memo(function StatCard({
   icon,
   trend,
   variant = "default",
+  href,
   className,
   loading = false,
 }: StatCardProps) {
@@ -111,15 +116,12 @@ const StatCard = React.memo(function StatCard({
     );
   }
 
-  return (
-    <div
-      className={cn(
-        "flex flex-col rounded-xl border border-border-subtle bg-surface-card p-4 transition-colors duration-150 hover:border-border-default min-h-[108px]",
-        className
-      )}
-    >
+  const cardInner = (
+    <>
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-xs font-medium text-text-tertiary truncate">{title}</h3>
+        <h3 className="text-xs font-medium text-text-tertiary truncate group-hover:text-text-secondary transition-colors">
+          {title}
+        </h3>
         {icon && (
           <div
             className={cn(
@@ -157,12 +159,33 @@ const StatCard = React.memo(function StatCard({
       </div>
 
       {subtitle && (
-        <p className="mt-auto pt-2.5 text-[11px] text-text-muted truncate leading-relaxed border-t border-dashed border-border-subtle">
-          {subtitle}
-        </p>
+        <div className="mt-auto pt-2.5 flex items-center justify-between gap-2 border-t border-dashed border-border-subtle">
+          <p className="text-[11px] text-text-muted truncate leading-relaxed">{subtitle}</p>
+          {href && (
+            <ArrowUpRight className="w-3.5 h-3.5 shrink-0 text-text-tertiary opacity-0 -translate-x-0.5 transition-all duration-150 group-hover:opacity-100 group-hover:translate-x-0 group-hover:text-accent-600 dark:group-hover:text-accent-400" />
+          )}
+        </div>
       )}
-    </div>
+    </>
   );
+
+  const cardClasses = cn(
+    "group flex flex-col rounded-xl border border-border-subtle bg-surface-card p-4 transition-all duration-150 min-h-[108px]",
+    href
+      ? "hover:border-accent-500/40 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
+      : "hover:border-border-default",
+    className
+  );
+
+  if (href) {
+    return (
+      <Link href={href} className={cardClasses}>
+        {cardInner}
+      </Link>
+    );
+  }
+
+  return <div className={cardClasses}>{cardInner}</div>;
 });
 
 export { StatCard };

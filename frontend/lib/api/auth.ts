@@ -1,23 +1,23 @@
-// Authentication utilities
+// Authentication utilities (HttpOnly Cookie session flow)
+//
+// Access tokens are stored in HttpOnly cookies managed by the backend and sent
+// automatically via `credentials: "include"`. Legacy localStorage token reads
+// and writes have been removed to prevent XSS token exposure.
 
 export function getAccessToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return localStorage.getItem("access_token");
+  return null;
 }
 
 export function getAuthHeaders(): Record<string, string> {
-  const token = getAccessToken();
-  if (!token) return {};
-  return { Authorization: `Bearer ${token}` };
+  return {};
 }
 
-export function setAccessToken(token: string): void {
-  if (typeof window !== "undefined") {
-    localStorage.setItem("access_token", token);
-  }
+export function setAccessToken(_token: string): void {
+  // No-op: session tokens are managed via HttpOnly cookies set by the backend.
 }
 
 export function clearAccessToken(): void {
+  // Clean up any legacy token key that may remain in localStorage.
   if (typeof window !== "undefined") {
     localStorage.removeItem("access_token");
   }

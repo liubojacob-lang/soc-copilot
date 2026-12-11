@@ -73,7 +73,8 @@ export default function APIKeysPage() {
       const data = await authFetchJSON<{ items: APIKey[]; total: number }>("/api/api-keys");
       setApiKeys(data.items);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to load API keys");
+      const { getErrorMessage } = await import("@/lib/errors");
+      setError(getErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -102,7 +103,8 @@ export default function APIKeysPage() {
       // Refresh the list
       await fetchAPIKeys();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to create API key");
+      const { getErrorMessage } = await import("@/lib/errors");
+      setError(getErrorMessage(err));
     } finally {
       setCreating(false);
     }
@@ -120,7 +122,7 @@ export default function APIKeysPage() {
       await fetchAPIKeys();
       showToast(tApiKeys("deletedSuccess"), "success");
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to delete API key");
+      setError(err instanceof Error ? err.message : tApiKeys("failedToDelete"));
       showToast(err instanceof Error ? err.message : tApiKeys("failedToDelete"), "error");
     } finally {
       setDeleting(false);
@@ -136,7 +138,7 @@ export default function APIKeysPage() {
       await fetchAPIKeys();
       showToast(tApiKeys("disabledSuccess"), "success");
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to disable API key");
+      setError(err instanceof Error ? err.message : tApiKeys("failedToDisable"));
       showToast(err instanceof Error ? err.message : tApiKeys("failedToDisable"), "error");
     }
   };
@@ -150,7 +152,7 @@ export default function APIKeysPage() {
       await fetchAPIKeys();
       showToast(tApiKeys("enabledSuccess"), "success");
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to enable API key");
+      setError(err instanceof Error ? err.message : tApiKeys("failedToEnable"));
       showToast(err instanceof Error ? err.message : tApiKeys("failedToEnable"), "error");
     }
   };
@@ -179,7 +181,7 @@ export default function APIKeysPage() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
-        <div className="text-gray-600 dark:text-gray-400">Loading...</div>
+        <div className="text-gray-600 dark:text-gray-400">{tCommon("loading")}</div>
       </div>
     );
   }

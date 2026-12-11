@@ -21,6 +21,8 @@
     "lastUsed": "最近使用：",
     "emptyTitle": "尚未配置 AI 模型",
     "emptyDescription": "在设置中配置 AI 模型以启用 AI 功能。",
-    "setDefaultFailed": "设置默认模型失败"
+    "setDefaultFailed": "设置默认模型失败",
+    "defaultUpdated": "默认模型已更新",
+    "refreshModels": "刷新模型列表"
   }
 }

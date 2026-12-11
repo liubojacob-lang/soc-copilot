@@ -5,6 +5,7 @@
 "use client";
 
 import React from "react";
+import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import type { AppError } from "@/lib/errorHandler";
 
@@ -26,16 +27,22 @@ export function ErrorDisplay({
   compact = false,
 }: ErrorDisplayProps) {
   const router = useRouter();
+  const tDisplay = useTranslations("errors.display");
+  const tCommon = useTranslations("common");
 
   // Normalize error
-  const normalizedError = normalizeError(error);
+  const normalizedError = normalizeError(error, tDisplay("title"), tDisplay("tryAgainSuggestion"));
 
   const handleAction = () => {
     if (normalizedError.action) {
       normalizedError.action();
     } else if (onRetry) {
       onRetry();
-    } else if (normalizedError.actionLabel === "Go to Login") {
+    } else if (
+      normalizedError.code === 401 ||
+      normalizedError.actionLabel === "Go to Login" ||
+      normalizedError.actionLabel === "前往登录"
+    ) {
       router.push("/login");
     }
   };
@@ -54,7 +61,7 @@ export function ErrorDisplay({
         <span className="text-sm font-medium">{normalizedError.message}</span>
         {(normalizedError.actionLabel || onRetry) && (
           <button onClick={handleAction} className="text-xs underline hover:no-underline ml-2">
-            {normalizedError.actionLabel || "Retry"}
+            {normalizedError.actionLabel || tCommon("retry")}
           </button>
         )}
       </div>
@@ -94,7 +101,7 @@ export function ErrorDisplay({
       {/* Request ID */}
       {showRequestId && normalizedError.requestId && (
         <p className="text-xs text-text-tertiary dark:text-gray-600 mb-6">
-          Request ID: {normalizedError.requestId}
+          {tDisplay("requestId")}: {normalizedError.requestId}
         </p>
       )}
 
@@ -105,7 +112,7 @@ export function ErrorDisplay({
             onClick={handleAction}
             className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
           >
-            {normalizedError.actionLabel || "Retry"}
+            {normalizedError.actionLabel || tCommon("retry")}
           </button>
         )}
         {onDismiss && (
@@ -113,7 +120,7 @@ export function ErrorDisplay({
             onClick={onDismiss}
             className="px-4 py-2 border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800 rounded-lg transition-colors"
           >
-            Dismiss
+            {tCommon("dismiss")}
           </button>
         )}
       </div>
@@ -132,7 +139,9 @@ interface ErrorAlertProps {
 }
 
 export function ErrorAlert({ error, onRetry, onDismiss, className = "" }: ErrorAlertProps) {
-  const normalizedError = normalizeError(error);
+  const tDisplay = useTranslations("errors.display");
+  const tCommon = useTranslations("common");
+  const normalizedError = normalizeError(error, tDisplay("title"), tDisplay("tryAgainSuggestion"));
 
   return (
     <div
@@ -160,7 +169,7 @@ export function ErrorAlert({ error, onRetry, onDismiss, className = "" }: ErrorA
           </div>
           {normalizedError.requestId && (
             <p className="mt-1 text-xs text-red-600 dark:text-red-400">
-              Request ID: {normalizedError.requestId}
+              {tDisplay("requestId")}: {normalizedError.requestId}
             </p>
           )}
         </div>
@@ -172,7 +181,7 @@ export function ErrorAlert({ error, onRetry, onDismiss, className = "" }: ErrorA
                   onClick={onRetry}
                   className="text-sm text-red-800 dark:text-red-200 hover:text-red-600 dark:hover:text-red-400 font-medium"
                 >
-                  Retry
+                  {tCommon("retry")}
                 </button>
               )}
               {onDismiss && (
@@ -202,7 +211,9 @@ interface ErrorToastProps {
 }
 
 export function ErrorToast({ error, onRetry, onDismiss, duration = 5000 }: ErrorToastProps) {
-  const normalizedError = normalizeError(error);
+  const tDisplay = useTranslations("errors.display");
+  const tCommon = useTranslations("common");
+  const normalizedError = normalizeError(error, tDisplay("title"), tDisplay("tryAgainSuggestion"));
 
   React.useEffect(() => {
     if (duration && onDismiss) {
@@ -235,7 +246,7 @@ export function ErrorToast({ error, onRetry, onDismiss, duration = 5000 }: Error
               onClick={onRetry}
               className="text-sm text-blue-600 hover:text-blue-700 dark:text-blue-400"
             >
-              Retry
+              {tCommon("retry")}
             </button>
           )}
           {onDismiss && (
@@ -255,22 +266,26 @@ export function ErrorToast({ error, onRetry, onDismiss, duration = 5000 }: Error
 /**
  * Normalize error to AppError format
  */
-function normalizeError(error: AppError | Error | string): AppError {
+function normalizeError(
+  error: AppError | Error | string,
+  defaultTitle: string,
+  defaultSuggestion: string
+): AppError {
   if (typeof error === "string") {
     return {
       code: "GENERIC_ERROR",
-      title: "Error",
+      title: defaultTitle,
       message: error,
-      suggestion: "Please try again.",
+      suggestion: defaultSuggestion,
     };
   }
 
   if (error instanceof Error) {
     return {
       code: "GENERIC_ERROR",
-      title: "Error",
+      title: defaultTitle,
       message: error.message,
-      suggestion: "Please try again.",
+      suggestion: defaultSuggestion,
       details: error.stack,
     };
   }

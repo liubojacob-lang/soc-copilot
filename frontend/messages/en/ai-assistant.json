@@ -98,7 +98,14 @@
       "testing": "Testing...",
       "testConnection": "Test Connection",
       "isDefault": "Default",
-      "setDefault": "Set as Default"
+      "setDefault": "Set as Default",
+      "panelTitle": "Analysis Model",
+      "autoRoute": "Auto Route",
+      "recommended": "Auto",
+      "testSpeed": "Ping",
+      "testSpeedTitle": "Test model latency",
+      "testError": "Error",
+      "switchTitle": "Switch AI model"
     },
     "providers": {
       "openai": "OpenAI",
@@ -130,7 +137,58 @@
     },
     "analyzeAlert": "Analyze Alert",
     "extractIOCs": "Extract IOCs",
-    "suggestPlaybooks": "Suggest Playbooks"
+    "suggestPlaybooks": "Suggest Playbooks",
+    "newSession": "New Session",
+    "context": {
+      "loadFailed": "Couldn't load the referenced alert. Context removed — you can still chat normally.",
+      "dismiss": "Remove alert context",
+      "suggestions": "About this alert",
+      "promptAnalyze": "Analyze alert #{id}: {title}",
+      "promptActions": "What containment actions do you recommend for alert #{id}?",
+      "promptInvestigate": "What should I check next while investigating alert #{id}?",
+      "attachAlert": "Attach Alert",
+      "attachAlertTitle": "Attach a recent alert as investigation context",
+      "pickerTitle": "Recent Security Alerts",
+      "loadingAlerts": "Loading alerts...",
+      "noAlerts": "No recent alerts available",
+      "alertAttached": "Alert #{id}"
+    },
+    "hero": {
+      "title": "SOC Copilot · Security Workbench",
+      "subtitleWithModel": "Active model: {model} · Alert triage, payload analysis, ATT&CK mapping & SOAR",
+      "subtitleDefault": "Security operations workbench for alert triage, payload analysis & incident response",
+      "scenarios": {
+        "alert": {
+          "tag": "Alert Triage",
+          "title": "Critical Network Alert Triage",
+          "desc": "Analyze abnormal outbound connections and brute-force attempts",
+          "prompt": "High-frequency abnormal outbound connections to suspicious external IP detected. Please analyze threat level and provide containment recommendations."
+        },
+        "reverse": {
+          "tag": "Reverse Analysis",
+          "title": "Deobfuscation & Payload Analysis",
+          "desc": "Decompile and decode PowerShell, Bash, or Base64 payloads",
+          "prompt": "Please analyze this suspicious command payload, reverse its execution intent and extract potential malicious C2/domains: powershell -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBjAHQA..."
+        },
+        "attack": {
+          "tag": "Attack Chain",
+          "title": "ATT&CK Chain & Incident Report",
+          "desc": "Map lateral movement to MITRE matrix and generate incident report",
+          "prompt": "Based on recent ransomware alert logs, map the attack chain to MITRE ATT&CK tactics and generate a standard incident response report."
+        },
+        "playbook": {
+          "tag": "SOAR Playbook",
+          "title": "Automated Incident Playbook",
+          "desc": "Recommend SOAR defensive playbooks for SQLi or WebShell attacks",
+          "prompt": "For widespread SQL injection attacks, recommend an automated incident response playbook including firewall blocking, WAF sync, and alerting."
+        }
+      }
+    },
+    "composer": {
+      "hint": "↵ Send · Shift+↵ New line",
+      "analyzing": "Analyzing...",
+      "disclaimer": "AI outputs are model-generated. Verify with a SOC analyst before executing containment actions."
+    }
   },
   "ai": {
     "title": "AI Assistant",
@@ -141,7 +199,22 @@
     "quickActions": "Quick Actions",
     "analyzeAlert": "Analyze Alert",
     "extractIOCs": "Extract IOCs",
-    "suggestPlaybooks": "Suggest Playbooks"
+    "suggestPlaybooks": "Suggest Playbooks",
+    "analysis": "AI Analysis",
+    "evidence": "Evidence",
+    "reasoning": "Reasoning",
+    "recommendation": "Recommendation",
+    "confidence": "Confidence",
+    "confidenceUnavailable": "Confidence unavailable",
+    "suggested": "AI suggested",
+    "running": "AI running",
+    "completed": "AI completed",
+    "failed": "AI failed",
+    "approvalRequired": "Human approval required",
+    "approvedBy": "Approved by",
+    "humanApproved": "Human approved",
+    "manualOverride": "Manual override",
+    "systemEvent": "System event"
   },
   "quickActions": {
     "analyzeAlert": {

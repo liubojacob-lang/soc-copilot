@@ -13,8 +13,9 @@
  * - Responsive: card view on mobile, table on desktop
  */
 
-import { useState, useEffect, useMemo, useCallback, useRef } from "react";
-import { useRouter, Link } from "@/i18n/navigation";
+import { Suspense, useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { useSearchParams } from "next/navigation";
+import { useRouter, usePathname, Link } from "@/i18n/navigation";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import {
   Shield,
@@ -35,15 +36,25 @@ import {
   Download,
   Sparkles,
   PanelRightOpen,
+  Flame,
 } from "lucide-react";
 import ImportAlertModal from "./components/ImportAlertModal";
 import { AlertTriageDrawer } from "./components/AlertTriageDrawer";
 import { loadAuthState, authFetch } from "@/lib/auth";
 import { cn } from "@/lib/utils";
-import { Badge } from "@/components/ui/Badge";
+import { Badge, StatusBadge, toStatusState } from "@/components/ui/Badge";
 import { PageHeader } from "@/components/common/PageHeader";
 import { DataTable, type ColumnDef, type TableSeverity } from "@/components/ui/DataTable";
-import { SeverityBreakdown } from "@/components/ui/SeverityBreakdown";
+import { SeverityBreakdown, type SeverityLevel } from "@/components/ui/SeverityBreakdown";
+import {
+  ALERT_TRIAGE_PRESETS,
+  matchAlertPreset,
+  parseAlertFiltersFromSearchParams,
+  serializeAlertFiltersToQuery,
+  type AlertSortField,
+  type AlertSortDir,
+  type AlertTriagePreset,
+} from "@/lib/alertFiltersUrl";
 import { LoadingState } from "@/components/common/LoadingState";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { Button } from "@/components/common/Button";
@@ -63,8 +74,8 @@ import type { SecurityAlertItem, AlertListFilters, AlertStatus, AlertSeverity } 
 
 const PAGE_SIZE = 20;
 
-type SortField = "created_at" | "severity" | "status" | "title" | "source";
-type SortDir = "asc" | "desc";
+type SortField = AlertSortField;
+type SortDir = AlertSortDir;
 
 const SEVERITY_ORDER: Record<string, number> = {
   critical: 5,
@@ -91,19 +102,6 @@ function mapSeverity(s: string): TableSeverity {
     medium: "medium",
     low: "low",
     info: "info",
-  };
-  return m[s] || "neutral";
-}
-
-// ── Helper: map status to badge variant ─────────────────
-
-function mapStatusSeverity(s: string): TableSeverity {
-  const m: Record<string, TableSeverity> = {
-    new: "info",
-    investigating: "medium",
-    resolved: "low",
-    false_positive: "neutral",
-    escalated: "high",
   };
   return m[s] || "neutral";
 }
@@ -196,7 +194,7 @@ function StatusTag({ status }: { status: string }) {
     false_positive: t("falsePositive"),
     escalated: t("escalated"),
   };
-  return <Badge severity={mapStatusSeverity(status)}>{labels[status] || status}</Badge>;
+  return <StatusBadge status={toStatusState(status)} label={labels[status] || status} />;
 }
 
 // ── Filter Dropdown ────────────────────────────────────
@@ -209,6 +207,7 @@ interface FilterDropdownProps {
 }
 
 function FilterDropdown({ label, options, selected, onChange }: FilterDropdownProps) {
+  const t = useTranslations("alerts");
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -274,7 +273,7 @@ function FilterDropdown({ label, options, selected, onChange }: FilterDropdownPr
               onClick={() => onChange([])}
               className="w-full text-left px-3 py-2 text-xs text-text-muted hover:text-text-primary hover:bg-surface-ground border-t border-border-subtle transition-colors"
             >
-              Clear all
+              {t("clearAll")}
             </button>
           )}
         </div>
@@ -315,9 +314,13 @@ function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }
 function StatsBar({
   total,
   stats,
+  selectedSeverities,
+  onToggleSeverity,
 }: {
   total: number;
   stats?: { by_severity?: Record<string, number>; by_status?: Record<string, number> };
+  selectedSeverities: string[];
+  onToggleSeverity: (level: SeverityLevel) => void;
 }) {
   const t = useTranslations("alerts");
 
@@ -327,17 +330,27 @@ function StatsBar({
         <span className="text-sm font-medium text-text-secondary">
           {t("totalCount", { count: total })}
         </span>
+        <span className="text-[11px] text-text-muted hidden sm:inline">
+          {t("list.severityHint")}
+        </span>
       </div>
-      <SeverityBreakdown counts={stats?.by_severity} layout="grid" />
+      <SeverityBreakdown
+        counts={stats?.by_severity}
+        layout="grid"
+        selectedSeverities={selectedSeverities}
+        onSelectSeverity={onToggleSeverity}
+      />
     </div>
   );
 }
 
 // ── Page Component ──────────────────────────────────────
 
-export default function AlertsPage() {
+function AlertsPageContent() {
   const format = useFormatter();
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const locale = useLocale();
   const t = useTranslations("alerts");
   const tCommon = useTranslations("common");
@@ -353,15 +366,22 @@ export default function AlertsPage() {
     }
   }, [router]);
 
-  // ── Filter State ────────────────────────────────────
-  const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string[]>([]);
-  const [severityFilter, setSeverityFilter] = useState<string[]>([]);
-  const [sourceFilter, setSourceFilter] = useState("");
-  const [page, setPage] = useState(1);
-  const [sortField, setSortField] = useState<SortField>("created_at");
-  const [sortDir, setSortDir] = useState<SortDir>("desc");
+  // ── Filter State (URL-Synced) ────────────────────────
+  const initialUrlState = useMemo(
+    () => parseAlertFiltersFromSearchParams(searchParams),
+    // Only capture initial URL snapshot for useState initializers
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
+  const [search, setSearch] = useState(initialUrlState.search);
+  const [debouncedSearch, setDebouncedSearch] = useState(initialUrlState.search);
+  const [statusFilter, setStatusFilter] = useState<string[]>(initialUrlState.status);
+  const [severityFilter, setSeverityFilter] = useState<string[]>(initialUrlState.severity);
+  const [sourceFilter, setSourceFilter] = useState(initialUrlState.source);
+  const [page, setPage] = useState(initialUrlState.page);
+  const [sortField, setSortField] = useState<SortField>(initialUrlState.sortField);
+  const [sortDir, setSortDir] = useState<SortDir>(initialUrlState.sortDir);
+  const lastSyncedQueryRef = useRef<string>(serializeAlertFiltersToQuery(initialUrlState));
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [showBatchPanel, setShowBatchPanel] = useState(false);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
@@ -369,9 +389,52 @@ export default function AlertsPage() {
   const [inspectedAlertId, setInspectedAlertId] = useState<number | null>(null);
   const [isEscalatingCase, setIsEscalatingCase] = useState(false);
 
-  // Debounce search
+  // Sync external URL navigation (e.g., Home deep-links or browser Back/Forward) into state
+  useEffect(() => {
+    const parsed = parseAlertFiltersFromSearchParams(searchParams);
+    const incomingQuery = serializeAlertFiltersToQuery(parsed);
+    if (incomingQuery === lastSyncedQueryRef.current) return;
+    lastSyncedQueryRef.current = incomingQuery;
+    setSearch(parsed.search);
+    setDebouncedSearch(parsed.search);
+    setStatusFilter(parsed.status);
+    setSeverityFilter(parsed.severity);
+    setSourceFilter(parsed.source);
+    setPage(parsed.page);
+    setSortField(parsed.sortField);
+    setSortDir(parsed.sortDir);
+  }, [searchParams]);
+
+  // Sync local filter/pagination/sort changes back to URL without adding history noise
+  useEffect(() => {
+    const nextQuery = serializeAlertFiltersToQuery({
+      search: debouncedSearch,
+      status: statusFilter,
+      severity: severityFilter,
+      source: sourceFilter,
+      page,
+      sortField,
+      sortDir,
+    });
+    if (nextQuery === lastSyncedQueryRef.current) return;
+    lastSyncedQueryRef.current = nextQuery;
+    router.replace(nextQuery ? `${pathname}?${nextQuery}` : pathname, { scroll: false });
+  }, [
+    debouncedSearch,
+    statusFilter,
+    severityFilter,
+    sourceFilter,
+    page,
+    sortField,
+    sortDir,
+    pathname,
+    router,
+  ]);
+
+  // Debounce search (only reset page when search text genuinely changes)
   const debounceRef = useRef<NodeJS.Timeout>(undefined);
   useEffect(() => {
+    if (search === debouncedSearch) return;
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
       setDebouncedSearch(search);
@@ -380,7 +443,34 @@ export default function AlertsPage() {
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
-  }, [search]);
+  }, [search, debouncedSearch]);
+
+  const activePreset = useMemo(
+    () =>
+      matchAlertPreset({
+        search: debouncedSearch,
+        source: sourceFilter,
+        status: statusFilter,
+        severity: severityFilter,
+      }),
+    [debouncedSearch, sourceFilter, statusFilter, severityFilter]
+  );
+
+  const applyPreset = useCallback((preset: AlertTriagePreset) => {
+    setSearch("");
+    setDebouncedSearch("");
+    setSourceFilter("");
+    setStatusFilter([...preset.status]);
+    setSeverityFilter([...preset.severity]);
+    setPage(1);
+  }, []);
+
+  const toggleSeverityFilter = useCallback((level: SeverityLevel) => {
+    setSeverityFilter((prev) =>
+      prev.includes(level) ? prev.filter((item) => item !== level) : [...prev, level]
+    );
+    setPage(1);
+  }, []);
 
   // ── 筛选回显 ─────────────────────────────────────────
   // 当前生效条件的数量与标签。用于工具栏徽标、"清除全部"入口与条件 chip。
@@ -558,8 +648,8 @@ export default function AlertsPage() {
     try {
       const params = new URLSearchParams();
       params.append("format", formatType);
-      if (severityFilter.length === 1) params.append("severity", severityFilter[0]);
-      if (statusFilter.length === 1) params.append("status", statusFilter[0]);
+      if (severityFilter.length > 0) params.append("severity", severityFilter.join(","));
+      if (statusFilter.length > 0) params.append("status", statusFilter.join(","));
       const res = await authFetch(`/api/v1/export/alerts?${params.toString()}`);
       if (res.ok) {
         const blob = await res.blob();
@@ -582,8 +672,7 @@ export default function AlertsPage() {
     }
   };
 
-  // Reset page on filter change
-  useEffect(() => setPage(1), [debouncedSearch, statusFilter, severityFilter, sourceFilter]);
+  // Note: page resets to 1 in each filter-change handler so deep-links like ?severity=high&page=2 keep page=2 on load.
 
   // ── Split-Pane Triage Inspector State & Actions ──────
   const inspectedIndex = useMemo(
@@ -1013,7 +1102,66 @@ export default function AlertsPage() {
   const content = (
     <>
       {/* Stats Bar */}
-      {statsData && <StatsBar total={total} stats={statsData} />}
+      {statsData && (
+        <StatsBar
+          total={total}
+          stats={statsData}
+          selectedSeverities={severityFilter}
+          onToggleSeverity={toggleSeverityFilter}
+        />
+      )}
+
+      {/* Quick Triage Preset Views */}
+      <div
+        className="mb-3 flex items-center gap-1.5 overflow-x-auto pb-1"
+        role="tablist"
+        aria-label={t("filter")}
+      >
+        {ALERT_TRIAGE_PRESETS.map((preset) => {
+          const isActive = activePreset === preset.id;
+          const statusCount =
+            preset.id === "new" || preset.id === "investigating" || preset.id === "escalated"
+              ? statsData?.by_status?.[preset.id]
+              : undefined;
+          return (
+            <button
+              key={preset.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => applyPreset(preset)}
+              className={cn(
+                "inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-all duration-150",
+                isActive
+                  ? "border-accent-500/45 bg-accent-500/10 text-accent-700 dark:text-accent-300 shadow-subtle"
+                  : "border-border-subtle bg-surface-card text-text-secondary hover:border-border-default hover:text-text-primary"
+              )}
+            >
+              {preset.id === "highPriorityOpen" && (
+                <Flame
+                  className={cn(
+                    "w-3.5 h-3.5",
+                    isActive ? "text-severity-high" : "text-text-tertiary"
+                  )}
+                />
+              )}
+              <span>{t(`presets.${preset.id}` as never)}</span>
+              {typeof statusCount === "number" && (
+                <span
+                  className={cn(
+                    "rounded-full px-1.5 py-0.2 font-mono text-[10px] tabular-nums",
+                    isActive
+                      ? "bg-accent-600/15 text-accent-700 dark:text-accent-300"
+                      : "bg-surface-hover text-text-muted"
+                  )}
+                >
+                  {statusCount}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
 
       {/* Toolbar —— 左边"查询区"、右边"数据管理区"，两组之间用分隔线隔开。
           之前"导入"是本行唯一的实心主按钮，抢走了本该属于查询的注意力，
@@ -1134,24 +1282,42 @@ export default function AlertsPage() {
           {debouncedSearch && (
             <FilterChip
               label={`${t("list.search")}: ${debouncedSearch}`}
-              onRemove={() => setSearch("")}
+              onRemove={() => {
+                setSearch("");
+                setDebouncedSearch("");
+                setPage(1);
+              }}
             />
           )}
           {statusFilter.map((s) => (
             <FilterChip
               key={`st-${s}`}
               label={statusFilterLabels[s] || s}
-              onRemove={() => setStatusFilter(statusFilter.filter((v) => v !== s))}
+              onRemove={() => {
+                setStatusFilter(statusFilter.filter((v) => v !== s));
+                setPage(1);
+              }}
             />
           ))}
           {severityFilter.map((s) => (
             <FilterChip
               key={`sev-${s}`}
               label={severityFilterLabels[s] || s}
-              onRemove={() => setSeverityFilter(severityFilter.filter((v) => v !== s))}
+              onRemove={() => {
+                setSeverityFilter(severityFilter.filter((v) => v !== s));
+                setPage(1);
+              }}
             />
           ))}
-          {sourceFilter && <FilterChip label={sourceFilter} onRemove={() => setSourceFilter("")} />}
+          {sourceFilter && (
+            <FilterChip
+              label={sourceFilter}
+              onRemove={() => {
+                setSourceFilter("");
+                setPage(1);
+              }}
+            />
+          )}
           <button
             type="button"
             onClick={clearAllFilters}
@@ -1404,5 +1570,13 @@ export default function AlertsPage() {
         cancelText={tCommon("cancel")}
       />
     </div>
+  );
+}
+
+export default function AlertsPage() {
+  return (
+    <Suspense fallback={null}>
+      <AlertsPageContent />
+    </Suspense>
   );
 }

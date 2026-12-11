@@ -11,7 +11,7 @@
  * - Confirm import → sends to API
  */
 
-import { useState, useRef, useCallback, useEffect, type DragEvent } from "react";
+import { useState, useRef, useCallback, useEffect, useMemo, type DragEvent } from "react";
 import { useTranslations } from "next-intl";
 import {
   Upload,
@@ -20,7 +20,6 @@ import {
   RefreshCw,
   CheckCircle,
   AlertTriangle,
-  Download,
   Eye,
   Trash2,
 } from "lucide-react";
@@ -47,16 +46,6 @@ interface PreviewRecord {
   [key: string]: unknown;
 }
 
-// ── Format Options ─────────────────────────────────────
-
-const FORMAT_OPTIONS = [
-  { value: "auto", label: "Auto Detect" },
-  { value: "cef", label: "CEF" },
-  { value: "syslog", label: "Syslog" },
-  { value: "json", label: "JSON" },
-  { value: "csv", label: "CSV" },
-];
-
 // ── Severity color map for preview ─────────────────────
 
 function severityClass(severity: string): string {
@@ -78,8 +67,38 @@ export default function ImportAlertModal({
   onClose,
   onImportSuccess,
 }: ImportAlertModalProps) {
-  const t = useTranslations("alerts");
+  const t = useTranslations("alerts.importModal");
+  const tCommon = useTranslations("common");
+  const tSeverity = useTranslations("severity");
   const { showToast } = useToast();
+
+  const formatOptions = useMemo(
+    () => [
+      { value: "auto", label: t("autoDetect") },
+      { value: "cef", label: "CEF" },
+      { value: "syslog", label: "Syslog" },
+      { value: "json", label: "JSON" },
+      { value: "csv", label: "CSV" },
+    ],
+    [t]
+  );
+
+  const getSeverityLabel = useCallback(
+    (sev: string) => {
+      const normalized = sev.toLowerCase();
+      if (
+        normalized === "critical" ||
+        normalized === "high" ||
+        normalized === "medium" ||
+        normalized === "low" ||
+        normalized === "info"
+      ) {
+        return tSeverity(normalized);
+      }
+      return sev;
+    },
+    [tSeverity]
+  );
 
   // State
   const [tab, setTab] = useState<ImportTab>("text");
@@ -131,7 +150,7 @@ export default function ImportAlertModal({
 
   const handlePreview = useCallback(async () => {
     if (!textContent.trim()) {
-      showToast("Please enter alert content", "warning");
+      showToast(t("toastEnterContent"), "warning");
       return;
     }
 
@@ -154,22 +173,27 @@ export default function ImportAlertModal({
         setPreviewData(apiData.data.preview || []);
         setFormatDetected(apiData.data.format_detected || "");
         setTotalParsed(apiData.data.total_parsed || 0);
-        showToast(`${apiData.data.total_parsed || 0} alert(s) parsed`, "success");
+        showToast(t("toastParsedSuccess", { count: apiData.data.total_parsed || 0 }), "success");
       } else {
-        showToast("No alerts parsed", "warning");
+        showToast(t("toastNoParsed"), "warning");
       }
     } catch (err) {
-      showToast(`Preview failed: ${err instanceof Error ? err.message : "Unknown error"}`, "error");
+      showToast(
+        t("toastPreviewFailed", {
+          error: err instanceof Error ? err.message : t("unknownError"),
+        }),
+        "error"
+      );
     } finally {
       setIsPreviewing(false);
     }
-  }, [textContent, format, showToast]);
+  }, [textContent, format, showToast, t]);
 
   // ── Import ───────────────────────────────────────────
 
   const handleImport = useCallback(async () => {
     if (!textContent.trim()) {
-      showToast("Please enter alert content", "warning");
+      showToast(t("toastEnterContent"), "warning");
       return;
     }
 
@@ -192,21 +216,30 @@ export default function ImportAlertModal({
         const { total_created = 0, total_parsed = 0, errors = [] } = apiData.data;
         if (errors.length > 0) {
           showToast(
-            `Imported ${total_created}/${total_parsed} alerts (${errors.length} errors)`,
+            t("toastImportedPartial", {
+              created: total_created,
+              parsed: total_parsed,
+              errors: errors.length,
+            }),
             "warning"
           );
         } else {
-          showToast(`Successfully imported ${total_created} alert(s)`, "success");
+          showToast(t("toastImportedSuccess", { count: total_created }), "success");
         }
       }
       onImportSuccess();
       onClose();
     } catch (err) {
-      showToast(`Import failed: ${err instanceof Error ? err.message : "Unknown error"}`, "error");
+      showToast(
+        t("toastImportFailed", {
+          error: err instanceof Error ? err.message : t("unknownError"),
+        }),
+        "error"
+      );
     } finally {
       setIsImporting(false);
     }
-  }, [textContent, format, showToast, onImportSuccess, onClose]);
+  }, [textContent, format, showToast, onImportSuccess, onClose, t]);
 
   // ── Clear ────────────────────────────────────────────
 
@@ -261,15 +294,14 @@ export default function ImportAlertModal({
               <Upload className="w-5 h-5 text-status-investigating-fg" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-text-primary">Import Alerts</h2>
-              <p className="text-xs text-text-tertiary">
-                Paste or upload CEF, Syslog, JSON, or CSV alerts
-              </p>
+              <h2 className="text-lg font-semibold text-text-primary">{t("title")}</h2>
+              <p className="text-xs text-text-tertiary">{t("subtitle")}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
+            aria-label={tCommon("close")}
             className="p-1.5 text-text-tertiary hover:text-text-primary rounded-lg hover:bg-surface-hover transition-colors"
           >
             <X className="w-5 h-5" />
@@ -291,7 +323,7 @@ export default function ImportAlertModal({
               )}
             >
               <FileText className="w-4 h-4" />
-              Paste Text
+              {t("pasteText")}
             </button>
             <button
               type="button"
@@ -304,19 +336,19 @@ export default function ImportAlertModal({
               )}
             >
               <Upload className="w-4 h-4" />
-              Upload File
+              {t("uploadFile")}
             </button>
           </div>
 
           {/* Format Selector */}
           <div className="flex items-center gap-2">
-            <label className="text-sm font-medium text-text-secondary">Format:</label>
+            <label className="text-sm font-medium text-text-secondary">{t("formatLabel")}</label>
             <select
               value={format}
               onChange={(e) => setFormat(e.target.value)}
               className="px-3 py-1.5 text-sm border border-border-default rounded-lg bg-surface-input text-text-primary focus:outline-none focus:ring-2 focus:ring-accent-500"
             >
-              {FORMAT_OPTIONS.map((opt) => (
+              {formatOptions.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
                 </option>
@@ -330,11 +362,13 @@ export default function ImportAlertModal({
               <textarea
                 value={textContent}
                 onChange={(e) => setTextContent(e.target.value)}
-                placeholder="Paste alert content here (CEF, Syslog, JSON, or CSV)..."
+                placeholder={t("placeholder")}
                 rows={8}
                 className="w-full px-4 py-3 text-sm border border-border-default rounded-lg bg-surface-input text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent font-mono resize-y"
               />
-              <p className="text-xs text-text-tertiary mt-1">{textContent.length} characters</p>
+              <p className="text-xs text-text-tertiary mt-1">
+                {t("charCount", { count: textContent.length })}
+              </p>
             </div>
           )}
 
@@ -380,18 +414,14 @@ export default function ImportAlertModal({
                     }}
                     className="text-xs text-status-failed-fg hover:opacity-80 underline"
                   >
-                    Remove
+                    {t("remove")}
                   </button>
                 </div>
               ) : (
                 <div className="flex flex-col items-center gap-2">
                   <Upload className="w-10 h-10 text-text-tertiary" />
-                  <p className="text-sm text-text-secondary">
-                    Drag & drop a file here, or click to browse
-                  </p>
-                  <p className="text-xs text-text-tertiary">
-                    Supported: .csv, .json, .txt, .log, .cef
-                  </p>
+                  <p className="text-sm text-text-secondary">{t("dragDropHint")}</p>
+                  <p className="text-xs text-text-tertiary">{t("supportedExts")}</p>
                 </div>
               )}
             </div>
@@ -411,7 +441,7 @@ export default function ImportAlertModal({
               )}
             >
               <Eye className="w-4 h-4" />
-              {isPreviewing ? "Parsing..." : "Preview"}
+              {isPreviewing ? t("parsing") : t("preview")}
             </button>
 
             <button
@@ -427,12 +457,12 @@ export default function ImportAlertModal({
               {isImporting ? (
                 <>
                   <RefreshCw className="w-4 h-4 animate-spin" />
-                  Importing...
+                  {t("importing")}
                 </>
               ) : (
                 <>
                   <CheckCircle className="w-4 h-4" />
-                  Confirm Import
+                  {t("confirmImport")}
                 </>
               )}
             </button>
@@ -443,7 +473,7 @@ export default function ImportAlertModal({
               className="flex items-center gap-1 px-3 py-2 text-sm text-text-tertiary hover:text-text-primary transition-colors"
             >
               <Trash2 className="w-4 h-4" />
-              Clear
+              {t("clear")}
             </button>
           </div>
 
@@ -454,11 +484,11 @@ export default function ImportAlertModal({
               <div className="flex items-center justify-between px-4 py-2 bg-surface-ground border-b border-border-subtle">
                 <div className="flex items-center gap-2">
                   <Eye className="w-4 h-4 text-text-tertiary" />
-                  <span className="text-sm font-medium text-text-primary">Preview</span>
+                  <span className="text-sm font-medium text-text-primary">{t("preview")}</span>
                   {formatDetected && <Badge severity="info">{formatDetected.toUpperCase()}</Badge>}
                   {totalParsed > 0 && (
                     <span className="text-xs text-text-tertiary">
-                      {totalParsed} alert(s) parsed
+                      {t("parsedCount", { count: totalParsed })}
                     </span>
                   )}
                 </div>
@@ -483,19 +513,19 @@ export default function ImportAlertModal({
                           #
                         </th>
                         <th className="px-3 py-2 text-left text-xs font-semibold text-text-tertiary uppercase tracking-wider">
-                          Title
+                          {t("colTitle")}
                         </th>
                         <th className="px-3 py-2 text-left text-xs font-semibold text-text-tertiary uppercase tracking-wider">
-                          Severity
+                          {t("colSeverity")}
                         </th>
                         <th className="px-3 py-2 text-left text-xs font-semibold text-text-tertiary uppercase tracking-wider">
-                          Source
+                          {t("colSource")}
                         </th>
                         <th className="px-3 py-2 text-left text-xs font-semibold text-text-tertiary uppercase tracking-wider">
-                          Event Type
+                          {t("colEventType")}
                         </th>
                         <th className="px-3 py-2 text-left text-xs font-semibold text-text-tertiary uppercase tracking-wider">
-                          Source IP
+                          {t("colSourceIp")}
                         </th>
                       </tr>
                     </thead>
@@ -515,7 +545,7 @@ export default function ImportAlertModal({
                                 severityClass(String(item.severity || "info"))
                               )}
                             >
-                              {String(item.severity || "info")}
+                              {getSeverityLabel(String(item.severity || "info"))}
                             </span>
                           </td>
                           <td className="px-3 py-2 text-text-secondary text-xs">
@@ -539,7 +569,7 @@ export default function ImportAlertModal({
                   </table>
                   {previewData.length > 20 && (
                     <div className="px-4 py-2 text-xs text-text-tertiary bg-surface-ground border-t border-border-subtle">
-                      Showing 20 of {previewData.length} parsed alerts
+                      {t("showingPreviewLimit", { total: previewData.length })}
                     </div>
                   )}
                 </div>
@@ -549,9 +579,7 @@ export default function ImportAlertModal({
               {!isPreviewing && previewData.length === 0 && (
                 <div className="flex flex-col items-center justify-center py-8 text-center">
                   <AlertTriangle className="w-8 h-8 text-text-tertiary mb-2" />
-                  <p className="text-sm text-text-secondary">
-                    No alerts were parsed. Check the format and try again.
-                  </p>
+                  <p className="text-sm text-text-secondary">{t("noParsedHint")}</p>
                 </div>
               )}
             </div>
@@ -560,15 +588,13 @@ export default function ImportAlertModal({
 
         {/* Footer */}
         <div className="px-6 py-3 border-t border-border-subtle flex items-center justify-between">
-          <p className="text-xs text-text-tertiary">
-            Supported formats: CEF, Syslog (RFC 3164), JSON, CSV
-          </p>
+          <p className="text-xs text-text-tertiary">{t("footerSupported")}</p>
           <button
             type="button"
             onClick={onClose}
             className="px-4 py-2 text-sm font-medium text-text-secondary hover:text-text-primary border border-border-default rounded-lg hover:bg-surface-hover transition-colors"
           >
-            Close
+            {tCommon("close")}
           </button>
         </div>
       </div>

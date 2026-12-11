@@ -40,7 +40,10 @@ export type StatusState =
   | "rejected"
   | "expired"
   | "running"
-  | "approved";
+  | "approved"
+  | "contained"
+  | "remediated"
+  | "closed";
 
 export type AIState =
   | "analysis"
@@ -230,7 +233,78 @@ const statusTones: Record<StatusState, Tone> = {
     border: "border-status-disabled-border",
     dot: "bg-status-disabled",
   },
+  contained: {
+    bg: "bg-status-pending-bg",
+    fg: "text-status-pending-fg",
+    border: "border-status-pending-border",
+    dot: "bg-status-pending",
+  },
+  remediated: {
+    bg: "bg-status-resolved-bg",
+    fg: "text-status-resolved-fg",
+    border: "border-status-resolved-border",
+    dot: "bg-status-resolved",
+  },
+  closed: {
+    bg: "bg-status-disabled-bg",
+    fg: "text-status-disabled-fg",
+    border: "border-status-disabled-border",
+    dot: "bg-status-disabled",
+  },
 };
+
+const RAW_STATUS_ALIASES: Record<string, StatusState> = {
+  active: "active",
+  ok: "active",
+  healthy: "active",
+  enabled: "active",
+  ready: "active",
+  online: "active",
+  resolved: "resolved",
+  remediated: "remediated",
+  success: "success",
+  completed: "success",
+  approved: "approved",
+  investigating: "investigating",
+  in_progress: "investigating",
+  new: "new",
+  open: "new",
+  running: "running",
+  pending: "pending",
+  escalated: "escalated",
+  contained: "contained",
+  warning: "warning",
+  warn: "warning",
+  degraded: "warning",
+  failed: "failed",
+  error: "failed",
+  unhealthy: "failed",
+  offline: "failed",
+  disabled: "disabled",
+  inactive: "disabled",
+  closed: "closed",
+  false_positive: "falsePositive",
+  falsepositive: "falsePositive",
+  rejected: "rejected",
+  expired: "expired",
+  unknown: "unknown",
+};
+
+/**
+ * 将后端返回的原始状态字符串（snake_case / 大写 / 运维健康态）归一化为统一的 `StatusState`。
+ * 避免各页面各自维护 `mapStatusSeverity` 而把业务状态误映射到 severity 严重度色槽。
+ */
+export function toStatusState(raw: string | null | undefined): StatusState {
+  if (!raw) return "unknown";
+  const key = raw.trim().toLowerCase();
+  if (key in RAW_STATUS_ALIASES) {
+    return RAW_STATUS_ALIASES[key];
+  }
+  if (key.includes("idle in transaction")) {
+    return "failed";
+  }
+  return "unknown";
+}
 
 /**
  * AI 语义映射。靛紫体系，与 severity（红橙）和人工操作（accent 蓝）三方可辨。
@@ -287,13 +361,13 @@ const aiTones: Record<AIState, Tone> = {
 };
 
 const sizeStyles = {
-  xs: "text-[10px] px-1.5 py-0.5 gap-1",
+  xs: "text-[11px] px-1.5 py-0.5 gap-1",
   sm: "text-xs px-2 py-0.5 gap-1.5",
   md: "text-xs px-2.5 py-1 gap-1.5 font-medium",
 };
 
 const baseStyles =
-  "inline-flex items-center font-medium border leading-none tracking-tight select-none transition-colors";
+  "inline-flex items-center font-medium border leading-none select-none transition-colors";
 
 function renderInner(tone: Tone, dot: boolean, children: React.ReactNode) {
   return (

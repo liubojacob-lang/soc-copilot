@@ -53,7 +53,21 @@
     "reputationDistribution": "声誉分布",
     "breakdownByType": "按类型细分",
     "count": "数量",
-    "percentage": "百分比"
+    "percentage": "百分比",
+    "severityChart": {
+      "title": "严重度分布"
+    },
+    "total": "总计",
+    "fullscreen": "全屏",
+    "exitFullscreen": "退出全屏",
+    "alertsCount": "{count} 条告警",
+    "assetRiskTop10": "高风险资产 Top 10",
+    "assetName": "资产名称",
+    "riskScore": "风险评分",
+    "ip": "IP 地址",
+    "alerts": "告警数",
+    "noAssets": "暂无风险资产",
+    "noAssetRiskData": "当前暂无资产风险评分数据。"
   },
   "websocket": {
     "monitoring": {

@@ -112,7 +112,14 @@
     "queueStats": "队列统计",
     "redis": "Redis",
     "serviceHealth": "服务健康",
-    "streams": "流"
+    "streams": "流",
+    "runtimeStatus": "通知运行状态",
+    "refresh": "刷新",
+    "testFailed": "测试发送失败",
+    "testAllSuccess": "所有通知渠道测试发送成功",
+    "testAllPartialFailed": "部分通知渠道测试发送失败",
+    "statusOk": "正常",
+    "statusDown": "异常"
   },
   "configModal": {
     "connected": "已连接",

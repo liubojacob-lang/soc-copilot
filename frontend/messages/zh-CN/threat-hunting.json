@@ -32,6 +32,21 @@
       "description": "使用 IOC 进行主动威胁狩猎",
       "button": "开始 IOC 狩猎",
       "comingSoon": "即将推出"
-    }
+    },
+    "timelineAnalysis": "日志时间线",
+    "sigmaRules": "Sigma 规则",
+    "sigmaRulesList": "Sigma 检测规则",
+    "all": "全部",
+    "status": "状态",
+    "author": "作者",
+    "logsource": "日志源",
+    "generatedSQL": "生成的 SQL",
+    "executeSearch": "执行搜索",
+    "searching": "搜索中...",
+    "matchCount": "匹配数",
+    "matchesFound": "发现威胁！",
+    "noSigmaRules": "该分类下没有 Sigma 规则",
+    "sigmaQuickStats": "Sigma 规则概览",
+    "totalRules": "规则总数"
   }
 }

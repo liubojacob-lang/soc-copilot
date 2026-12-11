@@ -3,7 +3,7 @@
  * Handles AI model management, chat, and analysis
  */
 
-import { apiClient as client } from "./client";
+import { apiClient as client, ApiError } from "./client";
 
 interface ChatResponse {
   message: string;
@@ -50,10 +50,15 @@ export async function listAIModels(): Promise<AIModel[]> {
 }
 
 /**
- * Get AI model by ID
+ * Get AI model by ID (resolved from the model list endpoint)
  */
 export async function getAIModel(id: string): Promise<AIModel> {
-  return client.get<AIModel>(`/api/v1/ai/models/${id}`);
+  const res = await listAIModelsAdmin();
+  const model = res.models?.find((m) => m.id === id);
+  if (!model) {
+    throw new ApiError(404, `AI model '${id}' not found`);
+  }
+  return model;
 }
 
 /**
@@ -103,7 +108,7 @@ export async function analyzeAlert(alertData: {
  * Build investigation timeline
  */
 export async function buildTimeline(events: TimelineEvent[]): Promise<BuildTimelineResponse> {
-  return client.post<BuildTimelineResponse>("/api/v1/ai/build-timeline", { events }, 120000);
+  return client.post<BuildTimelineResponse>("/api/v1/build-timeline", { events }, 120000);
 }
 
 /**
@@ -113,51 +118,6 @@ export async function generateReport(
   request: GenerateReportRequest
 ): Promise<GenerateReportResponse> {
   return client.post<GenerateReportResponse>("/api/v1/ai/generate-report", request, 120000);
-}
-
-/**
- * Get AI analysis history
- */
-export async function getAIHistory(params?: { limit?: number; offset?: number }): Promise<
-  Array<{
-    id: string;
-    type: "chat" | "analyze" | "timeline" | "report";
-    input: string;
-    output: string;
-    model: string;
-    created_at: string;
-  }>
-> {
-  return client.get("/api/v1/ai/history", { params } as RequestInit);
-}
-
-/**
- * Clear AI chat history
- */
-export async function clearAIChatHistory(conversationId: string): Promise<void> {
-  return client.delete(`/api/v1/ai/chat/history/${conversationId}`);
-}
-
-/**
- * Get AI user settings
- */
-export async function getAISettings(): Promise<{
-  preferred_model?: string;
-  enable_streaming?: boolean;
-  max_history_size?: number;
-}> {
-  return client.get("/api/v1/ai/settings");
-}
-
-/**
- * Update AI user settings
- */
-export async function updateAISettings(settings: {
-  preferred_model?: string;
-  enable_streaming?: boolean;
-  max_history_size?: number;
-}): Promise<void> {
-  return client.put("/api/v1/ai/settings", settings);
 }
 
 // AI Model Management (admin)
@@ -237,10 +197,6 @@ export const aiApi = {
   analyzeAlert: analyzeAlert,
   buildTimeline: buildTimeline,
   generateReport: generateReport,
-  getHistory: getAIHistory,
-  clearHistory: clearAIChatHistory,
-  getSettings: getAISettings,
-  updateSettings: updateAISettings,
   // Admin
   listModelsAdmin: listAIModelsAdmin,
   getDefaultModel: getDefaultModel,

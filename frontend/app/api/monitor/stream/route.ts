@@ -2,17 +2,22 @@ import { NextRequest } from "next/server";
 
 // SSE streaming proxy - Next.js rewrites don't properly support SSE
 export async function GET(request: NextRequest) {
-  const backendUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+  const backendUrl =
+    process.env.BACKEND_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:8088";
   const url = `${backendUrl}/api/monitor/stream`;
 
   try {
     const authHeader = request.headers.get("authorization");
+    const cookieHeader = request.headers.get("cookie");
     const headers: Record<string, string> = {
       Accept: "text/event-stream",
       "Cache-Control": "no-cache",
     };
     if (authHeader) {
       headers["Authorization"] = authHeader;
+    }
+    if (cookieHeader) {
+      headers["Cookie"] = cookieHeader;
     }
 
     const response = await fetch(url, {

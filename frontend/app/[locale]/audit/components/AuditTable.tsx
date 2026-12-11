@@ -1,6 +1,6 @@
 /** Audit logs table component */
 
-import { useFormatter } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 
 import { getStatusCodeClass, getMethodClass } from "../utils";
 import type { AuditLog } from "../types";
@@ -11,11 +11,12 @@ interface AuditTableProps {
 
 export function AuditTable({ logs }: AuditTableProps) {
   const format = useFormatter();
+  const t = useTranslations("auditPage.table");
   if (logs.length === 0) {
     return (
       <div className="bg-white dark:bg-surface-card rounded-lg shadow overflow-hidden">
         <div className="p-8 text-center">
-          <p className="text-text-tertiary dark:text-text-muted">No audit logs found.</p>
+          <p className="text-text-tertiary dark:text-text-muted">{t("empty")}</p>
         </div>
       </div>
     );
@@ -28,31 +29,31 @@ export function AuditTable({ logs }: AuditTableProps) {
           <thead className="bg-surface-card dark:bg-surface-active">
             <tr>
               <th className="w-36 lg:w-40 px-3 lg:px-4 py-3 text-left text-xs font-medium text-text-tertiary dark:text-text-muted uppercase tracking-wider">
-                Time
+                {t("time")}
               </th>
               <th className="hidden sm:table-cell w-24 lg:w-28 px-3 lg:px-4 py-3 text-left text-xs font-medium text-text-tertiary dark:text-text-muted uppercase tracking-wider">
-                User
+                {t("user")}
               </th>
               <th className="hidden md:table-cell w-28 lg:w-32 px-3 lg:px-4 py-3 text-left text-xs font-medium text-text-tertiary dark:text-text-muted uppercase tracking-wider">
-                IP
+                {t("ip")}
               </th>
               <th className="w-40 lg:w-48 px-3 lg:px-4 py-3 text-left text-xs font-medium text-text-tertiary dark:text-text-muted uppercase tracking-wider">
-                Action
+                {t("action")}
               </th>
               <th className="w-16 lg:w-20 px-2 lg:px-3 py-3 text-center text-xs font-medium text-text-tertiary dark:text-text-muted uppercase tracking-wider">
-                Method
+                {t("method")}
               </th>
               <th className="px-3 lg:px-4 py-3 text-left text-xs font-medium text-text-tertiary dark:text-text-muted uppercase tracking-wider">
-                Path
+                {t("path")}
               </th>
               <th className="w-16 lg:w-20 px-2 lg:px-3 py-3 text-center text-xs font-medium text-text-tertiary dark:text-text-muted uppercase tracking-wider">
-                Status
+                {t("status")}
               </th>
               <th className="hidden md:table-cell w-16 lg:w-20 px-3 lg:px-4 py-3 text-right text-xs font-medium text-text-tertiary dark:text-text-muted uppercase tracking-wider">
-                Duration
+                {t("duration")}
               </th>
               <th className="hidden lg:table-cell w-28 lg:w-36 px-3 lg:px-4 py-3 text-left text-xs font-medium text-text-tertiary dark:text-text-muted uppercase tracking-wider">
-                Target
+                {t("target")}
               </th>
             </tr>
           </thead>
@@ -66,7 +67,7 @@ export function AuditTable({ logs }: AuditTableProps) {
                   })}
                 </td>
                 <td className="hidden sm:table-cell px-3 lg:px-4 py-3 whitespace-nowrap text-sm text-text-primary dark:text-white truncate">
-                  {log.username || <span className="text-text-muted italic">System</span>}
+                  {log.username || <span className="text-text-muted italic">{t("system")}</span>}
                 </td>
                 <td className="hidden md:table-cell px-3 lg:px-4 py-3 whitespace-nowrap text-xs text-text-tertiary dark:text-text-muted font-mono truncate">
                   {log.ip_address || <span className="text-text-muted italic">—</span>}

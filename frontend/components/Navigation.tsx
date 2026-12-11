@@ -72,10 +72,10 @@ export default function Navigation({ apiStatus, actions, onOpenMobileNav }: Navi
 
   const statusLabel =
     effectiveApiStatus === "healthy"
-      ? "API Online"
+      ? t("apiOnline")
       : effectiveApiStatus === "checking"
-        ? t("checking") || "Checking..."
-        : t("statusError") || "API Offline";
+        ? t("checking")
+        : t("apiOffline");
 
   const statusDotClass =
     effectiveApiStatus === "healthy"
@@ -188,11 +188,11 @@ export default function Navigation({ apiStatus, actions, onOpenMobileNav }: Navi
               type="button"
               onClick={() => window.dispatchEvent(new CustomEvent(OPEN_COPILOT_EVENT))}
               className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ai-border bg-ai-bg px-2.5 text-xs font-medium text-ai-fg transition-colors hover:opacity-90"
-              title="AI Copilot (⌘.)"
-              aria-label="AI Copilot"
+              title={`${t("aiCopilot")} (⌘.)`}
+              aria-label={t("aiCopilot")}
             >
               <Sparkles className="h-3.5 w-3.5" />
-              <span className="hidden xl:inline">Copilot</span>
+              <span className="hidden xl:inline">{t("aiCopilot")}</span>
               <kbd className="hidden 2xl:inline rounded border border-ai-border bg-surface-card/70 px-1 py-0.5 font-mono text-[10px] leading-none text-ai-fg">
                 ⌘.
               </kbd>

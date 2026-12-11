@@ -126,7 +126,8 @@
       "stable": "Stable",
       "increasing": "Increasing",
       "decreasing": "Decreasing"
-    }
+    },
+    "cacheIsolationNotice": "Cache TTL: 168h · Compliant isolation"
   },
   "iocHunt": {
     "title": "IOC Hunt",

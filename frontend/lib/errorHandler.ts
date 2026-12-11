@@ -4,13 +4,13 @@
 
 import { captureException } from "@sentry/nextjs";
 import {
-  ERROR_CODES,
-  NETWORK_ERROR,
-  TIMEOUT_ERROR,
-  UNKNOWN_ERROR,
-  ENDPOINT_ERRORS,
-  type ErrorCodeMapping,
+  getErrorCodeMapping,
+  getEndpointErrorMapping,
+  getNetworkError,
+  getTimeoutError,
+  getUnknownError,
 } from "./errorCodes";
+import { isEnglishLocale } from "./locale";
 
 export interface AppError {
   code: number | string;
@@ -36,7 +36,7 @@ export function parseHttpError(error: Response | Error | unknown, endpoint?: str
   if (error instanceof TypeError && error.message.includes("fetch")) {
     return {
       code: "NETWORK_ERROR",
-      ...NETWORK_ERROR,
+      ...getNetworkError(),
       details: error.message,
     };
   }
@@ -45,19 +45,22 @@ export function parseHttpError(error: Response | Error | unknown, endpoint?: str
   if (error instanceof Error && error.name === "AbortError") {
     return {
       code: "TIMEOUT_ERROR",
-      ...TIMEOUT_ERROR,
+      ...getTimeoutError(),
       details: error.message,
     };
   }
 
   // Handle generic errors
   if (error instanceof Error) {
+    const en = isEnglishLocale();
     return {
       code: "GENERIC_ERROR",
-      title: "Error",
+      title: en ? "Error" : "出错了",
       message: error.message,
-      suggestion: "Please try again or contact support if the problem persists.",
-      actionLabel: "Retry",
+      suggestion: en
+        ? "Please try again or contact support if the problem persists."
+        : "请稍后重试；若问题持续，请联系技术支持。",
+      actionLabel: en ? "Retry" : "重试",
       details: error.stack,
     };
   }
@@ -65,7 +68,7 @@ export function parseHttpError(error: Response | Error | unknown, endpoint?: str
   // Unknown error type
   return {
     code: "UNKNOWN_ERROR",
-    ...UNKNOWN_ERROR,
+    ...getUnknownError(),
     details: error,
   };
 }
@@ -75,17 +78,17 @@ function handleResponseError(response: Response, endpoint?: string): AppError {
   const url = response.url || endpoint || "";
 
   // Check for endpoint-specific errors
-  const endpointErrors = endpoint ? ENDPOINT_ERRORS[endpoint] : null;
-  if (endpointErrors && endpointErrors[status]) {
+  const endpointError = getEndpointErrorMapping(endpoint, status);
+  if (endpointError) {
     return {
       code: status,
-      ...endpointErrors[status],
+      ...endpointError,
       details: { url, status },
     };
   }
 
   // Use generic error codes
-  const errorMapping = ERROR_CODES[status];
+  const errorMapping = getErrorCodeMapping(status);
   if (errorMapping) {
     return {
       code: status,
@@ -94,13 +97,15 @@ function handleResponseError(response: Response, endpoint?: string): AppError {
     };
   }
 
+  const en = isEnglishLocale();
+
   // Fallback for unknown status codes
   if (status >= 400 && status < 500) {
     return {
       code: status,
-      title: "Client Error",
-      message: `Request failed with status ${status}.`,
-      suggestion: "Please check your request and try again.",
+      title: en ? "Client Error" : "客户端请求错误",
+      message: en ? `Request failed with status ${status}.` : `请求失败（状态码 ${status}）。`,
+      suggestion: en ? "Please check your request and try again." : "请检查请求参数后重试。",
       details: { url, status },
     };
   }
@@ -108,17 +113,19 @@ function handleResponseError(response: Response, endpoint?: string): AppError {
   if (status >= 500) {
     return {
       code: status,
-      title: "Server Error",
-      message: "The server encountered an error.",
-      suggestion: "Please try again later. If the problem persists, contact support.",
-      actionLabel: "Retry",
+      title: en ? "Server Error" : "服务器错误",
+      message: en ? "The server encountered an error." : "服务器处理请求时发生错误。",
+      suggestion: en
+        ? "Please try again later. If the problem persists, contact support."
+        : "请稍后重试；若问题持续，请联系技术支持。",
+      actionLabel: en ? "Retry" : "重试",
       details: { url, status },
     };
   }
 
   return {
     code: status,
-    ...UNKNOWN_ERROR,
+    ...getUnknownError(),
     details: { url, status },
   };
 }

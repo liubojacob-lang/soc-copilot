@@ -476,9 +476,7 @@ export default function UsersPage() {
                   {formErrors.username ? (
                     <p className="mt-1 text-xs text-severity-critical-fg">{formErrors.username}</p>
                   ) : (
-                    <p className="mt-1 text-xs text-gray-500">
-                      3-50 characters, letters, numbers, underscores only
-                    </p>
+                    <p className="mt-1 text-xs text-gray-500">{t("usernameHint")}</p>
                   )}
                 </div>
                 <div>
@@ -503,7 +501,7 @@ export default function UsersPage() {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-text-secondary mb-1">
-                    Password
+                    {t("password")}
                   </label>
                   <div className="flex gap-2">
                     <div className="flex-1 relative">
@@ -567,7 +565,7 @@ export default function UsersPage() {
                     className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                   />
                   <label htmlFor="isActive" className="text-sm text-text-secondary">
-                    Active
+                    {t("activeLabel")}
                   </label>
                 </div>
                 <div className="flex gap-2 pt-2">
@@ -620,7 +618,7 @@ export default function UsersPage() {
               onMouseDown={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between p-4 border-b border-border-subtle">
-                <h2 className="text-lg font-semibold text-text-primary">Edit User</h2>
+                <h2 className="text-lg font-semibold text-text-primary">{t("editUser")}</h2>
                 <button
                   onClick={() => {
                     setShowEditModal(false);
@@ -634,7 +632,7 @@ export default function UsersPage() {
               <form onSubmit={handleEditUser} className="p-4 space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-text-secondary mb-1">
-                    Username
+                    {t("username")}
                   </label>
                   <input
                     value={selectedUser.username}
@@ -677,7 +675,7 @@ export default function UsersPage() {
                     className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                   />
                   <label htmlFor="editIsActive" className="text-sm text-text-secondary">
-                    Active
+                    {t("activeLabel")}
                   </label>
                 </div>
                 <div className="flex gap-2 pt-2">
@@ -901,7 +899,7 @@ export default function UsersPage() {
                   onClick={() => closeSuccess()}
                   className="w-full mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
                 >
-                  I Understand
+                  {t("iUnderstand")}
                 </button>
               </div>
             </div>

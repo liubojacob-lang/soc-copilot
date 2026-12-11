@@ -31,7 +31,7 @@ import {
   Timer,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Badge } from "@/components/ui/Badge";
+import { Badge, StatusBadge, toStatusState } from "@/components/ui/Badge";
 import { DataTable, type ColumnDef, type TableSeverity } from "@/components/ui/DataTable";
 import { LoadingState } from "@/components/common/LoadingState";
 import { EmptyState } from "@/components/EmptyState";
@@ -250,10 +250,10 @@ export default function CasesPage() {
           <AlertTriangle className="w-5 h-5 text-red-500 mt-0.5 shrink-0" />
           <div className="flex-1">
             <p className="text-sm font-medium text-red-800 dark:text-red-200">
-              Failed to load cases
+              {t("cases.loadFailed")}
             </p>
             <p className="text-xs text-red-600 dark:text-red-400 mt-1">
-              {error instanceof Error ? error.message : "Unknown error"}
+              {error instanceof Error ? error.message : t("cases.unknownError")}
             </p>
           </div>
           <button
@@ -261,7 +261,7 @@ export default function CasesPage() {
             className="px-3 py-1.5 text-xs bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 rounded-lg hover:bg-red-200 active:bg-red-200 dark:hover:bg-red-900 active:bg-red-900/50 flex items-center gap-1 shrink-0"
           >
             <RefreshCw className="w-3 h-3" />
-            Retry
+            {t("common.retry")}
           </button>
         </div>
       </div>
@@ -298,19 +298,7 @@ export default function CasesPage() {
         width: "130px",
         align: "center",
         cell: (row) => (
-          <Badge
-            severity={mapToTableSeverity(
-              mapCaseSeverity(
-                row.status === "contained"
-                  ? "medium"
-                  : row.status === "investigating"
-                    ? "high"
-                    : "low"
-              )
-            )}
-          >
-            {getStatusLabel(row.status, t)}
-          </Badge>
+          <StatusBadge status={toStatusState(row.status)} label={getStatusLabel(row.status, t)} />
         ),
       },
       {
@@ -318,16 +306,17 @@ export default function CasesPage() {
         header: t("cases.severity"),
         width: "100px",
         align: "center",
-        cell: (row) => (
-          <Badge severity={mapToTableSeverity(mapCaseSeverity(row.severity))}>{row.severity}</Badge>
-        ),
+        cell: (row) => {
+          const sev = mapCaseSeverity(row.severity);
+          return <Badge severity={mapToTableSeverity(sev)}>{t(`severity.${sev}` as never)}</Badge>;
+        },
       },
       {
         key: "assigned_to",
         header: t("cases.assigned"),
         width: "140px",
         cell: (row) => (
-          <span className="text-sm text-gray-700 dark:text-gray-300 flex items-center gap-1.5">
+          <span className="text-sm text-text-secondary flex items-center gap-1.5">
             <User className="w-3.5 h-3.5 text-text-tertiary" />
             {row.assigned_analyst_name || row.assigned_to || "—"}
           </span>
@@ -343,12 +332,12 @@ export default function CasesPage() {
           return (
             <span
               className={cn(
-                "text-sm font-mono flex items-center gap-1 justify-center",
+                "text-sm font-mono tabular-nums flex items-center gap-1 justify-center",
                 sla.expired
-                  ? "text-red-600 dark:text-red-400 font-bold"
+                  ? "text-severity-critical-fg font-bold"
                   : sla.urgent
-                    ? "text-amber-600 dark:text-amber-400 font-semibold"
-                    : "text-gray-600 dark:text-gray-400"
+                    ? "text-severity-medium-fg font-semibold"
+                    : "text-text-secondary"
               )}
             >
               <Timer className="w-3.5 h-3.5" />
@@ -390,7 +379,7 @@ export default function CasesPage() {
               {c.title}
             </Link>
             <Badge severity={mapToTableSeverity(mapCaseSeverity(c.severity))} size="xs">
-              {c.severity}
+              {t(`severity.${mapCaseSeverity(c.severity)}` as never)}
             </Badge>
           </div>
 
@@ -399,14 +388,11 @@ export default function CasesPage() {
           )}
 
           <div className="flex items-center justify-between">
-            <Badge
+            <StatusBadge
               size="xs"
-              severity={mapToTableSeverity(
-                mapCaseSeverity(c.status === "contained" ? "medium" : "low")
-              )}
-            >
-              {getStatusLabel(c.status, t)}
-            </Badge>
+              status={toStatusState(c.status)}
+              label={getStatusLabel(c.status, t)}
+            />
             <span className="text-xs text-text-muted flex items-center gap-1">
               <User className="w-3 h-3" />
               {c.assigned_analyst_name || "Unassigned"}
@@ -416,11 +402,11 @@ export default function CasesPage() {
           <div className="flex items-center justify-between pt-2 border-t border-border-subtle">
             <span
               className={cn(
-                "text-xs font-mono flex items-center gap-1",
+                "text-xs font-mono tabular-nums flex items-center gap-1",
                 sla.expired
-                  ? "text-danger-600 dark:text-danger-400 font-bold"
+                  ? "text-severity-critical-fg font-bold"
                   : sla.urgent
-                    ? "text-warning-600 dark:text-warning-400 font-semibold"
+                    ? "text-severity-medium-fg font-semibold"
                     : "text-text-muted"
               )}
             >
@@ -490,7 +476,7 @@ export default function CasesPage() {
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page <= 1}
               >
-                ← Prev
+                {t("cases.prevPage")}
               </Button>
               <span className="text-xs font-medium text-text-muted tabular-nums">
                 {page} / {Math.ceil(total / PAGE_SIZE)}
@@ -501,7 +487,7 @@ export default function CasesPage() {
                 onClick={() => setPage((p) => Math.min(Math.ceil(total / PAGE_SIZE), p + 1))}
                 disabled={page >= Math.ceil(total / PAGE_SIZE)}
               >
-                Next →
+                {t("cases.nextPage")}
               </Button>
             </div>
           )}

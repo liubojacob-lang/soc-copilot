@@ -35,7 +35,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Badge } from "@/components/ui/Badge";
+import { Badge, StatusBadge, toStatusState } from "@/components/ui/Badge";
 import { LoadingState } from "@/components/common/LoadingState";
 import { EmptyState } from "@/components/EmptyState";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
@@ -44,9 +44,6 @@ import { BackButton } from "@/components/common";
 import { useToast } from "@/components/Toast";
 import {
   useCaseDetail,
-  useCaseAlerts,
-  useCaseComments,
-  useCaseTimeline,
   useTransitionCase,
   useUpdateCase,
   useDeleteCase,
@@ -85,21 +82,6 @@ const LIFECYCLE_STAGES: CaseStatus[] = [
   "remediated",
   "closed",
 ];
-
-function getStatusColor(status: string): string {
-  const m: Record<string, string> = {
-    new: "bg-status-investigating-bg text-status-investigating-fg border border-status-investigating-border",
-    investigating:
-      "bg-status-pending-bg text-status-pending-fg border border-status-pending-border",
-    contained: "bg-ai-bg text-ai-fg border border-ai-border",
-    remediated:
-      "bg-status-resolved-bg text-status-resolved-fg border border-status-resolved-border",
-    closed: "bg-surface-hover text-text-secondary border border-border-subtle",
-    false_positive:
-      "bg-status-disabled-bg text-status-disabled-fg border border-status-disabled-border",
-  };
-  return m[status] || "bg-surface-hover text-text-secondary border border-border-subtle";
-}
 
 function getTimelineIcon(eventType: string) {
   const icons: Record<string, React.ReactNode> = {
@@ -255,7 +237,7 @@ function StatusModal({
             onClick={onClose}
             className="px-4 py-2 text-sm text-text-secondary dark:text-text-muted hover:bg-surface-hover active:bg-surface-hover dark:hover:bg-surface-active active:bg-surface-active rounded-lg"
           >
-            Cancel
+            {t("common.cancel")}
           </button>
           <button
             onClick={handleSubmit}
@@ -342,7 +324,7 @@ function LinkAlertModal({
               value={alertId}
               onChange={(e) => setAlertId(e.target.value)}
               className="w-full px-3 py-2 rounded-lg border border-border-subtle dark:border-gray-600 bg-white dark:bg-surface-active text-sm"
-              placeholder="e.g. 1234"
+              placeholder={t("cases.alertIdPlaceholder")}
               required
             />
           </div>
@@ -352,7 +334,7 @@ function LinkAlertModal({
               onClick={onClose}
               className="px-4 py-2 text-sm text-text-secondary dark:text-text-muted hover:bg-surface-hover active:bg-surface-hover dark:hover:bg-surface-active active:bg-surface-active rounded-lg"
             >
-              Cancel
+              {t("common.cancel")}
             </button>
             <button
               type="submit"
@@ -380,9 +362,9 @@ export default function CaseDetailPage() {
 
   // ── Data ───────────────────────────────────────────
   const { data: caseData, isLoading, error } = useCaseDetail(id);
-  const { data: alerts } = useCaseAlerts(id);
-  const { data: comments } = useCaseComments(id);
-  const { data: timeline } = useCaseTimeline(id);
+  const alerts = caseData?.alerts ?? [];
+  const comments = caseData?.comments ?? [];
+  const timeline = caseData?.timeline ?? [];
 
   // ── Mutations ──────────────────────────────────────
   const transitionCase = useTransitionCase();
@@ -481,7 +463,7 @@ export default function CaseDetailPage() {
                 onClick={() => router.push("/cases")}
                 className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 active:bg-blue-700 text-sm"
               >
-                ← Back to Cases
+                {t("cases.backToCases")}
               </button>
             }
           />
@@ -515,16 +497,13 @@ export default function CaseDetailPage() {
               {c.title}
             </h1>
             <Badge severity={mapCaseSeverity(c.severity) as any} variant="pill">
-              {c.severity}
+              {t(`severity.${mapCaseSeverity(c.severity)}` as never)}
             </Badge>
-            <span
-              className={cn(
-                "px-2.5 py-0.5 rounded-full text-xs font-medium",
-                getStatusColor(c.status)
-              )}
-            >
-              {getStatusLabel(c.status, t)}
-            </span>
+            <StatusBadge
+              status={toStatusState(c.status)}
+              label={getStatusLabel(c.status, t)}
+              variant="pill"
+            />
             {/* SLA 已超期 / 即将超期：走 severity 语义 token。
                 tailwind.config.ts 明示"禁止在组件里再裸写 red/orange/amber"，
                 且 severity 槽位在 globals.css 里已带明暗两套值 —— 不需要 dark: 变体。
@@ -887,7 +866,9 @@ export default function CaseDetailPage() {
                           {event.description}
                         </p>
                         {event.user && (
-                          <p className="text-xs text-text-tertiary mt-0.5">by {event.user}</p>
+                          <p className="text-xs text-text-tertiary mt-0.5">
+                            {t("cases.byUser", { user: event.user })}
+                          </p>
                         )}
                         <p className="font-mono text-[10px] text-text-tertiary mt-0.5 tabular-nums">
                           {formatDate(event.timestamp, format)}
@@ -926,10 +907,10 @@ export default function CaseDetailPage() {
         open={showDeleteConfirm}
         onCancel={() => setShowDeleteConfirm(false)}
         onConfirm={confirmDelete}
-        title="Delete Case"
-        description="Are you sure you want to delete this case? This cannot be undone."
+        title={t("cases.deleteDialogTitle")}
+        description={t("cases.deleteDialogDescription")}
         variant="danger"
-        confirmText="Delete"
+        confirmText={t("common.delete")}
       />
     </div>
   );

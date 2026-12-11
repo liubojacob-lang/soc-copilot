@@ -48,7 +48,8 @@
     },
     "export": {
       "failed": "CSV export failed",
-      "error": "Failed to export audit logs"
+      "error": "Failed to export audit logs",
+      "success": "Audit logs exported successfully"
     },
     "logs": {
       "title": "Audit Log Entries",
@@ -110,6 +111,28 @@
       "perPagePrefix": "Per page:",
       "perPageSuffix": "",
       "pageSizeLabel": "Items per page"
+    },
+    "table": {
+      "time": "Time",
+      "user": "User",
+      "ip": "IP",
+      "action": "Action",
+      "method": "Method",
+      "path": "Path",
+      "status": "Status",
+      "duration": "Duration",
+      "target": "Target",
+      "system": "System",
+      "empty": "No audit logs found."
+    },
+    "statusOptions": {
+      "s200": "200 - OK",
+      "s201": "201 - Created",
+      "s400": "400 - Bad Request",
+      "s401": "401 - Unauthorized",
+      "s403": "403 - Forbidden",
+      "s404": "404 - Not Found",
+      "s500": "500 - Server Error"
     }
   },
   "adminAudit": {

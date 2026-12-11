@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Modal } from "@/components/common/Modal";
-import { Badge } from "@/components/ui/Badge";
+import { StatusBadge, toStatusState } from "@/components/ui/Badge";
 import { Text, Caption } from "@/components/ui/Typography";
 import { apiClient } from "@/lib/api/client";
 import { Activity, CheckCircle2, AlertTriangle, XCircle, RefreshCw, Clock } from "lucide-react";
@@ -27,6 +27,7 @@ interface DiagnosticsModalProps {
 }
 
 export function DiagnosticsModal({ open, onClose }: DiagnosticsModalProps) {
+  const locale = useLocale();
   const t = useTranslations("adminDashboard.diagnostics");
   const tCommon = useTranslations("common");
   const [data, setData] = useState<DiagnosticsResponse | null>(null);
@@ -46,7 +47,8 @@ export function DiagnosticsModal({ open, onClose }: DiagnosticsModalProps) {
       const res = await apiClient.post<DiagnosticsResponse>("/api/v1/system/diagnostics/ping");
       setData(res);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to run diagnostics");
+      const { getErrorMessage } = await import("@/lib/errors");
+      setError(getErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -59,9 +61,7 @@ export function DiagnosticsModal({ open, onClose }: DiagnosticsModalProps) {
   };
 
   const getStatusBadge = (status: "ok" | "warn" | "error") => {
-    const sev: "low" | "medium" | "critical" =
-      status === "ok" ? "low" : status === "warn" ? "medium" : "critical";
-    return <Badge severity={sev}>{status.toUpperCase()}</Badge>;
+    return <StatusBadge status={toStatusState(status)} label={status.toUpperCase()} />;
   };
 
   return (
@@ -123,7 +123,7 @@ export function DiagnosticsModal({ open, onClose }: DiagnosticsModalProps) {
                 </div>
                 <div className="flex items-center gap-2 text-xs text-text-tertiary mt-0.5">
                   <Clock className="w-3 h-3" />
-                  <span>{new Date(data.timestamp).toLocaleTimeString()}</span>
+                  <span>{new Date(data.timestamp).toLocaleTimeString(locale)}</span>
                 </div>
               </div>
             </div>

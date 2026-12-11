@@ -26,12 +26,9 @@ import {
   updateCase,
   deleteCase,
   transitionCaseStatus,
-  getCaseAlerts,
   linkAlertToCase,
   unlinkAlertFromCase,
-  getCaseComments,
   addCaseComment,
-  getCaseTimeline,
   type CaseFilters,
   type CaseCreatePayload,
   type CaseUpdatePayload,
@@ -66,8 +63,9 @@ export function useCaseDetail(id: string | null | undefined) {
 export function useCaseAlerts(id: string | null | undefined) {
   const enabled = id !== null && id !== undefined && id !== "";
   return useQuery({
-    queryKey: [...queryKeys.cases.all, "detail", id, "alerts"],
-    queryFn: () => getCaseAlerts(id!),
+    queryKey: [...queryKeys.cases.all, "detail", id],
+    queryFn: () => getCase(id!),
+    select: (data) => data.alerts ?? [],
     enabled,
     staleTime: 15 * 1000,
   });
@@ -78,8 +76,9 @@ export function useCaseAlerts(id: string | null | undefined) {
 export function useCaseComments(id: string | null | undefined) {
   const enabled = id !== null && id !== undefined && id !== "";
   return useQuery({
-    queryKey: [...queryKeys.cases.all, "detail", id, "comments"],
-    queryFn: () => getCaseComments(id!),
+    queryKey: [...queryKeys.cases.all, "detail", id],
+    queryFn: () => getCase(id!),
+    select: (data) => data.comments ?? [],
     enabled,
     staleTime: 15 * 1000,
   });
@@ -90,8 +89,9 @@ export function useCaseComments(id: string | null | undefined) {
 export function useCaseTimeline(id: string | null | undefined) {
   const enabled = id !== null && id !== undefined && id !== "";
   return useQuery({
-    queryKey: [...queryKeys.cases.all, "detail", id, "timeline"],
-    queryFn: () => getCaseTimeline(id!),
+    queryKey: [...queryKeys.cases.all, "detail", id],
+    queryFn: () => getCase(id!),
+    select: (data) => data.timeline ?? [],
     enabled,
     staleTime: 15 * 1000,
   });
@@ -162,11 +162,9 @@ export function useLinkAlert() {
       linkAlertToCase(caseId, alertId),
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({
-        queryKey: [...queryKeys.cases.all, "detail", variables.caseId, "alerts"],
+        queryKey: [...queryKeys.cases.all, "detail", variables.caseId],
       });
-      queryClient.invalidateQueries({
-        queryKey: [...queryKeys.cases.all, "detail", variables.caseId, "timeline"],
-      });
+      queryClient.invalidateQueries({ queryKey: [...queryKeys.cases.all] });
     },
   });
 }
@@ -180,11 +178,9 @@ export function useUnlinkAlert() {
       unlinkAlertFromCase(caseId, alertId),
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({
-        queryKey: [...queryKeys.cases.all, "detail", variables.caseId, "alerts"],
+        queryKey: [...queryKeys.cases.all, "detail", variables.caseId],
       });
-      queryClient.invalidateQueries({
-        queryKey: [...queryKeys.cases.all, "detail", variables.caseId, "timeline"],
-      });
+      queryClient.invalidateQueries({ queryKey: [...queryKeys.cases.all] });
     },
   });
 }
@@ -198,11 +194,9 @@ export function useAddCaseComment() {
       addCaseComment(caseId, payload),
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({
-        queryKey: [...queryKeys.cases.all, "detail", variables.caseId, "comments"],
+        queryKey: [...queryKeys.cases.all, "detail", variables.caseId],
       });
-      queryClient.invalidateQueries({
-        queryKey: [...queryKeys.cases.all, "detail", variables.caseId, "timeline"],
-      });
+      queryClient.invalidateQueries({ queryKey: [...queryKeys.cases.all] });
     },
   });
 }

@@ -30,6 +30,34 @@
       "legendHigh": "High activity",
       "alertCount": "{count} alerts",
       "techniqueCount": "{count} techniques"
+    },
+    "unresolved": "Unresolved Alerts",
+    "unresolvedSub": "Awaiting triage or response",
+    "criticalHigh": "Critical & High",
+    "criticalHighSub": "Critical or high severity alerts",
+    "openCasesSub": "{overdue} overdue",
+    "iocToday": "IOCs Today",
+    "iocTodaySub": "{runs} playbook runs today",
+    "minutes": "min",
+    "trend7d": "7-Day Trend",
+    "alerts": "Alerts",
+    "severityDist": "Severity Distribution",
+    "statusDist": "Status Distribution",
+    "sources": "Top Sources",
+    "asset": "Assets",
+    "topAssets": "Top Assets",
+    "riskScore": "Risk Score",
+    "noAssets": "No asset data",
+    "quickLinks": "Quick Links",
+    "goAlerts": "View Alerts",
+    "goCases": "View Cases",
+    "goPlaybooks": "View Playbooks",
+    "goApprovals": "View Approvals",
+    "fallbackUser": "Analyst",
+    "greeting": {
+      "morning": "Good morning",
+      "afternoon": "Good afternoon",
+      "evening": "Good evening"
     }
   }
 }

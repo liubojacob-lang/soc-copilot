@@ -86,7 +86,7 @@ export default function AssetsPage() {
     if (!deleteTargetId) return;
     try {
       await api.deleteAsset(deleteTargetId);
-      showToast("Asset deleted", "success");
+      showToast(t("deleteSuccess"), "success");
       loadAssets();
     } catch (error) {
       console.error("Failed to delete asset:", error);
@@ -343,10 +343,10 @@ export default function AssetsPage() {
         open={deleteTargetId !== null}
         onCancel={() => setDeleteTargetId(null)}
         onConfirm={confirmDelete}
-        title="Delete Asset"
+        title={t("deleteTitle")}
         description={t("deleteConfirm")}
         variant="danger"
-        confirmText="Delete"
+        confirmText={tCommon("delete")}
       />
     </div>
   );
@@ -397,7 +397,7 @@ function AssetForm({
         });
       }
       onSave();
-      showToast("Asset saved", "success");
+      showToast(t("saveSuccess"), "success");
     } catch (error: unknown) {
       const err = error as { status?: number; message: string };
       showToast(err.message || t("saveFailed"), "error");

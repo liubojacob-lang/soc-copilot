@@ -98,7 +98,8 @@ export function useAuditLogs(options: UseAuditLogsOptions = {}): UseAuditLogsRes
       setLogs(data.items || []);
       setTotal(data.total || 0);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to fetch audit logs");
+      const { getErrorMessage } = await import("@/lib/errors");
+      setError(getErrorMessage(err));
       setLogs([]);
       setTotal(0);
     } finally {

@@ -3,21 +3,12 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { usePathname, Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
-import {
-  ChevronDown,
-  PanelLeftClose,
-  PanelLeftOpen,
-  ShieldCheck,
-  Search,
-  Sparkles,
-  X,
-} from "lucide-react";
+import { ChevronDown, PanelLeftClose, PanelLeftOpen, ShieldCheck, X } from "lucide-react";
 
 import { NAV_GROUPS, isVisible, isPathActive, type NavItem } from "@/lib/navigation";
 import { isAdmin, isAnalystOrAdmin, loadAuthState, type User } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
-import { OPEN_COPILOT_EVENT } from "@/components/GlobalSearch";
 
 const SIDEBAR_STORAGE_KEY = "sidebar-collapsed";
 const GROUP_COLLAPSE_STORAGE_KEY = "sidebar-collapsed-groups";
@@ -319,7 +310,7 @@ function NavContent({
                   <span className="flex items-center gap-2 min-w-0">
                     <span
                       className={cn(
-                        "sidebar-group-label truncate text-[10px] font-semibold uppercase tracking-[0.08em] transition-colors",
+                        "sidebar-group-label truncate text-[11px] font-semibold uppercase tracking-[0.06em] transition-colors",
                         hasActiveItem && isGroupCollapsed
                           ? "text-text-primary"
                           : "text-text-tertiary group-hover/btn:text-text-secondary"
@@ -379,93 +370,6 @@ function NavContent({
           scrollEdges.bottom ? "opacity-100" : "opacity-0"
         )}
       />
-    </div>
-  );
-}
-
-function SidebarFooter({
-  collapsed,
-  onShowTip,
-}: {
-  collapsed: boolean;
-  onShowTip?: (tip: FloatingTip | null) => void;
-}) {
-  const t = useTranslations("navigation");
-
-  const openCommand = () => {
-    onShowTip?.(null);
-    document.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true }));
-  };
-
-  const openCopilot = () => {
-    onShowTip?.(null);
-    window.dispatchEvent(new CustomEvent(OPEN_COPILOT_EVENT));
-  };
-
-  const showTip = (el: HTMLElement, label: string, shortcut?: string) => {
-    if (!collapsed || !onShowTip) return;
-    const rect = el.getBoundingClientRect();
-    onShowTip({ label, shortcut, top: rect.top + rect.height / 2 });
-  };
-
-  if (collapsed) {
-    return (
-      <div className="shrink-0 border-t border-border-subtle bg-surface-ground/40 py-2.5 flex flex-col items-center gap-1.5">
-        <button
-          type="button"
-          onClick={openCommand}
-          onMouseEnter={(e) => showTip(e.currentTarget, t("quickSearch"), "⌘K")}
-          onMouseLeave={() => onShowTip?.(null)}
-          onFocus={(e) => showTip(e.currentTarget, t("quickSearch"), "⌘K")}
-          onBlur={() => onShowTip?.(null)}
-          aria-label={t("quickSearch")}
-          className="flex h-8 w-8 items-center justify-center rounded-md text-text-tertiary hover:bg-surface-hover hover:text-text-primary transition-colors cursor-pointer"
-        >
-          <Search className="h-4 w-4" />
-        </button>
-        <button
-          type="button"
-          onClick={openCopilot}
-          onMouseEnter={(e) => showTip(e.currentTarget, t("quickCopilot"), "⌘.")}
-          onMouseLeave={() => onShowTip?.(null)}
-          onFocus={(e) => showTip(e.currentTarget, t("quickCopilot"), "⌘.")}
-          onBlur={() => onShowTip?.(null)}
-          aria-label={t("quickCopilot")}
-          className="flex h-8 w-8 items-center justify-center rounded-md text-ai-fg bg-ai-bg/70 border border-ai-border hover:bg-ai-bg transition-colors cursor-pointer"
-        >
-          <Sparkles className="h-4 w-4" />
-        </button>
-      </div>
-    );
-  }
-
-  return (
-    <div className="shrink-0 border-t border-border-subtle bg-surface-ground/40 p-2.5">
-      <div className="grid grid-cols-2 gap-1.5">
-        <button
-          type="button"
-          onClick={openCommand}
-          className="flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-md border border-border-subtle bg-surface-card hover:bg-surface-hover text-[11px] font-medium text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
-        >
-          <span className="inline-flex items-center gap-1.5 min-w-0">
-            <Search className="h-3 w-3 shrink-0 text-text-tertiary" />
-            <span className="truncate whitespace-nowrap">{t("quickSearch")}</span>
-          </span>
-          <kbd className="font-mono text-[9px] text-text-tertiary shrink-0">⌘K</kbd>
-        </button>
-
-        <button
-          type="button"
-          onClick={openCopilot}
-          className="flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-md border border-ai-border bg-ai-bg/80 hover:bg-ai-bg text-[11px] font-medium text-ai-fg transition-colors cursor-pointer"
-        >
-          <span className="inline-flex items-center gap-1.5 min-w-0">
-            <Sparkles className="h-3 w-3 shrink-0" />
-            <span className="truncate whitespace-nowrap">Copilot</span>
-          </span>
-          <kbd className="font-mono text-[9px] opacity-80 shrink-0">⌘.</kbd>
-        </button>
-      </div>
     </div>
   );
 }
@@ -638,7 +542,6 @@ export function Sidebar({
           isMounted={isMounted}
           onShowTip={setFloatingTip}
         />
-        <SidebarFooter collapsed={collapsed} onShowTip={setFloatingTip} />
       </aside>
 
       {/* 折叠态专属即时浮动 Tooltip（fixed 定位，不被滚动容器裁切） */}

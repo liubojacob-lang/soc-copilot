@@ -47,6 +47,7 @@ export default function NotificationSettingsPage() {
   const router = useRouter();
   const locale = useLocale();
   const t = useTranslations("notificationSettings");
+  const tSeverity = useTranslations("severity");
   const [channels, setChannels] = useState<ChannelStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [testing, setTesting] = useState<string | null>(null);
@@ -105,7 +106,7 @@ export default function NotificationSettingsPage() {
       setTestResult({
         channel,
         success: false,
-        message: err instanceof Error ? err.message : "Test failed",
+        message: err instanceof Error ? err.message : t("testFailed"),
       });
     } finally {
       setTesting(null);
@@ -123,13 +124,13 @@ export default function NotificationSettingsPage() {
       setTestResult({
         channel: "all",
         success: allSuccess,
-        message: allSuccess ? "All notifications sent successfully" : "Some notifications failed",
+        message: allSuccess ? t("testAllSuccess") : t("testAllPartialFailed"),
       });
     } catch (err: unknown) {
       setTestResult({
         channel: "all",
         success: false,
-        message: err instanceof Error ? err.message : "Test failed",
+        message: err instanceof Error ? err.message : t("testFailed"),
       });
     } finally {
       setTesting(null);
@@ -179,9 +180,7 @@ export default function NotificationSettingsPage() {
 
         {/* Test All Button */}
         <div className="mb-6 flex justify-between items-center">
-          <div className="text-sm text-gray-500 dark:text-gray-400">
-            Notification Runtime Status
-          </div>
+          <div className="text-sm text-gray-500 dark:text-gray-400">{t("runtimeStatus")}</div>
           <div className="flex items-center gap-2">
             <button
               onClick={refreshData}
@@ -193,7 +192,7 @@ export default function NotificationSettingsPage() {
               ) : (
                 <Bell className="w-4 h-4" />
               )}
-              Refresh
+              {t("refresh")}
             </button>
             <button
               onClick={testAllChannels}
@@ -212,18 +211,20 @@ export default function NotificationSettingsPage() {
 
         {/* Queue Stats */}
         <div className="mb-6 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
-          <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Queue Stats</h3>
+          <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">
+            {t("queueStats")}
+          </h3>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
             {(["critical", "high", "medium", "low"] as const).map((level) => (
               <div key={level} className="p-3 rounded border border-gray-200 dark:border-gray-700">
-                <div className="font-medium capitalize text-gray-700 dark:text-gray-200">
-                  {level}
+                <div className="font-medium text-gray-700 dark:text-gray-200">
+                  {tSeverity(level)}
                 </div>
                 <div className="text-gray-500 dark:text-gray-400">
-                  pending: {queueStats?.[level]?.pending ?? 0}
+                  {t("pending")}: {queueStats?.[level]?.pending ?? 0}
                 </div>
                 <div className="text-gray-500 dark:text-gray-400">
-                  length: {queueStats?.[level]?.length ?? 0}
+                  {t("length")}: {queueStats?.[level]?.length ?? 0}
                 </div>
               </div>
             ))}
@@ -415,18 +416,19 @@ export default function NotificationSettingsPage() {
 }
 
 function HealthCell({ label, healthy }: { label: string; healthy: boolean }) {
+  const t = useTranslations("notificationSettings");
   return (
     <div className="p-3 rounded border border-gray-200 dark:border-gray-700 flex items-center justify-between">
       <span className="text-gray-700 dark:text-gray-300">{label}</span>
       {healthy ? (
         <span className="text-green-700 dark:text-green-400 flex items-center gap-1">
           <CheckCircle className="w-4 h-4" />
-          OK
+          {t("statusOk")}
         </span>
       ) : (
         <span className="text-red-600 dark:text-red-400 flex items-center gap-1">
           <XCircle className="w-4 h-4" />
-          Down
+          {t("statusDown")}
         </span>
       )}
     </div>

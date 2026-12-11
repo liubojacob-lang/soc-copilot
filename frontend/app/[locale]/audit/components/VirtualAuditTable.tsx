@@ -1,7 +1,7 @@
 "use client";
 
 import { FixedSizeList } from "react-window";
-import { useFormatter } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 
 import { getStatusCodeClass, getMethodClass } from "../utils";
 import type { AuditLog } from "../types";
@@ -16,7 +16,15 @@ interface VirtualAuditTableProps {
 const HEADER_HEIGHT = 56;
 const ROW_HEIGHT = 64;
 
-function AuditLogRow({ log, style }: { log: AuditLog; style: React.CSSProperties }) {
+function AuditLogRow({
+  log,
+  style,
+  systemLabel,
+}: {
+  log: AuditLog;
+  style: React.CSSProperties;
+  systemLabel: string;
+}) {
   const format = useFormatter();
   return (
     <div
@@ -29,7 +37,7 @@ function AuditLogRow({ log, style }: { log: AuditLog; style: React.CSSProperties
       </div>
       {/* User */}
       <div className="hidden sm:block w-24 lg:w-28 shrink-0 px-3 lg:px-4 py-3 whitespace-nowrap text-sm text-text-primary dark:text-white truncate">
-        {log.username || <span className="text-text-muted italic">System</span>}
+        {log.username || <span className="text-text-muted italic">{systemLabel}</span>}
       </div>
       {/* Client IP */}
       <div className="hidden md:block w-28 lg:w-32 shrink-0 px-3 lg:px-4 py-3 whitespace-nowrap text-xs text-text-tertiary dark:text-text-muted font-mono truncate">
@@ -92,9 +100,12 @@ export function VirtualAuditTable({
   rowHeight = ROW_HEIGHT,
   isFetching = false,
 }: VirtualAuditTableProps) {
+  const t = useTranslations("auditPage.table");
+  const systemLabel = t("system");
+
   const Row = ({ index, style }: { index: number; style: React.CSSProperties }) => {
     const log = logs[index];
-    return <AuditLogRow key={log.id} log={log} style={style} />;
+    return <AuditLogRow key={log.id} log={log} style={style} systemLabel={systemLabel} />;
   };
 
   return (
@@ -123,38 +134,38 @@ export function VirtualAuditTable({
           style={{ height: HEADER_HEIGHT }}
         >
           <div className="w-36 lg:w-40 shrink-0 px-3 lg:px-4 py-3 text-left text-xs font-medium text-text-tertiary dark:text-text-muted uppercase tracking-wider">
-            Time
+            {t("time")}
           </div>
           <div className="hidden sm:block w-24 lg:w-28 shrink-0 px-3 lg:px-4 py-3 text-left text-xs font-medium text-text-tertiary dark:text-text-muted uppercase tracking-wider">
-            User
+            {t("user")}
           </div>
           <div className="hidden md:block w-28 lg:w-32 shrink-0 px-3 lg:px-4 py-3 text-left text-xs font-medium text-text-tertiary dark:text-text-muted uppercase tracking-wider">
-            IP
+            {t("ip")}
           </div>
           <div className="w-40 lg:w-48 shrink-0 px-3 lg:px-4 py-3 text-left text-xs font-medium text-text-tertiary dark:text-text-muted uppercase tracking-wider">
-            Action
+            {t("action")}
           </div>
           <div className="w-16 lg:w-20 shrink-0 px-2 lg:px-3 py-3 text-center text-xs font-medium text-text-tertiary dark:text-text-muted uppercase tracking-wider">
-            Method
+            {t("method")}
           </div>
           <div className="flex-1 min-w-[220px] px-3 lg:px-4 py-3 text-left text-xs font-medium text-text-tertiary dark:text-text-muted uppercase tracking-wider">
-            Path
+            {t("path")}
           </div>
           <div className="w-16 lg:w-20 shrink-0 px-2 lg:px-3 py-3 text-center text-xs font-medium text-text-tertiary dark:text-text-muted uppercase tracking-wider">
-            Status
+            {t("status")}
           </div>
           <div className="hidden md:block w-16 lg:w-20 shrink-0 px-3 lg:px-4 py-3 text-right text-xs font-medium text-text-tertiary dark:text-text-muted uppercase tracking-wider">
-            Duration
+            {t("duration")}
           </div>
           <div className="hidden lg:block w-28 lg:w-36 shrink-0 px-3 lg:px-4 py-3 text-left text-xs font-medium text-text-tertiary dark:text-text-muted uppercase tracking-wider">
-            Target
+            {t("target")}
           </div>
         </div>
 
         {/* Virtual List or Centered Empty State */}
         {logs.length === 0 ? (
           <div className="flex-1 flex items-center justify-center p-8 text-center">
-            <p className="text-text-tertiary dark:text-text-muted">No audit logs found.</p>
+            <p className="text-text-tertiary dark:text-text-muted">{t("empty")}</p>
           </div>
         ) : (
           <FixedSizeList

@@ -1,4 +1,9 @@
 {
+  "difficulty": {
+    "advanced": "高级",
+    "intermediate": "中级",
+    "beginner": "初级"
+  },
   "meta": {
     "title": "SOC Copilot - 安全运营中心",
     "description": "AI驱动的安全运营中心平台"
@@ -163,7 +168,26 @@
     "backToTop": "返回顶部",
     "prevPage": "上一页",
     "nextPage": "下一页",
-    "pageAria": "第 {page} 页"
+    "pageAria": "第 {page} 页",
+    "language": {
+      "switch": "切换语言",
+      "zhCN": "中文",
+      "en": "English"
+    },
+    "theme": {
+      "toggle": "切换主题",
+      "light": "浅色模式",
+      "dark": "深色模式",
+      "system": "跟随系统"
+    },
+    "noData": "暂无数据",
+    "errorDescription": "发生了错误，请稍后重试。",
+    "offlineBanner": "网络已断开，连接恢复后操作将自动继续。",
+    "breadcrumb": "面包屑导航",
+    "loadingMore": "正在加载更多...",
+    "operationSuccess": "操作成功",
+    "operationFailed": "操作失败",
+    "dismiss": "关闭"
   },
   "navigation": {
     "home": "首页",
@@ -208,7 +232,36 @@
     "checking": "检查中",
     "statusError": "错误",
     "userAccount": "用户账户菜单",
-    "mainNavigation": "主导航"
+    "mainNavigation": "主导航",
+    "cases": "案例",
+    "changePassword": "修改密码",
+    "profile": "个人信息",
+    "online": "在线",
+    "status": "状态",
+    "admin": "管理",
+    "approvals": "审批",
+    "monitor": "态势大屏",
+    "reports": "报告",
+    "language": "语言",
+    "groupOverview": "概览",
+    "groupOperations": "安全运营",
+    "groupIntelligence": "威胁情报",
+    "groupAutomation": "自动化",
+    "groupInfrastructure": "基础设施",
+    "groupAI": "AI",
+    "groupReporting": "报告",
+    "groupAdministration": "系统管理",
+    "incidents": "事件",
+    "threatIntelDashboard": "情报看板",
+    "auditLogs": "审计日志",
+    "notifications": "通知设置",
+    "systemHealth": "系统健康",
+    "secrets": "凭据管理",
+    "toggleSidebarHint": "折叠侧边栏",
+    "apiOnline": "API 在线",
+    "apiOffline": "API 离线",
+    "quickSearch": "搜索",
+    "quickCopilot": "AI 副驾驶"
   },
   "nav": {
     "home": "首页",
@@ -223,7 +276,8 @@
     "assets": "资产",
     "triggers": "触发器",
     "audit": "审计",
-    "users": "用户"
+    "users": "用户",
+    "cases": "案例"
   },
   "errors": {
     "accessDenied": "访问被拒绝",
@@ -244,7 +298,8 @@
       "title": "发生严重错误",
       "description": "应用遇到了一个严重错误，请刷新页面重试。",
       "refresh": "刷新页面",
-      "errorDetails": "错误详情"
+      "errorDetails": "错误详情",
+      "errorId": "错误 ID"
     },
     "page": {
       "title": "出现了一些问题",
@@ -252,7 +307,37 @@
       "errorDetails": "错误详情（仅开发环境可见）",
       "retry": "重试",
       "goBack": "返回上一页",
-      "goHome": "返回首页"
+      "goHome": "返回首页",
+      "errorId": "错误 ID"
+    },
+    "notFound": {
+      "title": "页面未找到",
+      "description": "您访问的页面不存在或已被移动。",
+      "backHome": "返回首页"
+    },
+    "boundary": {
+      "title": "组件渲染出错",
+      "description": "渲染此组件时发生错误。",
+      "details": "错误详情",
+      "tryAgain": "重试",
+      "reloadPage": "刷新页面",
+      "pageErrorTitle": "页面加载出错",
+      "pageErrorDescription": "当前页面发生异常，请尝试刷新页面。",
+      "sectionLoadFailed": "此区块加载失败。",
+      "tableLoadFailed": "表格数据加载失败，请重试。"
+    },
+    "display": {
+      "title": "出错了",
+      "requestId": "请求 ID",
+      "tryAgainSuggestion": "请稍后重试。"
+    },
+    "retry": {
+      "retrying": "正在重试...",
+      "retryingWithDetail": "正在重试...（剩余 {remaining} 次）",
+      "retryingWithCountdown": "正在重试...（剩余 {remaining} 次，{seconds} 秒后重试）",
+      "defaultMessage": "网络连接异常，正在自动重试...",
+      "progress": "重试进度",
+      "nextRetryIn": "将在 {seconds} 秒后进行下一次重试（剩余 {remaining} 次）"
     }
   },
   "status": {
@@ -272,7 +357,9 @@
     "critical": "严重",
     "high": "高",
     "medium": "中",
-    "low": "低"
+    "low": "低",
+    "info": "信息",
+    "neutral": "一般"
   },
   "time": {
     "justNow": "刚刚",
@@ -349,11 +436,6 @@
   "activities": {
     "empty": "暂无活动",
     "title": "活动"
-  },
-  "difficulty": {
-    "advanced": "高级",
-    "intermediate": "中级",
-    "beginner": "初级"
   },
   "chart": {
     "memory": "内存",

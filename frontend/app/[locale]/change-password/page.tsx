@@ -73,7 +73,7 @@ export default function ChangePasswordPage() {
         return;
       }
     }
-    router.push("/dashboard");
+    router.push("/");
   }, [router]);
 
   // Validation rules aligned with backend validators & policy
@@ -172,7 +172,7 @@ export default function ChangePasswordPage() {
         title={t("title")}
         subtitle={isForced ? t("forcedSubtitle") : t("voluntarySubtitle")}
         backButton={
-          !isForced ? <BackButton fallbackUrl="/dashboard" label={t("backToConsole")} /> : undefined
+          !isForced ? <BackButton fallbackUrl="/" label={t("backToConsole")} /> : undefined
         }
       />
 

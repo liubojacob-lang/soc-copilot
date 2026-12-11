@@ -245,7 +245,7 @@ export function CopilotDrawer() {
               <h2 className="text-sm font-semibold text-text-primary leading-tight truncate">
                 {t("title")}
               </h2>
-              <p className="text-[11px] text-text-tertiary truncate">{t("subtitle")}</p>
+              <p className="text-xs text-text-tertiary truncate">{t("subtitle")}</p>
             </div>
           </div>
 
@@ -254,7 +254,7 @@ export function CopilotDrawer() {
               href="/ai-assistant"
               onClick={close}
               title={t("openFull")}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-text-secondary hover:text-text-primary hover:bg-surface-hover border border-border-subtle transition-colors"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-text-secondary hover:text-text-primary hover:bg-surface-hover border border-border-subtle transition-colors"
             >
               <span>{t("openFull")}</span>
               <ExternalLink className="w-3 h-3" />
@@ -283,7 +283,7 @@ export function CopilotDrawer() {
         </div>
 
         {/* Active Context Strip */}
-        <div className="px-4 py-2 border-b border-border-subtle bg-surface-ground/60 flex items-center justify-between gap-2 text-[11px] shrink-0">
+        <div className="px-4 py-2 border-b border-border-subtle bg-surface-ground/60 flex items-center justify-between gap-2 text-xs shrink-0">
           <span className="inline-flex items-center gap-1.5 text-text-tertiary">
             <Compass className="w-3.5 h-3.5 text-ai-fg" />
             <span>{t("contextLabel")}:</span>
@@ -319,21 +319,21 @@ export function CopilotDrawer() {
               <div
                 key={msg.id}
                 className={cn(
-                  "rounded-lg px-3.5 py-2.5 text-xs leading-relaxed border",
+                  "rounded-lg px-3.5 py-2.5 text-[13px] leading-relaxed border",
                   msg.role === "user"
                     ? "ml-6 bg-surface-active border-border-default text-text-primary"
                     : "mr-2 bg-surface-ground border-border-subtle text-text-primary"
                 )}
               >
                 <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-text-tertiary">
+                  <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-text-tertiary">
                     {msg.role === "user" ? "YOU" : msg.model || "COPILOT"}
                   </span>
                   {msg.role === "assistant" && msg.content && (
                     <button
                       type="button"
                       onClick={() => void handleCopy(msg.id, msg.content)}
-                      className="inline-flex items-center gap-1 text-[10px] text-text-tertiary hover:text-text-primary transition-colors"
+                      className="inline-flex items-center gap-1 text-[11px] text-text-tertiary hover:text-text-primary transition-colors"
                     >
                       {copiedId === msg.id ? (
                         <>

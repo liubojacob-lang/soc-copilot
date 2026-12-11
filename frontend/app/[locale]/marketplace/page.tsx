@@ -133,9 +133,9 @@ export default function MarketplacePage() {
         : categoriesRes?.categories || [];
       setCategories(categoriesList);
     } catch (e: unknown) {
-      const message = e instanceof Error ? e.message : "Unknown error";
+      const message = e instanceof Error ? e.message : "";
       console.error("Failed to load marketplace:", message);
-      showToast("Failed to load marketplace: " + message, "error");
+      showToast(t("loadFailed", { error: message || tCommon("error") }), "error");
     } finally {
       setLoading(false);
     }
@@ -267,7 +267,7 @@ export default function MarketplacePage() {
                   type="button"
                   onClick={() => setSearchQuery("")}
                   className="absolute right-3 top-1/2 transform -translate-y-1/2 text-text-muted hover:text-text-secondary dark:hover:text-text-primary p-0.5 rounded-full"
-                  aria-label="Clear search"
+                  aria-label={t("clearSearch")}
                 >
                   <X className="w-4 h-4" />
                 </button>

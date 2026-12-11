@@ -90,11 +90,13 @@ export default function PlaybookDefinitionsPage() {
         router.push("/login");
         return;
       } else {
-        setError(`Failed to load definitions: ${response.statusText}`);
+        const { localizeApiError } = await import("@/lib/errors");
+        setError(localizeApiError(`Request failed (${response.status})`, response.status));
       }
     } catch (e) {
       console.error("Failed to load definitions:", e);
-      setError((e as Error)?.message ?? "Error loading definitions");
+      const { getErrorMessage } = await import("@/lib/errors");
+      setError(getErrorMessage(e));
     } finally {
       setLoading(false);
     }
@@ -304,9 +306,11 @@ export default function PlaybookDefinitionsPage() {
               {totalPages > 1 && (
                 <div className="flex items-center justify-between px-4 py-2.5 border-t border-border-subtle">
                   <div className="text-xs text-text-muted">
-                    Showing {(pagination.currentPage - 1) * pagination.pageSize + 1} to{" "}
-                    {Math.min(pagination.currentPage * pagination.pageSize, pagination.total)} of{" "}
-                    {pagination.total} results
+                    {t("pagination.showing", {
+                      from: (pagination.currentPage - 1) * pagination.pageSize + 1,
+                      to: Math.min(pagination.currentPage * pagination.pageSize, pagination.total),
+                      total: pagination.total,
+                    })}
                   </div>
                   <div className="flex items-center gap-1.5">
                     <button
@@ -317,7 +321,10 @@ export default function PlaybookDefinitionsPage() {
                       <ChevronLeft className="w-4 h-4" />
                     </button>
                     <span className="text-xs text-text-secondary px-1">
-                      Page {pagination.currentPage} of {totalPages}
+                      {t("pagination.pageOf", {
+                        current: pagination.currentPage,
+                        total: totalPages,
+                      })}
                     </span>
                     <button
                       onClick={() => handlePageChange(pagination.currentPage + 1)}

@@ -207,13 +207,16 @@
       "reject": "Reject",
       "created": "Created",
       "noApprovals": "No pending approvals",
-      "noApprovalsDesc": "No playbook executions awaiting approval"
+      "noApprovalsDesc": "No playbook executions awaiting approval",
+      "approvedBy": "Approved by {user}",
+      "rejectedBy": "Rejected by {user}"
     },
     "playbook": "Playbook",
     "status": "Status",
     "queue": {
       "queued": "Queued",
-      "running": "Running"
+      "running": "Running",
+      "maxConcurrent": "Max: {count}"
     },
     "inspector": {
       "title": "Step Configuration",
@@ -259,6 +262,14 @@
       "cloneNode": "Duplicate Step",
       "clone": "Clone",
       "done": "Done"
+    },
+    "autoRefreshOn": "Auto-refresh ON (10s)",
+    "autoRefreshOff": "Auto-refresh OFF",
+    "live": "Live",
+    "paused": "Paused",
+    "pagination": {
+      "showing": "Showing {from} to {to} of {total} results",
+      "pageOf": "Page {current} of {total}"
     }
   },
   "definitions": {
@@ -291,11 +302,6 @@
   "queue": {
     "running": "Running",
     "queued": "Queued"
-  },
-  "difficulty": {
-    "advanced": "Advanced",
-    "intermediate": "Intermediate",
-    "beginner": "Beginner"
   },
   "playbookPanel": {
     "title": "Playbook Assistant",
@@ -343,6 +349,51 @@
       "steps": "Steps",
       "verification": "Verification",
       "rollback": "Rollback"
+    },
+    "inspector": {
+      "title": "Step Configuration",
+      "ariaLabel": "Step Configuration",
+      "close": "Close",
+      "stepName": "Step Name",
+      "stepNamePlaceholder": "e.g. Block IP via Firewall",
+      "stepId": "Step ID",
+      "actionType": "Action Type",
+      "groupIntel": "Threat Intel",
+      "groupControl": "Control Flow",
+      "groupActions": "Actions",
+      "groupData": "Data",
+      "optExtractIocs": "Extract IOCs",
+      "optTiLookupOtx": "OTX TI Lookup",
+      "optAssetEnrich": "Asset Enrichment",
+      "optDecision": "Decision Branch",
+      "optHumanApproval": "Human Approval",
+      "optSleep": "Delay / Sleep",
+      "optHttpRequest": "HTTP Request",
+      "optSlackNotify": "Alert Notification",
+      "optGenerateReport": "Generate Report",
+      "optParseJson": "Parse JSON",
+      "actionParams": "Action Parameters",
+      "httpMethod": "HTTP Method",
+      "endpointUrl": "Endpoint URL",
+      "timeoutSeconds": "Timeout (Seconds)",
+      "conditionExpr": "Condition Expression",
+      "quickSnippets": "Quick Snippets",
+      "sourceField": "Source Field",
+      "entityTypes": "Entity Types",
+      "pulseExpiration": "Pulse Expiration Days",
+      "minConfidence": "Minimum Confidence Threshold",
+      "webhookUrlEnv": "Webhook URL or Env Variable",
+      "messageTemplate": "Message Template",
+      "alertBlockedPlaceholder": "Alert blocked: {{$.output.blocked}}",
+      "approverUsernames": "Approver Usernames (Comma separated)",
+      "timeoutMinutes": "Timeout (Minutes)",
+      "delaySeconds": "Delay Duration (Seconds)",
+      "rawJsonConfig": "Raw JSON Config",
+      "deleteNode": "Delete Step",
+      "delete": "Delete",
+      "cloneNode": "Duplicate Step",
+      "clone": "Clone",
+      "done": "Done"
     }
   },
   "dag": {

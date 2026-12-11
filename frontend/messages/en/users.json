@@ -43,6 +43,15 @@
     "deleteSuccess": "User deleted successfully",
     "deleteFailed": "Failed to delete user",
     "updateSuccess": "User updated successfully",
-    "updateFailed": "Failed to update user"
+    "updateFailed": "Failed to update user",
+    "neverLogin": "Never",
+    "pageOf": "Page {page} of {totalPages}",
+    "showingResults": "Showing {from} to {to} of {total} results",
+    "userCount": "{count, plural, =0 {No users} =1 {1 user} other {# users}}",
+    "passwordRequired": "Password is required",
+    "passwordTooShort": "Password must be at least 8 characters",
+    "usernameHint": "3-50 characters, letters, numbers, underscores only",
+    "activeLabel": "Active",
+    "iUnderstand": "I Understand"
   }
 }

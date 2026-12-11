@@ -231,20 +231,38 @@ export function TwoFactorSettings() {
   // Download backup codes file
   const downloadBackupCodes = () => {
     if (!setupData?.backup_codes) return;
-    const content = [
-      "============================================================",
-      "SOC Copilot - Two-Factor Authentication Emergency Backup Codes",
-      `Generated on: ${new Date().toLocaleString()}`,
-      "============================================================",
-      "",
-      "IMPORTANT NOTICE:",
-      "- Each code can be used ONCE to log in if you lose your authenticator.",
-      "- Store this file securely in a password manager or secure vault.",
-      "",
-      ...setupData.backup_codes.map((code, idx) => `  [${idx + 1}]  ${code}`),
-      "",
-      "============================================================",
-    ].join("\n");
+    const generatedAt = new Date().toLocaleString(locale);
+    const content = (
+      isZh
+        ? [
+            "============================================================",
+            "SOC Copilot - 双因素认证（2FA）紧急备用恢复码",
+            `生成时间：${generatedAt}`,
+            "============================================================",
+            "",
+            "重要提示：",
+            "- 每个恢复码仅可使用一次，用于在无法使用认证器时应急登录。",
+            "- 请妥善保存在密码管理器或离线安全存储介质中。",
+            "",
+            ...setupData.backup_codes.map((code, idx) => `  [${idx + 1}]  ${code}`),
+            "",
+            "============================================================",
+          ]
+        : [
+            "============================================================",
+            "SOC Copilot - Two-Factor Authentication Emergency Backup Codes",
+            `Generated on: ${generatedAt}`,
+            "============================================================",
+            "",
+            "IMPORTANT NOTICE:",
+            "- Each code can be used ONCE to log in if you lose your authenticator.",
+            "- Store this file securely in a password manager or secure vault.",
+            "",
+            ...setupData.backup_codes.map((code, idx) => `  [${idx + 1}]  ${code}`),
+            "",
+            "============================================================",
+          ]
+    ).join("\n");
 
     const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);

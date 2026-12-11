@@ -15,6 +15,9 @@ import { I18nClientProvider } from "@/components/providers/I18nClientProvider";
 import { ThemeClassSync } from "@/components/ThemeClassSync";
 import { locales } from "@/i18n/routing";
 import { buildAlternates, getMetadataBase } from "@/lib/seo";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/jetbrains-mono";
+import "@fontsource-variable/noto-sans-sc";
 import "../globals.css";
 
 const THEME_INIT_SCRIPT = `
@@ -150,7 +153,7 @@ export default async function LocaleLayout({
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
       </head>
-      <body className="font-sans antialiased min-h-screen">
+      <body className="font-sans min-h-screen">
         {/* The theme script must exist in the SSR HTML before first paint, but a
             <script> element rendered by React errors on client re-renders
             (locale switches) because scripts are never executed there. Emitting

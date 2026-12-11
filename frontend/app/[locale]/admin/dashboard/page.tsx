@@ -7,14 +7,14 @@
  */
 
 import { useEffect, useState, useMemo } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { apiClient } from "@/lib/api/client";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatCard } from "@/components/dashboard/StatCard";
 import { ChartCard } from "@/components/dashboard/ChartCard";
 import { DataTable, ColumnDef } from "@/components/ui/DataTable";
 import { Text, Caption } from "@/components/ui/Typography";
-import { Badge } from "@/components/ui/Badge";
+import { StatusBadge, toStatusState } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/EmptyState";
 import { StatusTimeline } from "@/components/dashboard/StatusTimeline";
 import {
@@ -124,6 +124,7 @@ interface TestModelApiResponse {
 }
 
 export default function SystemDashboardPage() {
+  const locale = useLocale();
   const t = useTranslations("adminDashboard");
   const tCommon = useTranslations("common");
   const [dashboard, setDashboard] = useState<SystemDashboard | null>(null);
@@ -163,7 +164,7 @@ export default function SystemDashboardPage() {
         },
       }));
     } catch (err: unknown) {
-      const errMsg = err instanceof Error ? err.message : "Failed to test model";
+      const errMsg = err instanceof Error ? err.message : t("connectionFailed");
       setModelTestResults((prev) => ({
         ...prev,
         [modelId]: {
@@ -231,7 +232,7 @@ export default function SystemDashboardPage() {
       }
     } catch (err) {
       console.error("Failed to fetch dashboard:", err);
-      setError(err instanceof Error ? err.message : "Failed to load dashboard");
+      setError(err instanceof Error ? err.message : t("loadFailed"));
     } finally {
       setLoading(false);
     }
@@ -261,16 +262,33 @@ export default function SystemDashboardPage() {
   };
 
   const getStatusBadge = (status: string) => {
-    const variant: "low" | "critical" | "medium" | "neutral" =
-      status === "ok"
-        ? "low"
-        : status === "error"
-          ? "critical"
-          : status === "degraded" || status === "disabled"
-            ? "medium"
-            : "neutral";
+    const normalized = status.toLowerCase();
+    const knownStatusKeys = ["ok", "healthy", "error", "degraded", "disabled", "unknown"] as const;
+    const label = (knownStatusKeys as readonly string[]).includes(normalized)
+      ? t(`statusBadges.${normalized}` as never)
+      : status.toUpperCase();
 
-    return <Badge severity={variant}>{status.toUpperCase()}</Badge>;
+    return <StatusBadge status={toStatusState(normalized)} label={label} />;
+  };
+
+  const getFeatureLabel = (key: string) => {
+    const knownFeatures = [
+      "redis_enabled",
+      "ai_copilot",
+      "threat_intel",
+      "audit_archive",
+      "websocket",
+      "rate_limiting",
+      "csrf_protection",
+      "playbooks",
+      "notifications",
+      "two_factor_auth",
+      "idempotency",
+    ] as const;
+    if ((knownFeatures as readonly string[]).includes(key)) {
+      return t(`featureNames.${key}` as never);
+    }
+    return key.replace(/_/g, " ");
   };
 
   const aiModelColumns = useMemo<ColumnDef<AIModelStatus>[]>(
@@ -298,9 +316,10 @@ export default function SystemDashboardPage() {
         key: "status",
         header: t("status"),
         cell: (row) => (
-          <Badge severity={row.is_active ? "low" : "neutral"}>
-            {row.is_active ? t("active") : t("inactive")}
-          </Badge>
+          <StatusBadge
+            status={row.is_active ? "active" : "disabled"}
+            label={row.is_active ? t("active") : t("inactive")}
+          />
         ),
         width: "12%",
       },
@@ -376,7 +395,7 @@ export default function SystemDashboardPage() {
         header: t("requests"),
         cell: (row) => (
           <span className="font-mono text-sm text-text-primary dark:text-white">
-            {row.total_requests.toLocaleString()}
+            {row.total_requests.toLocaleString(locale)}
           </span>
         ),
         width: "12%",
@@ -386,38 +405,38 @@ export default function SystemDashboardPage() {
         header: t("lastUsed"),
         cell: (row) => (
           <Caption color="tertiary">
-            {row.last_used ? new Date(row.last_used).toLocaleString() : "--"}
+            {row.last_used ? new Date(row.last_used).toLocaleString(locale) : "--"}
           </Caption>
         ),
         width: "12%",
       },
     ],
-    [t, modelTestResults]
+    [t, locale, modelTestResults]
   );
 
   const statusSteps = useMemo(() => {
     if (!dashboard) return [];
     return [
       {
-        label: "DB",
+        label: t("stepDb"),
         status: (dashboard.database.status === "ok" ? "completed" : "current") as
           | "completed"
           | "current"
           | "pending",
       },
       {
-        label: "Redis",
+        label: t("stepRedis"),
         status: (dashboard.redis.status === "ok" ? "completed" : "current") as
           | "completed"
           | "current"
           | "pending",
       },
       {
-        label: "System",
+        label: t("stepSystem"),
         status: "completed" as const,
       },
     ];
-  }, [dashboard]);
+  }, [dashboard, t]);
 
   const headerActions = useMemo(() => {
     if (!dashboard) return null;
@@ -575,7 +594,7 @@ export default function SystemDashboardPage() {
           <StatCard
             title={t("cpuUsage")}
             value={`${dashboard.system.cpu_percent.toFixed(1)}%`}
-            trend={dashboard.system.cpu_percent > 80 ? "High" : "Normal"}
+            trend={dashboard.system.cpu_percent > 80 ? t("trendHigh") : t("trendNormal")}
             trendDirection={cpuTrend}
             icon={<Cpu className="w-6 h-6 text-primary-600" />}
             subtitle={t("realTime")}
@@ -788,7 +807,10 @@ export default function SystemDashboardPage() {
                       {t("poolConnections")}
                     </Text>
                     <Caption color="tertiary">
-                      {dashboard.database.pool.checked_out} / {dashboard.database.pool.size} active
+                      {t("poolActive", {
+                        checkedOut: dashboard.database.pool.checked_out,
+                        size: dashboard.database.pool.size,
+                      })}
                     </Caption>
                   </div>
                   <div className="w-full bg-gray-200 dark:bg-surface-active rounded-full h-2">
@@ -852,8 +874,8 @@ export default function SystemDashboardPage() {
                 ) : (
                   <XCircle className="w-5 h-5 text-text-disabled shrink-0" />
                 )}
-                <Text color="secondary" className="text-sm capitalize dark:text-slate-300">
-                  {key.replace(/_/g, " ")}
+                <Text color="secondary" className="text-sm dark:text-slate-300">
+                  {getFeatureLabel(key)}
                 </Text>
               </div>
             ))}
@@ -861,7 +883,7 @@ export default function SystemDashboardPage() {
         </ChartCard>
 
         <Caption color="tertiary" className="text-center block">
-          {t("lastUpdated")}: {new Date(dashboard.timestamp).toLocaleString()}
+          {t("lastUpdated")}: {new Date(dashboard.timestamp).toLocaleString(locale)}
         </Caption>
       </main>
 

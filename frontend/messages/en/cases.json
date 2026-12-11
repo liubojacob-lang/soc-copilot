@@ -51,6 +51,18 @@
     "severityMedium": "Medium",
     "severityLow": "Low",
     "slaOverdue": "SLA OVERDUE",
-    "slaUrgent": "SLA: "
+    "slaUrgent": "SLA: ",
+    "lifecycleStage": "Incident Lifecycle",
+    "notFoundTitle": "Case Not Found",
+    "notFoundDescription": "The requested case could not be loaded.",
+    "loadFailed": "Failed to load cases",
+    "unknownError": "Unknown error",
+    "prevPage": "← Prev",
+    "nextPage": "Next →",
+    "backToCases": "← Back to Cases",
+    "byUser": "by {user}",
+    "deleteDialogTitle": "Delete Case",
+    "deleteDialogDescription": "Are you sure you want to delete this case? This cannot be undone.",
+    "alertIdPlaceholder": "e.g. 1234"
   }
 }

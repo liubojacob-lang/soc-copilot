@@ -362,6 +362,7 @@ export function SimpleMITRETactics({
   data: MITRETacticData[];
   limit?: number;
 }) {
+  const tMonitor = useTranslations("monitor");
   const sortedData = [...data]
     .sort((a, b) => {
       const aCount = a.techniques.reduce((sum, t) => sum + t.count, 0);
@@ -391,7 +392,9 @@ export function SimpleMITRETactics({
           <div key={tactic.tactic} className="space-y-1">
             <div className="flex items-center justify-between text-sm">
               <span className="font-medium text-gray-900 dark:text-white">{tactic.tactic}</span>
-              <span className="text-gray-600 dark:text-gray-400">{count} alerts</span>
+              <span className="text-gray-600 dark:text-gray-400">
+                {tMonitor("alertsCount", { count })}
+              </span>
             </div>
             <div className="h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
               <div

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { useHeader } from "@/components/providers/HeaderProvider";
 
 export interface PageHeaderProps {
@@ -39,6 +40,7 @@ export function PageHeader({
   inline = false,
 }: PageHeaderProps) {
   const headerCtx = useHeader();
+  const tNav = useTranslations("navigation");
   const setHeaderData = headerCtx?.setHeaderData;
   const resetHeaderData = headerCtx?.resetHeaderData;
 
@@ -94,12 +96,12 @@ export function PageHeader({
                         : "bg-status-failed"
                   }`}
                 />
-                <span className="font-mono text-[11px] font-medium text-text-secondary">
+                <span className="font-mono text-xs font-medium text-text-secondary">
                   {apiStatus === "healthy"
-                    ? "API Online"
+                    ? tNav("apiOnline")
                     : apiStatus === "checking"
-                      ? "Checking..."
-                      : "API Offline"}
+                      ? tNav("checking")
+                      : tNav("apiOffline")}
                 </span>
               </div>
             )}

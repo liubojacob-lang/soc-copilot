@@ -197,8 +197,17 @@ interface ContainerListResponse {
 export default function CloudNativePage() {
   const router = useRouter();
   const t = useTranslations("cloudNative");
+  const tSeverity = useTranslations("severity");
   const format = useFormatter();
   const { showToast } = useToast();
+
+  const formatSeverityLabel = (sev: string) => {
+    const k = sev?.toLowerCase();
+    if (k === "critical" || k === "high" || k === "medium" || k === "low" || k === "info") {
+      return tSeverity(k);
+    }
+    return sev;
+  };
   const [mounted, setMounted] = useState(false);
   const [dashboard, setDashboard] = useState<CloudDashboard | null>(null);
   const [connections, setConnections] = useState<CloudConnection[]>([]);
@@ -628,7 +637,7 @@ export default function CloudNativePage() {
                 <Server className="w-5 h-5 text-blue-500 group-hover:scale-110 transition-transform" />
               </div>
               <p className="text-2xl font-bold text-text-primary">
-                {dashboard.overview?.connected_clusters ?? 2}
+                {dashboard.overview?.connected_clusters ?? 0}
               </p>
               <p className="text-xs text-status-investigating-fg mt-2 flex items-center gap-1 group-hover:underline">
                 {t("clickToViewDetails")} <ChevronRight className="w-3 h-3" />
@@ -925,7 +934,7 @@ export default function CloudNativePage() {
                     { key: "aws", name: "AWS" },
                     { key: "azure", name: "Azure" },
                     { key: "gcp", name: "GCP" },
-                    { key: "alicloud", name: "AliCloud" },
+                    { key: "alicloud", name: t("alicloud") },
                   ].map((provider) => {
                     const connected = connections.some((c) => c.provider === provider.key);
                     return (
@@ -982,7 +991,7 @@ export default function CloudNativePage() {
                           <span
                             className={`px-2 py-0.5 rounded text-xs font-medium ${getSeverityColor(vuln.severity)}`}
                           >
-                            {vuln.severity}
+                            {formatSeverityLabel(vuln.severity)}
                           </span>
                         </div>
                         <p className="text-sm text-red-700 dark:text-red-300">{vuln.cve}</p>
@@ -1344,7 +1353,8 @@ export default function CloudNativePage() {
                               </div>
                               {cnt.ports && cnt.ports.length > 0 ? (
                                 <div className="text-text-muted text-[10px] font-mono mt-0.5">
-                                  Ports: {cnt.ports.join(", ")}
+                                  {t("portsLabel")}
+                                  {cnt.ports.join(", ")}
                                 </div>
                               ) : (
                                 <div className="text-text-muted text-[10px] mt-0.5">
@@ -2407,7 +2417,7 @@ export default function CloudNativePage() {
                   <h3 className="text-sm font-semibold text-text-primary flex items-center justify-between">
                     <span>{t("cloudAuditEventsTitle")}</span>
                     <span className="text-xs text-text-muted font-normal">
-                      CloudTrail / Activity Logs
+                      {t("cloudAuditLogsHint")}
                     </span>
                   </h3>
                   {loadingCloudEvents ? (
@@ -2430,13 +2440,16 @@ export default function CloudNativePage() {
                             <span className="font-semibold text-text-primary">
                               [{evt.service}] {evt.event_type}
                             </span>
-                            <span className={getSeverityBadge(evt.severity)}>{evt.severity}</span>
+                            <span className={getSeverityBadge(evt.severity)}>
+                              {formatSeverityLabel(evt.severity)}
+                            </span>
                           </div>
                           <p className="text-text-secondary dark:text-text-muted">
                             {evt.description}
                           </p>
                           <p className="text-text-muted text-[11px] font-mono">
-                            Resource: {evt.resource_id}
+                            {t("resourceLabel")}
+                            {evt.resource_id}
                           </p>
                         </div>
                       ))}

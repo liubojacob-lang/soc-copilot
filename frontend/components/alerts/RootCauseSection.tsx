@@ -14,7 +14,7 @@
  */
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import {
   BrainCircuit,
@@ -58,6 +58,7 @@ const CATEGORY_I18N: Record<string, string> = {
 };
 
 export function RootCauseSection({ alertId }: { alertId: number | string }) {
+  const locale = useLocale();
   const t = useTranslations("alerts.detail.rootCause");
   const queryClient = useQueryClient();
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -286,7 +287,7 @@ export function RootCauseSection({ alertId }: { alertId: number | string }) {
               >
                 {items.map((i) => (
                   <option key={i.id} value={i.id}>
-                    {new Date(i.created_at).toLocaleString()} · {i.root_cause_category}
+                    {new Date(i.created_at).toLocaleString(locale)} · {i.root_cause_category}
                   </option>
                 ))}
               </select>

@@ -1,4 +1,9 @@
 {
+  "difficulty": {
+    "advanced": "Advanced",
+    "intermediate": "Intermediate",
+    "beginner": "Beginner"
+  },
   "meta": {
     "title": "SOC Copilot - Security Operations Center",
     "description": "AI-powered security operations center platform"
@@ -163,7 +168,26 @@
     "backToTop": "Back to top",
     "prevPage": "Previous page",
     "nextPage": "Next page",
-    "pageAria": "Page {page}"
+    "pageAria": "Page {page}",
+    "language": {
+      "switch": "Switch language",
+      "zhCN": "中文",
+      "en": "English"
+    },
+    "theme": {
+      "toggle": "Toggle theme",
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System"
+    },
+    "noData": "No data found",
+    "errorDescription": "Something went wrong. Please try again later.",
+    "offlineBanner": "You are offline. Actions will resume when the connection is restored.",
+    "breadcrumb": "Breadcrumb",
+    "loadingMore": "Loading more...",
+    "operationSuccess": "Operation completed",
+    "operationFailed": "Operation failed",
+    "dismiss": "Dismiss"
   },
   "navigation": {
     "home": "Home",
@@ -208,7 +232,36 @@
     "checking": "Checking",
     "statusError": "Error",
     "userAccount": "User account menu",
-    "mainNavigation": "Main navigation"
+    "mainNavigation": "Main navigation",
+    "cases": "Cases",
+    "changePassword": "Change Password",
+    "profile": "Profile",
+    "online": "Online",
+    "status": "Status",
+    "admin": "Admin",
+    "approvals": "Approvals",
+    "monitor": "Security Wallboard",
+    "reports": "Reports",
+    "language": "Language",
+    "groupOverview": "Overview",
+    "groupOperations": "Operations",
+    "groupIntelligence": "Intelligence",
+    "groupAutomation": "Automation",
+    "groupInfrastructure": "Infrastructure",
+    "groupAI": "AI",
+    "groupReporting": "Reporting",
+    "groupAdministration": "Administration",
+    "incidents": "Incidents",
+    "threatIntelDashboard": "Threat Dashboard",
+    "auditLogs": "Audit Logs",
+    "notifications": "Notifications",
+    "systemHealth": "System Health",
+    "secrets": "Secrets",
+    "toggleSidebarHint": "Toggle sidebar",
+    "apiOnline": "API Online",
+    "apiOffline": "API Offline",
+    "quickSearch": "Search",
+    "quickCopilot": "AI Copilot"
   },
   "nav": {
     "home": "Home",
@@ -223,7 +276,8 @@
     "assets": "Assets",
     "triggers": "Triggers",
     "audit": "Audit",
-    "users": "Users"
+    "users": "Users",
+    "cases": "Cases"
   },
   "errors": {
     "accessDenied": "Access Denied",
@@ -244,7 +298,8 @@
       "title": "Critical Error",
       "description": "The application encountered a critical error. Please refresh the page to try again.",
       "refresh": "Refresh Page",
-      "errorDetails": "Error Details"
+      "errorDetails": "Error Details",
+      "errorId": "Error ID"
     },
     "page": {
       "title": "Something Went Wrong",
@@ -252,7 +307,37 @@
       "errorDetails": "Error Details (Development Mode Only)",
       "retry": "Retry",
       "goBack": "Go Back",
-      "goHome": "Go Home"
+      "goHome": "Go Home",
+      "errorId": "Error ID"
+    },
+    "notFound": {
+      "title": "Page Not Found",
+      "description": "The page you are looking for does not exist or has been moved.",
+      "backHome": "Back to Home"
+    },
+    "boundary": {
+      "title": "Something went wrong",
+      "description": "An error occurred while rendering this component.",
+      "details": "Error Details",
+      "tryAgain": "Try Again",
+      "reloadPage": "Reload Page",
+      "pageErrorTitle": "Page Error",
+      "pageErrorDescription": "This page encountered an error. Please try refreshing.",
+      "sectionLoadFailed": "This section failed to load.",
+      "tableLoadFailed": "Failed to load table data. Please try again."
+    },
+    "display": {
+      "title": "Error",
+      "requestId": "Request ID",
+      "tryAgainSuggestion": "Please try again."
+    },
+    "retry": {
+      "retrying": "Retrying...",
+      "retryingWithDetail": "Retrying... ({remaining} attempts left)",
+      "retryingWithCountdown": "Retrying... ({remaining} attempts left, in {seconds}s)",
+      "defaultMessage": "Network error. Retrying...",
+      "progress": "Retry Progress",
+      "nextRetryIn": "Next retry in {seconds}s ({remaining} remaining)"
     }
   },
   "status": {
@@ -272,7 +357,9 @@
     "critical": "Critical",
     "high": "High",
     "medium": "Medium",
-    "low": "Low"
+    "low": "Low",
+    "info": "Info",
+    "neutral": "Neutral"
   },
   "time": {
     "justNow": "Just now",
@@ -349,11 +436,6 @@
   "activities": {
     "empty": "No activities",
     "title": "Activities"
-  },
-  "difficulty": {
-    "advanced": "Advanced",
-    "intermediate": "Intermediate",
-    "beginner": "Beginner"
   },
   "chart": {
     "memory": "Memory",

@@ -104,7 +104,7 @@ export function ExternalPlaybookModal({
       );
       setSearchResults(Array.isArray(res) ? res : []);
     } catch (e: any) {
-      showToast(e.message || "Search failed", "error");
+      showToast(e.message || t("searchFailed"), "error");
     } finally {
       setIsSearching(false);
     }
@@ -173,7 +173,7 @@ export function ExternalPlaybookModal({
               >
                 <span>{t("externalModalTitle")}</span>
                 <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/60 dark:border-blue-800/40">
-                  AI Powered
+                  {t("aiPowered")}
                 </span>
               </h2>
               <p className="text-xs text-content-muted mt-0.5">{t("externalModalSubtitle")}</p>

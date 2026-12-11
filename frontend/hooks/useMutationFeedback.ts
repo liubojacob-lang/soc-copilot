@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
+import { useTranslations } from "next-intl";
 import { useToast } from "@/components/Toast";
 
 /**
@@ -23,12 +24,13 @@ interface MutationFeedbackOptions {
 
 export function useMutationFeedback(options: MutationFeedbackOptions = {}) {
   const { showToast } = useToast();
+  const tCommon = useTranslations("common");
 
   const notifySuccess = useCallback(
     (message?: string) => {
-      showToast(message || options.successMessage || "Operation completed", "success");
+      showToast(message || options.successMessage || tCommon("operationSuccess"), "success");
     },
-    [showToast, options.successMessage]
+    [showToast, options.successMessage, tCommon]
   );
 
   const notifyError = useCallback(
@@ -36,10 +38,10 @@ export function useMutationFeedback(options: MutationFeedbackOptions = {}) {
       const resolved =
         error instanceof Error && error.message
           ? error.message
-          : message || options.errorMessage || "Operation failed";
+          : message || options.errorMessage || tCommon("operationFailed");
       showToast(resolved, "error");
     },
-    [showToast, options.errorMessage]
+    [showToast, options.errorMessage, tCommon]
   );
 
   /**

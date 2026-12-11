@@ -218,24 +218,27 @@
   --radius-xl: 14px;
   --radius-full: 9999px;
 
-  /* 字体与字体栈 */
-  --font-inter: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-jetbrains-mono:
-    "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, "Cascadia Code", monospace;
+  /* 字体与字体栈（自托管可变字体：Inter + Noto Sans SC + JetBrains Mono） */
+  --font-inter: "Inter Variable", "Inter";
+  --font-cjk:
+    "Noto Sans SC Variable", "Noto Sans SC", "PingFang SC", "HarmonyOS Sans SC", "Hiragino Sans GB",
+    "Microsoft YaHei UI", "Microsoft YaHei";
+  --font-jetbrains-mono: "JetBrains Mono Variable", "JetBrains Mono";
   --font-sans:
-    var(--font-inter), Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    var(--font-inter), var(--font-cjk), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    sans-serif;
   --font-mono:
-    var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco,
-    "Cascadia Code", monospace;
+    var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, "Cascadia Code",
+    var(--font-cjk), monospace;
 
   /* 字号 */
   --font-size-display: 30px;
   --font-size-h1: 22px;
   --font-size-h2: 18px;
   --font-size-h3: 15px;
-  --font-size-body: 13px;
-  --font-size-small: 12px;
-  --font-size-caption: 11px;
+  --font-size-body: 14px;
+  --font-size-small: 12.5px;
+  --font-size-caption: 12px;
 
   /* 过渡 */
   --transition-fast: 120ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -280,18 +283,18 @@
   --color-bg-elevated: #161b22;
 
   /* 文字层级 (四级严格递降，且全层级即使在 surface-active #1e2530 上仍 ≥ WCAG AA 4.5:1)
-       primary   #f1f5f9  on card ~17.3:1 / on active ~13.7:1
+       primary   #e6edf3  on card ~15.4:1 / on active ~12.2:1（柔和柔白，减轻暗底光晕）
        secondary #b0bac6  on card  ~9.6:1 / on active  ~7.6:1
        tertiary  #929ead  on card  ~6.9:1 / on active  ~5.5:1
        muted     #8592a2  on card  ~5.9:1 / on active  ~4.7:1
      disabled #475569 仅用于真正 disabled 控件（WCAG 1.4.3 豁免）。 */
-  --color-text-primary: #f1f5f9;
+  --color-text-primary: #e6edf3;
   --color-text-secondary: #b0bac6;
   --color-text-tertiary: #929ead;
   --color-text-disabled: #475569;
   --color-text-inverse: #090b0e;
   --color-text-link: #60a5fa;
-  --color-text-mono: #f1f5f9;
+  --color-text-mono: #e6edf3;
 
   /* 边框 (1px 中性精密细线，替代偏青赛博发光边) */
   --color-border-subtle: rgba(255, 255, 255, 0.075);
@@ -483,11 +486,58 @@ body {
   color: var(--color-text-primary);
   background: var(--color-bg-page);
   font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: 1.55;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  font-optical-sizing: auto;
+  text-rendering: optimizeLegibility;
   -webkit-overflow-scrolling: touch;
   -webkit-text-size-adjust: 100%;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  /* 普通 DPI（如 Windows 1080p 100%~125% 屏）保留系统原生子像素平滑，避免 12-14px 汉字发细发虚 */
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
+}
+
+/* 高分屏（Retina / >= 2x DPI）再启用灰度抗锯齿，兼顾高分屏精致感与普通屏锐利度 */
+@media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 2dppx) {
+  body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* 等宽文本：JetBrains Mono 启用斜杠 0 区分 0/O，并统一等宽数字对齐 */
+code,
+kbd,
+samp,
+pre,
+.font-mono {
+  font-family: var(--font-mono);
+  font-feature-settings: "zero" 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 数据表格自动等宽数字，便于垂直扫视时间戳、IP 与计数 */
+table {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 中文排版精调：方块字不适用英文负字距，且需要更舒展的行高以降低密集阅读疲劳 */
+html[lang^="zh"] body {
+  line-height: 1.62;
+}
+
+html[lang^="zh"] h1,
+html[lang^="zh"] h2,
+html[lang^="zh"] h3,
+html[lang^="zh"] h4,
+html[lang^="zh"] .tracking-tight {
+  letter-spacing: 0;
+}
+
+html[lang^="zh"] .uppercase.tracking-wider,
+html[lang^="zh"] .uppercase.tracking-widest {
+  letter-spacing: 0.04em;
 }
 
 @layer base {
@@ -513,20 +563,9 @@ body {
     padding: 0;
   }
 
+  /* 固定 16px 根字号，保证 rem 体系（text-xs/text-sm/spacing）在所有断点与写死 px 比例一致 */
   html {
-    font-size: 14px;
-  }
-
-  @media (min-width: 640px) {
-    html {
-      font-size: 15px;
-    }
-  }
-
-  @media (min-width: 1024px) {
-    html {
-      font-size: 16px;
-    }
+    font-size: 16px;
   }
 
   input,

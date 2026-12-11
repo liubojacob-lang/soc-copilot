@@ -48,7 +48,8 @@
     },
     "export": {
       "failed": "导出 CSV 失败",
-      "error": "导出审计日志失败"
+      "error": "导出审计日志失败",
+      "success": "审计日志导出成功"
     },
     "logs": {
       "title": "审计日志",
@@ -110,6 +111,28 @@
       "perPagePrefix": "每页",
       "perPageSuffix": "条",
       "pageSizeLabel": "每页显示条数"
+    },
+    "table": {
+      "time": "时间",
+      "user": "用户",
+      "ip": "IP 地址",
+      "action": "操作",
+      "method": "方法",
+      "path": "路径",
+      "status": "状态",
+      "duration": "耗时",
+      "target": "目标",
+      "system": "系统",
+      "empty": "暂无审计日志"
+    },
+    "statusOptions": {
+      "s200": "200 - 正常",
+      "s201": "201 - 已创建",
+      "s400": "400 - 错误请求",
+      "s401": "401 - 未认证",
+      "s403": "403 - 禁止访问",
+      "s404": "404 - 未找到",
+      "s500": "500 - 服务器错误"
     }
   },
   "adminAudit": {

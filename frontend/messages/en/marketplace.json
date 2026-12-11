@@ -74,6 +74,10 @@
     "titleHintPlaceholder": "e.g., Log4Shell automated incident response",
     "adaptingOverlayTitle": "AI is adapting workflow topology...",
     "adaptingOverlayDesc": "Parsing \"{target}\" into standard Directed Acyclic Graph (DAG), mapping node actions and plugins.",
-    "defaultExternalPlaybook": "External Playbook"
+    "defaultExternalPlaybook": "External Playbook",
+    "loadFailed": "Failed to load marketplace: {error}",
+    "clearSearch": "Clear search",
+    "searchFailed": "Search failed",
+    "aiPowered": "AI Powered"
   }
 }

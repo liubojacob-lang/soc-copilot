@@ -83,7 +83,7 @@ function buildPriorities(stats: DashboardStats | undefined, t: (k: string, v?: o
     items.push({
       severity: "critical",
       label: t("priority.criticalAlerts", { count: stats.alerts_by_severity.critical }),
-      href: "/alerts",
+      href: "/alerts?severity=critical",
     });
   }
   if (stats.cases_overdue > 0) {
@@ -105,7 +105,7 @@ function buildPriorities(stats: DashboardStats | undefined, t: (k: string, v?: o
     items.push({
       severity: "medium",
       label: t("priority.highAlerts", { count: stats.alerts_by_severity.high }),
-      href: "/alerts",
+      href: "/alerts?severity=high",
     });
   }
   if (stats.ioc_hits_today > 0) {
@@ -192,7 +192,7 @@ export default function HomePage() {
         {/* ── Precision Ops Live Telemetry Strip (real metrics only) ──── */}
         <div className="mb-5 px-3.5 py-2.5 rounded-lg border border-border-subtle bg-surface-card flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2 font-mono text-[11px] font-medium text-text-secondary">
+            <div className="flex items-center gap-2 font-mono text-xs font-medium text-text-secondary">
               <span
                 className={cn(
                   "w-2 h-2 rounded-full",
@@ -207,7 +207,7 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 text-text-secondary font-mono text-[11px] tabular-nums">
+          <div className="flex flex-wrap items-center gap-4 text-text-secondary font-mono text-xs tabular-nums">
             {stats && stats.mttr_minutes !== null && (
               <div className="flex items-center gap-1.5">
                 <span className="text-text-tertiary">{t("dashboard.mttrLabel")}</span>
@@ -233,6 +233,7 @@ export default function HomePage() {
             subtitle={t("dashboard.unresolvedSub")}
             icon={<AlertTriangle className="w-5 h-5" />}
             variant="red"
+            href="/alerts?status=new,investigating,escalated"
             loading={isLoading}
           />
           <StatCard
@@ -241,6 +242,7 @@ export default function HomePage() {
             subtitle={t("dashboard.criticalHighSub")}
             icon={<Flame className="w-5 h-5" />}
             variant="amber"
+            href="/alerts?severity=critical,high"
             loading={isLoading}
           />
           <StatCard
@@ -253,6 +255,7 @@ export default function HomePage() {
             }
             icon={<Briefcase className="w-5 h-5" />}
             variant="blue"
+            href="/cases"
             loading={isLoading}
           />
           <StatCard
@@ -265,6 +268,7 @@ export default function HomePage() {
             }
             icon={<Crosshair className="w-5 h-5" />}
             variant="purple"
+            href="/threat-intel"
             loading={isLoading}
           />
         </div>
@@ -345,7 +349,7 @@ export default function HomePage() {
               <div className="flex gap-3">
                 {/* Y 轴刻度 —— 没有它就只能比较柱高、读不出绝对值 */}
                 <div
-                  className="flex h-40 shrink-0 flex-col justify-between text-right text-[10px] font-medium text-text-muted tabular-nums"
+                  className="flex h-40 shrink-0 flex-col justify-between text-right text-[11px] font-medium text-text-muted tabular-nums"
                   aria-hidden="true"
                 >
                   <span>{trendAxisMax}</span>
@@ -401,7 +405,7 @@ export default function HomePage() {
                     {stats.alerts_trend.map((point) => (
                       <span
                         key={point.date}
-                        className="flex-1 text-center text-[10px] font-medium text-text-muted"
+                        className="flex-1 text-center text-[11px] font-medium text-text-muted"
                       >
                         {point.date.slice(5)}
                       </span>
@@ -428,7 +432,11 @@ export default function HomePage() {
               {isLoading ? (
                 <SkeletonCard />
               ) : stats ? (
-                <SeverityBreakdown counts={stats.alerts_by_severity} layout="pills" />
+                <SeverityBreakdown
+                  counts={stats.alerts_by_severity}
+                  layout="pills"
+                  onSelectSeverity={(level) => router.push(`/alerts?severity=${level}`)}
+                />
               ) : null}
             </div>
 
@@ -441,17 +449,26 @@ export default function HomePage() {
                   </span>
                 </div>
                 <div className="flex items-center gap-2 tabular-nums">
-                  <span>
+                  <Link
+                    href="/alerts?status=new"
+                    className="hover:text-accent-600 dark:hover:text-accent-400 transition-colors"
+                  >
                     {stats.alerts_by_status.new || 0} {t("statusNew")}
-                  </span>
+                  </Link>
                   <span>·</span>
-                  <span>
+                  <Link
+                    href="/alerts?status=investigating"
+                    className="hover:text-accent-600 dark:hover:text-accent-400 transition-colors"
+                  >
                     {stats.alerts_by_status.investigating || 0} {t("statusInvestigating")}
-                  </span>
+                  </Link>
                   <span>·</span>
-                  <span>
+                  <Link
+                    href="/alerts?status=escalated"
+                    className="hover:text-accent-600 dark:hover:text-accent-400 transition-colors"
+                  >
                     {stats.alerts_by_status.escalated || 0} {t("statusEscalated")}
-                  </span>
+                  </Link>
                 </div>
               </div>
             )}
@@ -483,7 +500,7 @@ export default function HomePage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="text-left text-[11px] font-semibold uppercase tracking-wider text-text-muted border-b border-border-subtle">
+                    <tr className="text-left text-xs font-semibold uppercase tracking-wider text-text-muted border-b border-border-subtle">
                       <th className="pb-2.5">{t("dashboard.asset")}</th>
                       <th className="pb-2.5 text-right">{t("dashboard.alerts")}</th>
                       <th className="pb-2.5 text-right">{t("dashboard.riskScore")}</th>
@@ -566,7 +583,7 @@ export default function HomePage() {
                   <Link
                     key={href}
                     href={href}
-                    className="flex items-center justify-between rounded-lg px-3 py-2 text-xs font-medium text-text-secondary hover:text-text-primary hover:bg-surface-ground transition-all duration-150 group"
+                    className="flex items-center justify-between rounded-lg px-3 py-2 text-[13px] font-medium text-text-secondary hover:text-text-primary hover:bg-surface-ground transition-all duration-150 group"
                   >
                     <span className="flex items-center gap-2.5">
                       <Icon className={`w-4 h-4 ${color}`} />
@@ -580,7 +597,7 @@ export default function HomePage() {
 
             {stats && stats.top_alert_sources.length > 0 && (
               <div className="mt-6 pt-4 border-t border-border-subtle">
-                <h3 className="text-[11px] font-semibold text-text-muted uppercase tracking-wider mb-2.5">
+                <h3 className="text-xs font-semibold text-text-muted uppercase tracking-wider mb-2.5">
                   {t("dashboard.sources")}
                 </h3>
                 <ul className="space-y-1.5 text-xs">

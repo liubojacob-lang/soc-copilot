@@ -29,7 +29,7 @@ import {
 
 import { analyzeAlert, type AlertAnalysisResponse } from "@/lib/api/alerts";
 import { Link } from "@/i18n/navigation";
-import { Badge, ConfidenceBadge, AIBadge, type Severity } from "@/components/ui/Badge";
+import { Badge, StatusBadge, ConfidenceBadge, AIBadge, type Severity } from "@/components/ui/Badge";
 import { Button } from "@/components/common/Button";
 import { Card } from "@/components/common";
 import { cn } from "@/lib/utils";
@@ -185,11 +185,13 @@ export function AIAnalysisPanel({ alert, onAddNote }: AIAnalysisPanelProps) {
               <Badge severity={PRIORITY_TO_SEVERITY[data.severity] ?? "neutral"} size="xs" dot>
                 {data.severity}
               </Badge>
-              <Badge severity={data.degraded ? "medium" : "low"} size="xs">
-                {data.degraded ? t("modeHeuristic") : t("modeLLM")}
-              </Badge>
+              <StatusBadge
+                status={data.degraded ? "warning" : "active"}
+                label={data.degraded ? t("modeHeuristic") : t("modeLLM")}
+                size="xs"
+              />
               {data.model_used && (
-                <span className="text-[11px] text-text-muted">
+                <span className="text-xs text-text-muted">
                   {t("modelUsed")}: <span className="font-mono">{data.model_used}</span>
                 </span>
               )}
@@ -197,16 +199,16 @@ export function AIAnalysisPanel({ alert, onAddNote }: AIAnalysisPanelProps) {
 
             {/* ── Analysis ─────────────────────────────── */}
             {data.summary && (
-              <p className="text-[13px] leading-relaxed text-text-secondary">{data.summary}</p>
+              <p className="text-[13.5px] leading-relaxed text-text-secondary">{data.summary}</p>
             )}
 
             {/* ── Attack pattern ───────────────────────── */}
             {data.attack_pattern && (
               <div>
-                <h4 className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-text-tertiary">
+                <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-text-tertiary">
                   {t("attackPattern")}
                 </h4>
-                <p className="text-[13px] leading-relaxed text-text-secondary">
+                <p className="text-[13.5px] leading-relaxed text-text-secondary">
                   {data.attack_pattern}
                 </p>
               </div>
@@ -214,7 +216,7 @@ export function AIAnalysisPanel({ alert, onAddNote }: AIAnalysisPanelProps) {
 
             {/* ── Evidence：证据 ────────────────────────── */}
             <div>
-              <h4 className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-text-tertiary">
+              <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-text-tertiary">
                 {t("evidence")}
               </h4>
               <p className="mb-2 text-xs tabular-nums text-text-muted">
@@ -235,7 +237,7 @@ export function AIAnalysisPanel({ alert, onAddNote }: AIAnalysisPanelProps) {
                   ].map((chip) => (
                     <span
                       key={chip}
-                      className="rounded border border-border-subtle bg-surface-hover px-1.5 py-0.5 font-mono text-[11px] text-text-secondary"
+                      className="rounded border border-border-subtle bg-surface-hover px-1.5 py-0.5 font-mono text-xs text-text-secondary"
                     >
                       {chip}
                     </span>
@@ -246,7 +248,7 @@ export function AIAnalysisPanel({ alert, onAddNote }: AIAnalysisPanelProps) {
 
             {/* ── Recommendation：区分可自动化 / 需人工 ────── */}
             <div>
-              <h4 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-text-tertiary">
+              <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-text-tertiary">
                 {t("recommendation")}
               </h4>
               {data.recommended_actions && data.recommended_actions.length > 0 ? (
@@ -256,7 +258,7 @@ export function AIAnalysisPanel({ alert, onAddNote }: AIAnalysisPanelProps) {
                       key={`${action.action}-${idx}`}
                       className="flex items-start gap-2.5 rounded-lg border border-border-subtle bg-surface-hover/50 px-3 py-2"
                     >
-                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-surface-active text-[10px] font-semibold tabular-nums text-text-secondary">
+                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-surface-active text-[11px] font-semibold tabular-nums text-text-secondary">
                         {idx + 1}
                       </span>
                       <div className="min-w-0 flex-1">

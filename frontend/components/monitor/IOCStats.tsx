@@ -44,33 +44,6 @@ const REPUTATION_COLORS = {
   unknown: "#6b7280",
 };
 
-const REPUTATION_CONFIG = {
-  malicious: {
-    label: "Malicious",
-    icon: AlertTriangle,
-    color: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300",
-    iconColor: "text-red-500",
-  },
-  suspicious: {
-    label: "Suspicious",
-    icon: Shield,
-    color: "bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300",
-    iconColor: "text-orange-500",
-  },
-  benign: {
-    label: "Benign",
-    icon: CheckCircle,
-    color: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300",
-    iconColor: "text-green-500",
-  },
-  unknown: {
-    label: "Unknown",
-    icon: HelpCircle,
-    color: "bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-300",
-    iconColor: "text-gray-500",
-  },
-};
-
 const TYPE_ICONS = {
   ip: "🌐",
   domain: "🔗",

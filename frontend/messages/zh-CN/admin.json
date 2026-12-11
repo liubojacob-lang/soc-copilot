@@ -15,7 +15,7 @@
       "key": "键",
       "value": "值",
       "noSecrets": "暂无密钥",
-      "deleteConfirm": "确定要删除此密钥吗？",
+      "deleteConfirm": "确定要删除密钥 {name} 吗？",
       "createNewSecret": "创建新密钥",
       "createSecret": "创建密钥",
       "deleteSecret": "删除密钥",
@@ -52,7 +52,8 @@
     "latency": "延迟",
     "noFeatures": "未返回功能标志。",
     "enabled": "已启用",
-    "disabled": "已禁用"
+    "disabled": "已禁用",
+    "redirectingMonitor": "正在跳转至系统监控看板..."
   },
   "adminDashboard": {
     "title": "系统仪表板",
@@ -179,6 +180,34 @@
       "overallWarning": "部分组件存在轻微延迟或告警",
       "overallError": "检测到组件异常故障",
       "retest": "重新诊断"
+    },
+    "loadFailed": "加载系统监控看板失败",
+    "trendHigh": "偏高",
+    "trendNormal": "正常",
+    "stepDb": "数据库",
+    "stepRedis": "Redis",
+    "stepSystem": "系统",
+    "poolActive": "{checkedOut} / {size} 活跃",
+    "statusBadges": {
+      "ok": "正常",
+      "healthy": "健康",
+      "error": "异常",
+      "degraded": "降级",
+      "disabled": "已禁用",
+      "unknown": "未知"
+    },
+    "featureNames": {
+      "redis_enabled": "Redis 缓存",
+      "ai_copilot": "AI 智能助手",
+      "threat_intel": "威胁情报",
+      "audit_archive": "审计归档",
+      "websocket": "WebSocket 实时推送",
+      "rate_limiting": "接口限流",
+      "csrf_protection": "CSRF 防护",
+      "playbooks": "自动化剧本",
+      "notifications": "告警通知",
+      "two_factor_auth": "双因素认证",
+      "idempotency": "幂等性保护"
     }
   },
   "adminSettings": {
@@ -189,6 +218,20 @@
     "notifications": "通知设置",
     "integrations": "集成设置",
     "advanced": "高级设置",
-    "settingsForm": "设置表单将在此处显示"
+    "settingsForm": "设置表单将在此处显示",
+    "timeouts": "API 超时配置",
+    "dynamicConfig": "动态参数",
+    "key": "键",
+    "currentValue": "当前值",
+    "defaultValue": "默认值",
+    "overridden": "已覆盖",
+    "edit": "编辑",
+    "reset": "恢复默认",
+    "resetDone": "已移除覆盖，恢复默认值",
+    "saved": "设置已保存",
+    "saveFailed": "设置保存失败",
+    "loadFailed": "设置加载失败",
+    "invalidNumber": "值必须是数字",
+    "noDynamic": "暂无动态配置项"
   }
 }

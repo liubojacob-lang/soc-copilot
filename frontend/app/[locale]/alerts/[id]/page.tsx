@@ -47,7 +47,7 @@ import {
 } from "lucide-react";
 import { loadAuthState } from "@/lib/auth";
 import { cn } from "@/lib/utils";
-import { Badge } from "@/components/ui/Badge";
+import { Badge, StatusBadge, toStatusState } from "@/components/ui/Badge";
 import { Button } from "@/components/common/Button";
 import { Card, BackButton } from "@/components/common";
 import { Modal } from "@/components/common/Modal";
@@ -85,17 +85,6 @@ function mapSeverityBadge(s: string): "critical" | "high" | "medium" | "low" | "
     medium: "medium",
     low: "low",
     info: "info",
-  };
-  return m[s] || "neutral";
-}
-
-function mapStatusBadge(s: string): "critical" | "high" | "medium" | "low" | "info" | "neutral" {
-  const m: Record<string, "critical" | "high" | "medium" | "low" | "info" | "neutral"> = {
-    new: "info",
-    investigating: "medium",
-    resolved: "low",
-    false_positive: "neutral",
-    escalated: "high",
   };
   return m[s] || "neutral";
 }
@@ -518,9 +507,7 @@ function TriagePanel({
         {/* Current status indicator */}
         <div className="flex items-center justify-between px-3 py-2 bg-surface-ground rounded-lg border border-border-subtle">
           <span className="text-xs font-medium text-text-muted">{t("currentStatus")}:</span>
-          <Badge severity={mapStatusBadge(status)} variant="pill">
-            {statusLabel(status)}
-          </Badge>
+          <StatusBadge status={toStatusState(status)} label={statusLabel(status)} variant="pill" />
         </div>
 
         {/* 唯一主操作 —— 状态机的"前进"动作 */}
@@ -676,6 +663,7 @@ interface CreateCaseModalProps {
 function CreateCaseModal({ open, onClose, alert, onSuccess }: CreateCaseModalProps) {
   const t = useTranslations("alerts.detail");
   const tCommon = useTranslations("common");
+  const tSeverity = useTranslations("severity");
   const [title, setTitle] = useState(`[Alert #${alert.id}] ${alert.title}`);
   const [description, setDescription] = useState(
     alert.description || `Escalated from security alert #${alert.id} (${alert.source || "unknown"})`
@@ -718,7 +706,7 @@ function CreateCaseModal({ open, onClose, alert, onSuccess }: CreateCaseModalPro
       });
       onSuccess(created.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to create case");
+      setError(err instanceof Error ? err.message : t("createCaseFailed"));
     } finally {
       setLoading(false);
     }
@@ -765,10 +753,10 @@ function CreateCaseModal({ open, onClose, alert, onSuccess }: CreateCaseModalPro
             onChange={(e) => setSeverity(e.target.value as any)}
             className="w-full px-3 py-2 text-xs sm:text-sm border border-border-default rounded-lg bg-surface-input text-text-primary focus:outline-none focus:ring-2 focus:ring-accent-500/20 focus:border-accent-600"
           >
-            <option value="low">Low</option>
-            <option value="medium">Medium</option>
-            <option value="high">High</option>
-            <option value="critical">Critical</option>
+            <option value="low">{tSeverity("low")}</option>
+            <option value="medium">{tSeverity("medium")}</option>
+            <option value="high">{tSeverity("high")}</option>
+            <option value="critical">{tSeverity("critical")}</option>
           </select>
         </div>
 
@@ -964,9 +952,11 @@ export default function AlertDetailPage() {
                 <Badge severity={mapSeverityBadge(alert.severity)} variant="pill">
                   {severityLabel(alert.severity)}
                 </Badge>
-                <Badge severity={mapStatusBadge(alert.status)} variant="pill">
-                  {statusLabel(alert.status)}
-                </Badge>
+                <StatusBadge
+                  status={toStatusState(alert.status)}
+                  label={statusLabel(alert.status)}
+                  variant="pill"
+                />
               </div>
               {/* Meta info row */}
               <div className="flex flex-wrap items-center gap-2 mt-1.5 text-xs text-text-muted">
@@ -1063,9 +1053,10 @@ export default function AlertDetailPage() {
                   {Boolean((alert.raw_data as any)?.pipeline?.ai_triage?.completed_at) && (
                     <span>
                       分诊时间:{" "}
-                      {new Date(
-                        (alert.raw_data as any).pipeline.ai_triage.completed_at
-                      ).toLocaleString()}
+                      {format.dateTime(
+                        new Date((alert.raw_data as any).pipeline.ai_triage.completed_at),
+                        { dateStyle: "medium", timeStyle: "medium" }
+                      )}
                     </span>
                   )}
                   {Boolean((alert.raw_data as any)?.pipeline?.ai_triage?.model_used) && (

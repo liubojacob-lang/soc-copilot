@@ -21,7 +21,7 @@ import {
   Crosshair,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Badge, type Severity } from "@/components/ui/Badge";
+import { Badge, StatusBadge, toStatusState, type Severity } from "@/components/ui/Badge";
 import { Button } from "@/components/common/Button";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 import { useAlertDetail } from "@/hooks/useAlerts";
@@ -57,17 +57,6 @@ function mapSeverity(s: string): Severity {
     return s;
   }
   return "neutral";
-}
-
-function mapStatusSeverity(s: string): Severity {
-  const m: Record<string, Severity> = {
-    new: "info",
-    investigating: "medium",
-    resolved: "success",
-    false_positive: "neutral",
-    escalated: "high",
-  };
-  return m[s] || "neutral";
 }
 
 function formatTs(ts: string | null | undefined, format: ReturnType<typeof useFormatter>): string {
@@ -156,9 +145,11 @@ export function AlertTriageDrawer({
           <Badge severity={mapSeverity(alert.severity)} size="xs" dot>
             {severityLabelMap[alert.severity] || alert.severity}
           </Badge>
-          <Badge severity={mapStatusSeverity(alert.status)} size="xs">
-            {statusLabelMap[alert.status] || alert.status}
-          </Badge>
+          <StatusBadge
+            status={toStatusState(alert.status)}
+            label={statusLabelMap[alert.status] || alert.status}
+            size="xs"
+          />
         </div>
 
         <div className="flex items-center gap-1 shrink-0">

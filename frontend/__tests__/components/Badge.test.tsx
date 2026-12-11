@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { Badge, StatusBadge, AIBadge, ConfidenceBadge } from "@/components/ui/Badge";
+import { Badge, StatusBadge, AIBadge, ConfidenceBadge, toStatusState } from "@/components/ui/Badge";
+import { ALL_NAV_ITEMS } from "@/lib/navigation";
 
 /**
  * Badge 家族回归守卫。
@@ -21,6 +22,31 @@ describe("Badge Component", () => {
     const html = renderToStaticMarkup(<StatusBadge status="resolved" label="Resolved" />);
     expect(html).toContain("Resolved");
     expect(html).toContain("bg-status-resolved-bg");
+  });
+
+  it("normalizes alert, case, and operational health statuses without borrowing severity slots", () => {
+    expect(toStatusState("resolved")).toBe("resolved");
+    expect(toStatusState("remediated")).toBe("remediated");
+    expect(toStatusState("false_positive")).toBe("falsePositive");
+    expect(toStatusState("contained")).toBe("contained");
+    expect(toStatusState("closed")).toBe("closed");
+    expect(toStatusState("healthy")).toBe("active");
+    expect(toStatusState("OK")).toBe("active");
+    expect(toStatusState("degraded")).toBe("warning");
+    expect(toStatusState("error")).toBe("failed");
+    expect(toStatusState("idle in transaction (aborted)")).toBe("failed");
+    expect(toStatusState(null)).toBe("unknown");
+
+    const html = renderToStaticMarkup(
+      <StatusBadge status={toStatusState("remediated")} label="Remediated" />
+    );
+    expect(html).toContain("bg-status-resolved-bg");
+    expect(html).not.toContain("bg-severity-");
+  });
+
+  it("keeps sidebar navigation icons unique across items for collapsed mode clarity", () => {
+    const icons = ALL_NAV_ITEMS.map((item) => item.icon);
+    expect(new Set(icons).size).toBe(icons.length);
   });
 
   it("falls back to the unknown tone for an unrecognized status", () => {
