@@ -132,6 +132,10 @@ backups/
 # Agent working state & review artifacts (local only)
 .workbuddy/
 .zcode/
+.zread/
+.benchmarks/
+.claude/settings.local.json
+.qwen/
 .video_agent/
 graphify-out/
 deliverables/
