@@ -44,10 +44,10 @@ kubectl -n soc-copilot get ingress
 
 ```bash
 # Backend
-docker build -t soc-copilot-backend:0.9.0 ./backend
+docker build -t ghcr.io/soc-copilot/soc-copilot-backend:1.1.0 ./backend
 
 # Frontend
-docker build -t soc-copilot-frontend:0.9.0 ./frontend
+docker build -t ghcr.io/soc-copilot/soc-copilot-frontend:1.1.0 ./frontend
 ```
 
 ## Configuration
@@ -61,11 +61,13 @@ docker build -t soc-copilot-frontend:0.9.0 ./frontend
 
 Secrets (must be changed):
 
-| Secret         | Description         |
-| -------------- | ------------------- |
-| DB_PASSWORD    | PostgreSQL password |
-| REDIS_PASSWORD | Redis password      |
-| SECRET_KEY     | JWT signing key     |
+| Secret                   | Description                                  |
+| ------------------------ | -------------------------------------------- |
+| DB_PASSWORD              | PostgreSQL password                          |
+| REDIS_PASSWORD           | Redis password                               |
+| JWT_SECRET               | JWT signing key (min 32 chars)               |
+| SECRET_ENCRYPTION_KEY    | Fernet key for encrypted secrets storage     |
+| BOOTSTRAP_ADMIN_PASSWORD | Initial admin password (min 12 chars)        |
 
 ## Monitoring
 
@@ -84,7 +86,7 @@ kubectl -n soc-copilot scale deployment/backend --replicas=3
 
 ```bash
 # Rolling update (zero downtime)
-kubectl set image deployment/backend backend=soc-copilot-backend:0.9.1 -n soc-copilot
+kubectl set image deployment/backend backend=ghcr.io/soc-copilot/soc-copilot-backend:1.1.0 -n soc-copilot
 kubectl rollout status deployment/backend -n soc-copilot
 
 # Rollback if issues

@@ -54,10 +54,16 @@ check_docker() {
 load_env() {
     if [ -f ".env.$ENV" ]; then
         print_status "Loading environment from .env.$ENV"
-        export $(cat .env.$ENV | grep -v '^#' | xargs)
+        set -a
+        # shellcheck disable=SC1090
+        source ".env.$ENV"
+        set +a
     elif [ -f ".env" ]; then
         print_status "Loading environment from .env"
-        export $(cat .env | grep -v '^#' | xargs)
+        set -a
+        # shellcheck disable=SC1091
+        source ".env"
+        set +a
     else
         print_warning "No .env file found. Using default values."
     fi
@@ -68,7 +74,7 @@ deploy_local() {
     print_status "Deploying for local development..."
     
     # Build and start services
-    docker-compose up --build -d
+    docker compose up --build -d
     
     # Wait for services to be ready
     print_status "Waiting for services to be ready..."
@@ -76,7 +82,7 @@ deploy_local() {
     
     # Run database migrations
     print_status "Running database migrations..."
-    docker-compose exec -T backend alembic upgrade head || true
+    docker compose exec -T backend alembic upgrade head || true
     
     print_status "Local deployment complete!"
     print_status "Frontend: http://localhost:3000"

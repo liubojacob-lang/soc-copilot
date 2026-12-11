@@ -4,7 +4,7 @@
 [![Python](https://img.shields.io/badge/python-3.12+-green.svg)](https://www.python.org/)
 [![Node.js](https://img.shields.io/badge/node.js-20+-green.svg)](https://nodejs.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688.svg)](https://fastapi.tiangolo.com/)
-[![Next.js](https://img.shields.io/badge/Next.js-16.2-black.svg)](https://nextjs.org/)
+[![Next.js](https://img.shields.io/badge/Next.js-16.4.6-black.svg)](https://nextjs.org/)
 [![Security](https://img.shields.io/badge/security-hardened-brightgreen.svg)](./docs/reports/SECURITY_OPTIMIZATION_SUMMARY.md)
 
 SOC Copilot is an intelligent analysis workbench designed for Security Operations Center (SOC) teams, providing alert analysis, event timeline reconstruction, report generation, asset management, threat intelligence queries, and **Playbook automation orchestration** capabilities.
@@ -122,8 +122,9 @@ SOC Copilot is an intelligent analysis workbench designed for Security Operation
 
 ### Prerequisites
 
-- Python 3.10+
-- Node.js 18+
+- Python 3.12+
+- Node.js 20+
+- PostgreSQL 15+ (default database; SQLite supported for local dev fallback)
 - Git
 
 ### 1. Backend Setup
@@ -165,7 +166,7 @@ npm run dev
 | Frontend          | http://localhost:3003        | admin / admin123    |
 | Backend API       | http://localhost:8088        | -                   |
 | API Documentation | http://localhost:8088/docs   | -                   |
-| Database          | `data/app.db` (auto-created) | -                   |
+| Database          | PostgreSQL 15 (default; SQLite dev fallback) | -                   |
 
 ---
 
@@ -190,7 +191,7 @@ npm run dev
 
 | Technology   | Version | Purpose           |
 | ------------ | ------- | ----------------- |
-| Next.js      | 16.2    | React Framework (App Router) |
+| Next.js      | 16.4.6  | React Framework (App Router) |
 | React        | 19.0    | UI Library        |
 | TypeScript   | 5.x     | Type System       |
 | Tailwind CSS | 3.4.17  | CSS Framework     |
@@ -402,7 +403,13 @@ HTTP_ALLOWED_HOSTS=otx.alienvault.com,hooks.slack.com  # HTTP sandbox whitelist
 
 ## Version History
 
-### v0.9.0 (Current Version)
+### v1.1.0 (Current Version)
+
+- 🔒 **Security**: Production security hardening, dependency vulnerability upgrades, `pip-audit` CI gating, strict Nginx auth rate limiting
+- ✨ **Added**: Sentinel Phase 1 & UI Precision Ops enhancements (Alert Triage Drawer, Global Copilot)
+- 🛠️ **Ops**: Unified GHCR container image registry, Kubernetes manifest alignment, PostgreSQL 15 default stack
+
+### v0.9.0
 
 - ✨ **Added**: Node plugin system with dynamic auto-loading
 - ✨ **Added**: Secrets management with Fernet encryption
@@ -481,7 +488,7 @@ HTTP_ALLOWED_HOSTS=otx.alienvault.com,hooks.slack.com  # HTTP sandbox whitelist
 
 ## Security Notes
 
-### 🔒 Security Hardening (v0.9.0)
+### 🔒 Security Hardening (v0.9.0 - v1.1.0)
 
 This project has undergone comprehensive security optimization. [View Full Report](./docs/reports/SECURITY_OPTIMIZATION_SUMMARY.md)
 
