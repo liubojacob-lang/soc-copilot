@@ -45,8 +45,8 @@ export default function AIAssistantPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
 
-  // UI state
-  const [showHistoryPanel, setShowHistoryPanel] = useState(true);
+  // UI state: history drawer is an overlay and starts closed so the workbench never shifts on load
+  const [showHistoryPanel, setShowHistoryPanel] = useState(false);
   const skipAutoSaveRef = useRef(false);
   const [inputValue, setInputValue] = useState("");
 
@@ -119,18 +119,6 @@ export default function AIAssistantPage() {
     }
   }, [messages, historyLoaded, isStreaming, selectedModel, saveConversation]);
 
-  // Restore sidebar open preference on mount
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("chatHistorySidebarOpen");
-      if (saved !== null) {
-        setShowHistoryPanel(saved === "true");
-      } else if (window.innerWidth < 1024) {
-        setShowHistoryPanel(false);
-      }
-    } catch {}
-  }, []);
-
   // Contextual AI：解析 ?alert=<id> 并加载真实告警数据（失败时诚实降级，不伪造上下文）
   useEffect(() => {
     const alertId = new URLSearchParams(window.location.search).get("alert");
@@ -173,13 +161,7 @@ export default function AIAssistantPage() {
   const activeContext = contextDismissed ? null : contextAlert;
 
   const handleToggleHistory = useCallback(() => {
-    setShowHistoryPanel((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem("chatHistorySidebarOpen", String(next));
-      } catch {}
-      return next;
-    });
+    setShowHistoryPanel((prev) => !prev);
   }, []);
 
   // Keyboard shortcuts
@@ -193,7 +175,7 @@ export default function AIAssistantPage() {
         e.preventDefault();
         handleToggleHistory();
       }
-      if (e.key === "Escape" && showHistoryPanel && window.innerWidth < 768) {
+      if (e.key === "Escape" && showHistoryPanel) {
         setShowHistoryPanel(false);
       }
     };
@@ -213,9 +195,7 @@ export default function AIAssistantPage() {
         const model = models.find((m) => m.id === conv.modelId);
         if (model) setSelectedModel(model);
       }
-      if (typeof window !== "undefined" && window.innerWidth < 768) {
-        setShowHistoryPanel(false);
-      }
+      setShowHistoryPanel(false);
     },
     [models, loadConversation, loadChatConversation]
   );
@@ -225,6 +205,7 @@ export default function AIAssistantPage() {
     clearChat();
     createNewConversation();
     setInputValue("");
+    setShowHistoryPanel(false);
   }, [clearChat, createNewConversation]);
 
   const loadAIStatus = async () => {
@@ -342,15 +323,22 @@ export default function AIAssistantPage() {
   const hasMessages = messages.length > 0;
   const currentConversation = conversations.find((c) => c.id === currentId);
 
+  const activeModelName = selectedModel
+    ? selectedModel.id === "auto"
+      ? t("model.autoRoute")
+      : cleanModelName(selectedModel.display_name, selectedModel.provider)
+    : undefined;
+
   return (
     <div className="h-[calc(100vh-var(--header-h,3.5rem))] flex overflow-hidden bg-surface-ground relative">
       {/* Floating Error Toast */}
       {errorMessage && (
-        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-50 rounded-xl border border-rose-200 bg-rose-50/95 dark:border-rose-900/60 dark:bg-rose-950/90 backdrop-blur px-4 py-2 text-xs text-rose-700 dark:text-rose-300 shadow-lg flex items-center gap-3">
+        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-50 rounded-xl border border-severity-critical-border bg-severity-critical-bg backdrop-blur px-4 py-2 text-xs text-severity-critical-fg shadow-elevated flex items-center gap-3">
           <span>{errorMessage}</span>
           <button
+            type="button"
             onClick={() => setErrorMessage(null)}
-            className="p-1 hover:bg-rose-100 dark:hover:bg-rose-900/50 rounded"
+            className="p-1 hover:bg-surface-hover rounded cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -377,24 +365,17 @@ export default function AIAssistantPage() {
         {/* Workspace Top Header */}
         <ChatHeader
           t={t}
-          tCommon={tCommon}
           onClearChat={handleNewChat}
           onToggleHistory={handleToggleHistory}
-          showHistory={showHistoryPanel}
+          historyCount={conversations.length}
           loading={loading}
           thinking={thinking}
           isStreaming={isStreaming}
           currentTitle={currentConversation?.title}
-          activeModelName={
-            selectedModel
-              ? selectedModel.id === "auto"
-                ? "⚡ 自动分配"
-                : cleanModelName(selectedModel.display_name, selectedModel.provider)
-              : undefined
-          }
+          activeModelName={activeModelName}
         />
 
-        {/* Contextual AI：当前调查上下文（真实告警数据，可一键移除） */}
+        {/* Contextual AI: active security alert context */}
         {(activeContext || contextFailed) && (
           <div className="flex-shrink-0 border-b border-border-subtle bg-surface-hover/50 px-4 py-2.5">
             {contextFailed ? (
@@ -422,10 +403,11 @@ export default function AIAssistantPage() {
                     {activeContext.title}
                   </span>
                   <button
+                    type="button"
                     onClick={() => setContextDismissed(true)}
                     title={t("context.dismiss")}
                     aria-label={t("context.dismiss")}
-                    className="shrink-0 rounded p-1 text-text-muted transition-colors hover:bg-surface-active hover:text-text-primary"
+                    className="shrink-0 rounded p-1 text-text-muted transition-colors hover:bg-surface-active hover:text-text-primary cursor-pointer"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -438,10 +420,9 @@ export default function AIAssistantPage() {
         {/* Dynamic Content: Empty State Hero vs Active Chat Thread */}
         <div className="flex-1 min-h-0 overflow-hidden flex flex-col relative">
           {!hasMessages ? (
-            <div className="flex-1 min-h-0 overflow-y-auto flex flex-col justify-center py-6">
-              {/* 上下文感知推荐：仅在真实告警上下文存在时出现 */}
+            <div className="flex-1 min-h-0 overflow-y-auto sidebar-scrollbar flex flex-col justify-center py-6">
               {activeContext && (
-                <div className="mx-auto w-full max-w-2xl px-4 pb-4">
+                <div className="mx-auto w-full max-w-3xl px-4 pb-4">
                   <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-text-tertiary">
                     {t("context.suggestions")}
                   </p>
@@ -455,10 +436,11 @@ export default function AIAssistantPage() {
                       t("context.promptInvestigate", { id: activeContext.id }),
                     ].map((prompt) => (
                       <button
+                        type="button"
                         key={prompt}
                         onClick={() => handleSelectPrompt(prompt)}
                         disabled={loading || thinking || isStreaming}
-                        className="rounded-full border border-border-subtle bg-surface-card px-3 py-1.5 text-xs text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary disabled:opacity-50"
+                        className="rounded-lg border border-border-subtle bg-surface-card px-3 py-1.5 text-xs text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary disabled:opacity-50 cursor-pointer"
                       >
                         {prompt}
                       </button>
@@ -469,6 +451,7 @@ export default function AIAssistantPage() {
               <HeroPrompts
                 onSelectPrompt={handleSelectPrompt}
                 disabled={loading || thinking || isStreaming}
+                activeModelName={activeModelName}
               />
             </div>
           ) : (
@@ -483,7 +466,7 @@ export default function AIAssistantPage() {
           )}
         </div>
 
-        {/* Mainstream Floating Glassmorphic Input with integrated Model Selector */}
+        {/* Precision Ops Composer with Model Selector & Alert Context Picker */}
         <ChatInput
           input={inputValue}
           setInput={setInputValue}
@@ -504,6 +487,13 @@ export default function AIAssistantPage() {
           onTestModel={testModelConnectivity}
           onSetDefault={setModelAsDefault}
           onRefreshModels={loadModels}
+          activeContext={activeContext}
+          onAttachAlert={(alert) => {
+            setContextAlert(alert);
+            setContextDismissed(false);
+            setContextFailed(false);
+          }}
+          onDismissContext={() => setContextDismissed(true)}
         />
       </div>
     </div>

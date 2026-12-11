@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, Link } from "@/i18n/navigation";
 import { useTranslations, useLocale } from "next-intl";
-import { loadAuthState, isAdmin } from "@/lib/auth";
+import { loadAuthState } from "@/lib/auth";
 import { PageHeader } from "@/components/common/PageHeader";
-import { KeyRound, ChevronRight, ShieldAlert } from "lucide-react";
+import { KeyRound, ChevronRight } from "lucide-react";
 import { TwoFactorSettings } from "./components/TwoFactorSettings";
 
 /**
@@ -19,7 +19,7 @@ export default function SettingsPage() {
   const locale = useLocale();
   const isZh = locale.startsWith("zh");
   const t = useTranslations("settings");
-  const [error, setError] = useState<string | null>(null);
+  const [checked, setChecked] = useState(false);
 
   useEffect(() => {
     const authState = loadAuthState();
@@ -27,31 +27,11 @@ export default function SettingsPage() {
       router.push("/login");
       return;
     }
-    if (!isAdmin(authState.user)) {
-      setError(t("errors.adminOnly"));
-      return;
-    }
-  }, [router, t]);
+    setChecked(true);
+  }, [router]);
 
-  if (error) {
-    return (
-      <div className="bg-surface-page">
-        <PageHeader title={t("title")} />
-        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="rounded-2xl border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/20 p-5 flex items-start gap-3.5">
-            <ShieldAlert className="w-5 h-5 mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
-            <div className="min-w-0">
-              <h2 className="text-sm font-semibold text-amber-900 dark:text-amber-200">{error}</h2>
-              <p className="text-xs text-amber-800/90 dark:text-amber-300/80 mt-1 leading-relaxed">
-                {isZh
-                  ? "系统配置与集成设置需要管理员权限。如需调整，请联系你的安全管理员。"
-                  : "System and integration settings require administrator privileges. Contact your security admin for changes."}
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
+  if (!checked) {
+    return null;
   }
 
   return (

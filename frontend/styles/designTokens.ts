@@ -73,17 +73,17 @@ export const coreColors = {
 
 export const coreTypography = {
   fontFamily: {
-    sans: "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-    mono: "ui-monospace, SFMono-Regular, Menlo, Monaco, 'Cascadia Code', monospace",
+    sans: "'Inter Variable', Inter, 'Noto Sans SC Variable', 'Noto Sans SC', 'PingFang SC', 'HarmonyOS Sans SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+    mono: "'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, 'Cascadia Code', 'Noto Sans SC Variable', monospace",
   },
   fontSize: {
-    display: { size: "32px", weight: 500, lineHeight: 1.2 },
-    h1: { size: "24px", weight: 600, lineHeight: 1.3 },
+    display: { size: "30px", weight: 600, lineHeight: 1.2 },
+    h1: { size: "22px", weight: 600, lineHeight: 1.35 },
     h2: { size: "18px", weight: 600, lineHeight: 1.4 },
-    h3: { size: "16px", weight: 500, lineHeight: 1.5 },
-    body: { size: "14px", weight: 400, lineHeight: 1.5 },
-    small: { size: "12px", weight: 400, lineHeight: 1.5 },
-    caption: { size: "11px", weight: 400, lineHeight: 1.4 },
+    h3: { size: "15px", weight: 600, lineHeight: 1.45 },
+    body: { size: "14px", weight: 400, lineHeight: 1.55 },
+    small: { size: "12.5px", weight: 400, lineHeight: 1.5 },
+    caption: { size: "12px", weight: 400, lineHeight: 1.45 },
   },
 } as const;
 

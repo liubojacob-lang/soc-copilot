@@ -2,6 +2,7 @@
 import { getAuthHeaders } from "./auth";
 import { handleUnauthorized, isAuthPath, refreshAccessToken } from "../auth";
 import { addCSRFToken, ensureCSRFToken } from "../csrf";
+import { localizeApiError } from "../errors";
 
 const CSRF_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
@@ -31,6 +32,25 @@ function refreshSession(): Promise<boolean> {
   return refreshPromise;
 }
 
+export type QueryParams = Record<string, string | number | boolean | null | undefined>;
+
+export interface ApiRequestOptions extends RequestInit {
+  params?: QueryParams;
+}
+
+function appendQueryParams(path: string, params?: QueryParams): string {
+  if (!params) return path;
+  const searchParams = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null) {
+      searchParams.append(key, String(value));
+    }
+  }
+  const queryString = searchParams.toString();
+  if (!queryString) return path;
+  return path.includes("?") ? `${path}&${queryString}` : `${path}?${queryString}`;
+}
+
 class ApiClient {
   private baseUrl: string;
 
@@ -40,13 +60,14 @@ class ApiClient {
 
   async request<T>(
     path: string,
-    options: RequestInit = {},
+    options: ApiRequestOptions = {},
     timeoutMs: number = 30000,
     isRetry: boolean = false
   ): Promise<T> {
+    const { params, ...fetchOptions } = options;
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-    const method = (options.method || "GET").toUpperCase();
+    const method = (fetchOptions.method || "GET").toUpperCase();
 
     // Cookie flow: make sure a CSRF raw token exists before state-changing
     // requests (double-submit: raw token in header, hash in cookie).
@@ -55,15 +76,15 @@ class ApiClient {
     }
 
     try {
-      const urlWithBust = path.includes("?")
-        ? `${this.baseUrl}${path}&_t=${Date.now()}`
-        : `${this.baseUrl}${path}?_t=${Date.now()}`;
+      const pathWithParams = appendQueryParams(path, params);
+      const urlWithBust = pathWithParams.includes("?")
+        ? `${this.baseUrl}${pathWithParams}&_t=${Date.now()}`
+        : `${this.baseUrl}${pathWithParams}?_t=${Date.now()}`;
 
-      const optionsWithCSRF = addCSRFToken(options);
+      const optionsWithCSRF = addCSRFToken(fetchOptions);
       const response = await fetch(urlWithBust, {
         ...optionsWithCSRF,
         signal: controller.signal,
-        keepalive: true,
         credentials: "include",
         headers: {
           ...getAuthHeaders(),
@@ -119,7 +140,11 @@ class ApiClient {
         } catch {
           // ignore stream read error
         }
-        throw new ApiError(response.status, errorMessage, errorData);
+        throw new ApiError(
+          response.status,
+          localizeApiError(errorMessage, response.status),
+          errorData
+        );
       }
 
       if (response.status === 204) {
@@ -130,13 +155,13 @@ class ApiClient {
     } catch (error) {
       clearTimeout(timeoutId);
       if (error instanceof Error && error.name === "AbortError") {
-        throw new Error(`Request timeout after ${timeoutMs / 1000}s`);
+        throw new Error(localizeApiError(`Request timeout after ${timeoutMs / 1000}s`, 504));
       }
       throw error;
     }
   }
 
-  async get<T>(path: string, options: RequestInit = {}): Promise<T> {
+  async get<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
     return this.request<T>(path, {
       method: "GET",
       ...options,

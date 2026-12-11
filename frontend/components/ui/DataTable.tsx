@@ -52,6 +52,10 @@ export interface DataTableProps<T> {
   onPageChange?: (page: number) => void;
   /** 行唯一 key 生成函数 */
   rowKey?: (row: T, index: number) => string;
+  /** 当前高亮选中的行 key（用于分栏研判等场景） */
+  activeRowKey?: string | null;
+  /** 行点击回调（自动忽略 a/button/input/select/textarea/label 内部点击） */
+  onRowClick?: (row: T, index: number) => void;
   /** 是否显示分页 */
   showPagination?: boolean;
   /** 是否显示行分隔线 */
@@ -169,8 +173,8 @@ function Pagination({ page, pageSize, total, onChange }: PaginationProps) {
         onClick={handlePrev}
         disabled={page <= 1}
         className={cn(
-          "inline-flex items-center justify-center w-8 h-8 rounded-sm transition-colors duration-150",
-          "text-text-tertiary hover:text-text-primary hover:bg-surface-hover dark:hover:bg-slate-700",
+          "inline-flex items-center justify-center w-8 h-8 rounded-md transition-colors duration-150",
+          "text-text-tertiary hover:text-text-primary hover:bg-surface-hover",
           "disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
         )}
       >
@@ -189,10 +193,10 @@ function Pagination({ page, pageSize, total, onChange }: PaginationProps) {
             disabled={isEllipsis}
             onClick={() => handlePageClick(item)}
             className={cn(
-              "inline-flex items-center justify-center w-8 h-8 rounded-sm text-small transition-colors duration-150",
+              "inline-flex items-center justify-center w-8 h-8 rounded-md font-mono text-xs tabular-nums transition-colors duration-150",
               isCurrent
-                ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-medium"
-                : "text-text-tertiary hover:text-text-primary hover:bg-surface-hover dark:hover:bg-slate-700",
+                ? "bg-accent-600 text-white font-medium"
+                : "text-text-tertiary hover:text-text-primary hover:bg-surface-hover",
               isEllipsis && "cursor-default opacity-60"
             )}
           >
@@ -207,8 +211,8 @@ function Pagination({ page, pageSize, total, onChange }: PaginationProps) {
         onClick={handleNext}
         disabled={page >= totalPages}
         className={cn(
-          "inline-flex items-center justify-center w-8 h-8 rounded-sm transition-colors duration-150",
-          "text-text-tertiary hover:text-text-primary hover:bg-surface-hover dark:hover:bg-slate-700",
+          "inline-flex items-center justify-center w-8 h-8 rounded-md transition-colors duration-150",
+          "text-text-tertiary hover:text-text-primary hover:bg-surface-hover",
           "disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
         )}
       >
@@ -301,6 +305,8 @@ export function DataTable<T>({
   className,
   onPageChange,
   rowKey,
+  activeRowKey,
+  onRowClick,
   showPagination,
   showRowBorder = true,
   virtualized = false,
@@ -315,14 +321,14 @@ export function DataTable<T>({
     <div className={cn("w-full overflow-x-auto", className)}>
       <table role="table" className="w-full border-collapse">
         <thead>
-          <tr role="row" className="border-b border-border-subtle dark:border-slate-700">
+          <tr role="row" className="border-b border-border-subtle bg-surface-ground/60">
             {columns.map((col) => (
               <th
                 role="columnheader"
                 scope="col"
                 key={col.key}
                 className={cn(
-                  "h-12 px-4 py-3 text-left whitespace-nowrap text-body font-semibold text-text-tertiary select-none",
+                  "h-10 px-4 py-2 text-left whitespace-nowrap text-xs font-semibold uppercase tracking-wider text-text-tertiary select-none",
                   alignToClass(col.align)
                 )}
                 style={col.width ? { width: col.width, minWidth: col.width } : undefined}
@@ -335,13 +341,33 @@ export function DataTable<T>({
         <tbody>
           {data.map((row, rowIdx) => {
             const key = rowKey ? rowKey(row, rowIdx) : `row-${rowIdx}`;
+            const isActive =
+              activeRowKey !== undefined && activeRowKey !== null && key === activeRowKey;
             return (
               <tr
                 role="row"
                 key={key}
+                data-active={isActive ? "true" : undefined}
+                onClick={
+                  onRowClick
+                    ? (e) => {
+                        const target = e.target as HTMLElement | null;
+                        if (
+                          target?.closest(
+                            "a, button, input, select, textarea, label, [role='button']"
+                          )
+                        ) {
+                          return;
+                        }
+                        onRowClick(row, rowIdx);
+                      }
+                    : undefined
+                }
                 className={cn(
-                  "h-[52px] transition-colors duration-150 hover:bg-surface-hover dark:hover:bg-slate-800/60",
-                  showRowBorder && "border-b border-border-subtle dark:border-slate-700/60"
+                  "h-11 transition-colors duration-150",
+                  onRowClick && "cursor-pointer",
+                  isActive ? "bg-surface-active" : "hover:bg-surface-hover",
+                  showRowBorder && "border-b border-border-subtle"
                 )}
               >
                 {columns.map((col) => (
@@ -372,19 +398,19 @@ export function DataTable<T>({
   const virtualizedContent = (
     <div
       role="table"
-      className={cn(
-        "w-full border border-border-subtle dark:border-slate-700 rounded-md overflow-hidden",
-        className
-      )}
+      className={cn("w-full border border-border-subtle rounded-lg overflow-hidden", className)}
     >
       {/* Header row */}
-      <div role="row" className="flex items-center border-b border-border-subtle bg-surface-hover">
+      <div
+        role="row"
+        className="flex items-center border-b border-border-subtle bg-surface-ground/60"
+      >
         {columns.map((col) => (
           <div
             role="columnheader"
             key={col.key}
             className={cn(
-              "h-12 px-4 py-3 flex items-center text-left whitespace-nowrap text-body font-semibold text-text-tertiary select-none",
+              "h-10 px-4 py-2 flex items-center text-left whitespace-nowrap text-xs font-semibold uppercase tracking-wider text-text-tertiary select-none",
               alignToClass(col.align)
             )}
             style={{
@@ -414,8 +440,8 @@ export function DataTable<T>({
               key={key}
               style={style}
               className={cn(
-                "flex items-center transition-colors duration-150 hover:bg-surface-hover dark:hover:bg-slate-800/60",
-                showRowBorder && "border-b border-border-subtle dark:border-slate-700/60"
+                "flex items-center transition-colors duration-150 hover:bg-surface-hover",
+                showRowBorder && "border-b border-border-subtle"
               )}
             >
               {columns.map((col) => (
@@ -456,7 +482,7 @@ export function DataTable<T>({
           {virtualized ? virtualizedContent : tableContent}
           {shouldShowPagination && effectiveTotal > 0 && (
             <>
-              <div className="border-t border-border-subtle dark:border-slate-700" />
+              <div className="border-t border-border-subtle" />
               <Pagination
                 page={currentPage}
                 pageSize={pageSize}

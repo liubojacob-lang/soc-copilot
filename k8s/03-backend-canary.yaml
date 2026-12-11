@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: backend
-          image: soc-copilot-backend:0.9.4
+          image: ghcr.io/soc-copilot/soc-copilot-backend:1.1.0
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000
@@ -71,11 +71,26 @@ spec:
                 configMapKeyRef:
                   name: soc-copilot-config
                   key: REDIS_DB
-            - name: SECRET_KEY
+            - name: JWT_SECRET
               valueFrom:
                 secretKeyRef:
                   name: soc-copilot-secrets
-                  key: SECRET_KEY
+                  key: JWT_SECRET
+            - name: SECRET_ENCRYPTION_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: soc-copilot-secrets
+                  key: SECRET_ENCRYPTION_KEY
+            - name: BOOTSTRAP_ADMIN_USERNAME
+              valueFrom:
+                configMapKeyRef:
+                  name: soc-copilot-config
+                  key: BOOTSTRAP_ADMIN_USERNAME
+            - name: BOOTSTRAP_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: soc-copilot-secrets
+                  key: BOOTSTRAP_ADMIN_PASSWORD
             - name: ENVIRONMENT
               valueFrom:
                 configMapKeyRef:

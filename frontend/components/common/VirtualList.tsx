@@ -11,6 +11,7 @@
  */
 
 import React, { useState, useRef, useEffect, useCallback, useMemo, memo } from "react";
+import { useTranslations } from "next-intl";
 
 interface VirtualListProps<T> {
   items: T[];
@@ -48,6 +49,7 @@ function VirtualListComponent<T>({
   emptyComponent,
 }: VirtualListProps<T>) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const tCommon = useTranslations("common");
   const [scrollTop, setScrollTop] = useState(0);
   const [measuredHeights, setMeasuredHeights] = useState<Map<number, number>>(new Map());
 
@@ -232,7 +234,7 @@ function VirtualListComponent<T>({
             textAlign: "center",
           }}
         >
-          {loadingComponent || <div className="text-text-tertiary">Loading more...</div>}
+          {loadingComponent || <div className="text-text-tertiary">{tCommon("loadingMore")}</div>}
         </div>
       )}
     </div>

@@ -262,7 +262,7 @@ export default function ThreatHuntingPage() {
   if (!mounted) return null;
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="min-h-screen bg-surface-ground">
       <PageHeader title={t("title")} subtitle={t("subtitle")} />
 
       <main className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
@@ -271,26 +271,26 @@ export default function ThreatHuntingPage() {
         {/* Stats */}
         {dashboard && (
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-            <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm border border-gray-200 dark:border-gray-700">
-              <p className="text-sm text-gray-600 dark:text-gray-400">{t("totalHunts")}</p>
-              <p className="text-2xl font-bold text-gray-900 dark:text-white">
+            <div className="bg-surface-card rounded-xl p-6 shadow-sm border border-border-subtle">
+              <p className="text-sm text-text-secondary">{t("totalHunts")}</p>
+              <p className="text-2xl font-bold text-text-primary">
                 {dashboard.summary.total_hunts_executed}
               </p>
             </div>
-            <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm border border-gray-200 dark:border-gray-700">
-              <p className="text-sm text-gray-600 dark:text-gray-400">{t("findings")}</p>
+            <div className="bg-surface-card rounded-xl p-6 shadow-sm border border-border-subtle">
+              <p className="text-sm text-text-secondary">{t("findings")}</p>
               <p className="text-2xl font-bold text-green-600">
                 {dashboard.summary.total_findings}
               </p>
             </div>
-            <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm border border-gray-200 dark:border-gray-700">
-              <p className="text-sm text-gray-600 dark:text-gray-400">{t("critical")}</p>
+            <div className="bg-surface-card rounded-xl p-6 shadow-sm border border-border-subtle">
+              <p className="text-sm text-text-secondary">{t("critical")}</p>
               <p className="text-2xl font-bold text-red-600">
                 {dashboard.summary.critical_findings}
               </p>
             </div>
-            <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm border border-gray-200 dark:border-gray-700">
-              <p className="text-sm text-gray-600 dark:text-gray-400">{t("successRate")}</p>
+            <div className="bg-surface-card rounded-xl p-6 shadow-sm border border-border-subtle">
+              <p className="text-sm text-text-secondary">{t("successRate")}</p>
               <p className="text-2xl font-bold text-accent-600 dark:text-accent-400">
                 {dashboard.hunt_effectiveness.success_rate}
               </p>
@@ -299,7 +299,7 @@ export default function ThreatHuntingPage() {
         )}
 
         {/* Tab Navigation */}
-        <div className="flex gap-2 mb-6 border-b border-gray-200 dark:border-gray-700">
+        <div className="flex gap-2 mb-6 border-b border-border-subtle">
           {(["hypotheses", "sigma", "timeline"] as const).map((tab) => (
             <button
               key={tab}
@@ -327,9 +327,9 @@ export default function ThreatHuntingPage() {
             <div className="lg:col-span-2">
               {/* ── HYPOTHESES TAB ── */}
               {activeTab === "hypotheses" && (
-                <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700">
-                  <div className="p-4 border-b border-gray-200 dark:border-gray-700">
-                    <h2 className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+                <div className="bg-surface-card rounded-xl shadow-sm border border-border-subtle">
+                  <div className="p-4 border-b border-border-subtle">
+                    <h2 className="text-lg font-semibold text-text-primary flex items-center gap-2">
                       <Shield className="w-5 h-5 text-green-500" />
                       {t("huntHypotheses")}
                     </h2>
@@ -344,12 +344,12 @@ export default function ThreatHuntingPage() {
                         {hypotheses.map((hypothesis) => (
                           <div
                             key={hypothesis.id}
-                            className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 hover:shadow-md transition-shadow"
+                            className="border border-border-subtle rounded-lg p-4 hover:shadow-md transition-shadow"
                           >
                             <div className="flex items-start justify-between">
                               <div className="flex-1">
                                 <div className="flex items-center gap-2 mb-2">
-                                  <h3 className="font-semibold text-gray-900 dark:text-white">
+                                  <h3 className="font-semibold text-text-primary">
                                     {hypothesis.name}
                                   </h3>
                                   <span
@@ -367,7 +367,7 @@ export default function ThreatHuntingPage() {
                                     <CheckCircle className="w-4 h-4 text-green-500" />
                                   )}
                                 </div>
-                                <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
+                                <p className="text-sm text-text-secondary mb-2">
                                   {hypothesis.description}
                                 </p>
                                 <div className="flex items-center gap-4 text-xs text-text-tertiary">
@@ -409,7 +409,7 @@ export default function ThreatHuntingPage() {
               {activeTab === "sigma" && (
                 <div className="space-y-4">
                   {/* Category Filter */}
-                  <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4">
+                  <div className="bg-surface-card rounded-xl shadow-sm border border-border-subtle p-4">
                     <div className="flex items-center gap-2 flex-wrap">
                       <Filter className="w-4 h-4 text-text-tertiary" />
                       <button
@@ -417,7 +417,7 @@ export default function ThreatHuntingPage() {
                         className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
                           selectedCategory === "all"
                             ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300"
-                            : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 active:bg-gray-100 dark:hover:bg-gray-700 dark:active:bg-gray-700"
+                            : "text-text-secondary hover:bg-gray-100 active:bg-gray-100 dark:hover:bg-gray-700 dark:active:bg-gray-700"
                         }`}
                       >
                         {t("all")} ({sigmaRules.length})
@@ -429,7 +429,7 @@ export default function ThreatHuntingPage() {
                           className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
                             selectedCategory === cat
                               ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300"
-                              : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 active:bg-gray-100 dark:hover:bg-gray-700 dark:active:bg-gray-700"
+                              : "text-text-secondary hover:bg-gray-100 active:bg-gray-100 dark:hover:bg-gray-700 dark:active:bg-gray-700"
                           }`}
                         >
                           {CATEGORY_ICONS[cat] || ""} {CATEGORY_LABELS[cat] || cat} (
@@ -440,19 +440,19 @@ export default function ThreatHuntingPage() {
                   </div>
 
                   {/* Rules List */}
-                  <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700">
-                    <div className="p-4 border-b border-gray-200 dark:border-gray-700">
-                      <h2 className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+                  <div className="bg-surface-card rounded-xl shadow-sm border border-border-subtle">
+                    <div className="p-4 border-b border-border-subtle">
+                      <h2 className="text-lg font-semibold text-text-primary flex items-center gap-2">
                         <Code className="w-5 h-5 text-green-500" />
                         {t("sigmaRulesList")} ({filteredRules.length})
                       </h2>
                     </div>
-                    <div className="divide-y divide-gray-100 dark:divide-gray-700">
+                    <div className="divide-y divide-border-subtle">
                       {filteredRules.map((rule) => (
                         <div key={rule.id}>
                           <button
                             onClick={() => loadRuleDetail(rule.id)}
-                            className="w-full p-4 text-left hover:bg-gray-50 active:bg-gray-50 dark:hover:bg-gray-750 dark:active:bg-gray-750 transition-colors flex items-start justify-between"
+                            className="w-full p-4 text-left hover:bg-gray-50 active:bg-gray-50 hover:bg-surface-hover dark:active:bg-gray-750 transition-colors flex items-start justify-between"
                           >
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2 mb-1">
@@ -463,7 +463,7 @@ export default function ThreatHuntingPage() {
                                     <ChevronRight className="w-4 h-4 text-text-tertiary" />
                                   )}
                                 </span>
-                                <h3 className="font-medium text-gray-900 dark:text-white text-sm">
+                                <h3 className="font-medium text-text-primary text-sm">
                                   {rule.title}
                                 </h3>
                                 <span
@@ -484,7 +484,7 @@ export default function ThreatHuntingPage() {
                                   {CATEGORY_LABELS[rule.category] || rule.category}
                                 </span>
                                 {rule.mitre_techniques.length > 0 && (
-                                  <span className="text-xs px-1.5 py-0.5 bg-blue-50 dark:bg-blue-900/20 text-accent-600 dark:text-accent-400 dark:text-blue-400 rounded font-mono">
+                                  <span className="text-xs px-1.5 py-0.5 bg-status-investigating-bg text-accent-600 dark:text-accent-400 dark:text-blue-400 rounded font-mono">
                                     {rule.mitre_techniques[0]}
                                   </span>
                                 )}
@@ -494,32 +494,32 @@ export default function ThreatHuntingPage() {
 
                           {/* Expanded Rule Detail */}
                           {selectedRuleId === rule.id && selectedRule && (
-                            <div className="px-4 pb-4 border-t border-gray-100 dark:border-gray-700">
+                            <div className="px-4 pb-4 border-t border-border-subtle">
                               <div className="grid grid-cols-1 gap-3 mt-3">
                                 {/* Meta info */}
                                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
-                                  <div className="p-2 bg-gray-50 dark:bg-gray-700 rounded">
+                                  <div className="p-2 bg-surface-ground rounded">
                                     <span className="text-text-tertiary">{t("status")}</span>
-                                    <p className="font-medium text-gray-700 dark:text-gray-300">
+                                    <p className="font-medium text-text-secondary">
                                       {selectedRule.status}
                                     </p>
                                   </div>
-                                  <div className="p-2 bg-gray-50 dark:bg-gray-700 rounded">
+                                  <div className="p-2 bg-surface-ground rounded">
                                     <span className="text-text-tertiary">{t("author")}</span>
-                                    <p className="font-medium text-gray-700 dark:text-gray-300">
+                                    <p className="font-medium text-text-secondary">
                                       {selectedRule.author}
                                     </p>
                                   </div>
-                                  <div className="p-2 bg-gray-50 dark:bg-gray-700 rounded">
+                                  <div className="p-2 bg-surface-ground rounded">
                                     <span className="text-text-tertiary">{t("logsource")}</span>
-                                    <p className="font-medium text-gray-700 dark:text-gray-300">
+                                    <p className="font-medium text-text-secondary">
                                       {selectedRule.logsource.product} /{" "}
                                       {selectedRule.logsource.service}
                                     </p>
                                   </div>
-                                  <div className="p-2 bg-gray-50 dark:bg-gray-700 rounded">
+                                  <div className="p-2 bg-surface-ground rounded">
                                     <span className="text-text-tertiary">MITRE</span>
-                                    <p className="font-medium text-gray-700 dark:text-gray-300">
+                                    <p className="font-medium text-text-secondary">
                                       {selectedRule.mitre_techniques.join(", ") || "—"}
                                     </p>
                                   </div>
@@ -531,7 +531,7 @@ export default function ThreatHuntingPage() {
                                     {selectedRule.tags.map((tag, i) => (
                                       <span
                                         key={i}
-                                        className="px-2 py-0.5 bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400 rounded text-xs"
+                                        className="px-2 py-0.5 bg-purple-50 dark:bg-purple-900/20 text-ai-fg rounded text-xs"
                                       >
                                         {tag}
                                       </span>
@@ -577,28 +577,28 @@ export default function ThreatHuntingPage() {
                                 {sigmaSearchResult && sigmaSearchResult.rule_id === rule.id && (
                                   <div className="space-y-2">
                                     <div className="flex items-center gap-3">
-                                      <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                                      <span className="text-sm font-medium text-text-secondary">
                                         {t("matchCount")}:{" "}
                                         <span className="text-text-primary font-bold">
                                           {sigmaSearchResult.total_matches}
                                         </span>
                                       </span>
                                       {sigmaSearchResult.total_matches > 0 && (
-                                        <span className="px-2 py-0.5 bg-red-100 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded text-xs font-medium">
+                                        <span className="px-2 py-0.5 bg-red-100 dark:bg-red-900/20 text-severity-critical-fg rounded text-xs font-medium">
                                           {t("matchesFound")}
                                         </span>
                                       )}
                                     </div>
                                     {sigmaSearchResult.matches.length > 0 && (
                                       <div className="overflow-x-auto">
-                                        <table className="w-full text-xs border border-gray-200 dark:border-gray-700 rounded-lg">
+                                        <table className="w-full text-xs border border-border-subtle rounded-lg">
                                           <thead>
-                                            <tr className="bg-gray-50 dark:bg-gray-700">
+                                            <tr className="bg-surface-ground">
                                               {Object.keys(sigmaSearchResult.matches[0]).map(
                                                 (key) => (
                                                   <th
                                                     key={key}
-                                                    className="px-3 py-2 text-left font-medium text-gray-600 dark:text-gray-300 whitespace-nowrap"
+                                                    className="px-3 py-2 text-left font-medium text-text-secondary whitespace-nowrap"
                                                   >
                                                     {key}
                                                   </th>
@@ -606,16 +606,16 @@ export default function ThreatHuntingPage() {
                                               )}
                                             </tr>
                                           </thead>
-                                          <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+                                          <tbody className="divide-y divide-border-subtle">
                                             {sigmaSearchResult.matches.map((match, idx) => (
                                               <tr
                                                 key={idx}
-                                                className="hover:bg-gray-50 active:bg-gray-50 dark:hover:bg-gray-750 dark:active:bg-gray-750"
+                                                className="hover:bg-gray-50 active:bg-gray-50 hover:bg-surface-hover dark:active:bg-gray-750"
                                               >
                                                 {Object.values(match).map((val: any, i) => (
                                                   <td
                                                     key={i}
-                                                    className="px-3 py-2 text-gray-700 dark:text-gray-300 max-w-xs truncate"
+                                                    className="px-3 py-2 text-text-secondary max-w-xs truncate"
                                                   >
                                                     {String(val ?? "—")}
                                                   </td>
@@ -648,11 +648,9 @@ export default function ThreatHuntingPage() {
             {/* ── SIDEBAR ── */}
             <div className="space-y-6">
               {/* Recent Results */}
-              <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700">
-                <div className="p-4 border-b border-gray-200 dark:border-gray-700">
-                  <h3 className="font-semibold text-gray-900 dark:text-white">
-                    {t("recentResults")}
-                  </h3>
+              <div className="bg-surface-card rounded-xl shadow-sm border border-border-subtle">
+                <div className="p-4 border-b border-border-subtle">
+                  <h3 className="font-semibold text-text-primary">{t("recentResults")}</h3>
                 </div>
                 <div className="p-4">
                   {/* results 为空时这里原先什么都不渲染，卡片只剩一个标题
@@ -666,12 +664,10 @@ export default function ThreatHuntingPage() {
                   {results.slice(0, 5).map((result, index) => (
                     <div
                       key={index}
-                      className="flex items-center justify-between py-3 border-b border-gray-100 dark:border-gray-700 last:border-0"
+                      className="flex items-center justify-between py-3 border-b border-border-subtle last:border-0"
                     >
                       <div>
-                        <p className="font-medium text-gray-900 dark:text-white text-sm">
-                          {result.hunt_name}
-                        </p>
+                        <p className="font-medium text-text-primary text-sm">{result.hunt_name}</p>
                         <p className="text-xs text-text-tertiary">
                           {format.dateTime(new Date(result.started_at), {
                             dateStyle: "medium",
@@ -697,17 +693,13 @@ export default function ThreatHuntingPage() {
 
               {/* Top MITRE Techniques */}
               {dashboard && (
-                <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4">
-                  <h3 className="font-semibold text-gray-900 dark:text-white mb-4">
-                    {t("topTechniques")}
-                  </h3>
+                <div className="bg-surface-card rounded-xl shadow-sm border border-border-subtle p-4">
+                  <h3 className="font-semibold text-text-primary mb-4">{t("topTechniques")}</h3>
                   <div className="space-y-3">
                     {dashboard.top_mitre_techniques.map((tech, index) => (
                       <div key={index} className="flex items-center justify-between">
                         <div>
-                          <p className="text-sm font-medium text-gray-900 dark:text-white">
-                            {tech.technique}
-                          </p>
+                          <p className="text-sm font-medium text-text-primary">{tech.technique}</p>
                           <p className="text-xs text-text-tertiary">{tech.name}</p>
                         </div>
                         {/* 原先只有 text-gray-600、没有 dark 变体：深色下 #4b5563

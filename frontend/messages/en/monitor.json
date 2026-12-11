@@ -53,7 +53,21 @@
     "reputationDistribution": "Reputation Distribution",
     "breakdownByType": "Breakdown by Type",
     "count": "Count",
-    "percentage": "Percentage"
+    "percentage": "Percentage",
+    "severityChart": {
+      "title": "Severity Distribution"
+    },
+    "total": "Total",
+    "fullscreen": "Fullscreen",
+    "exitFullscreen": "Exit Fullscreen",
+    "alertsCount": "{count} alerts",
+    "assetRiskTop10": "Asset Risk Top 10",
+    "assetName": "Asset Name",
+    "riskScore": "Risk Score",
+    "ip": "IP",
+    "alerts": "Alerts",
+    "noAssets": "No assets",
+    "noAssetRiskData": "No asset risk data available."
   },
   "websocket": {
     "monitoring": {

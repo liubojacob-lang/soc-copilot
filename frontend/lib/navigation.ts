@@ -34,6 +34,7 @@ import {
   Cpu,
   Lock,
   SlidersHorizontal,
+  Send,
   Tv,
 } from "lucide-react";
 
@@ -128,9 +129,9 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { key: "dashboard", path: "/admin/dashboard", icon: Activity, permission: "admin" },
       { key: "users", path: "/admin/users", icon: Users, permission: "admin" },
-      { key: "settings", path: "/settings", icon: SlidersHorizontal, permission: "admin" },
-      { key: "aiModels", path: "/settings/ai-models", icon: Cpu },
-      { key: "notifications", path: "/settings/notifications", icon: BellRing },
+      { key: "settings", path: "/settings", icon: SlidersHorizontal },
+      { key: "aiModels", path: "/settings/ai-models", icon: Cpu, permission: "admin" },
+      { key: "notifications", path: "/settings/notifications", icon: Send, permission: "admin" },
       { key: "secrets", path: "/admin/secrets", icon: Lock, permission: "admin" },
     ],
   },

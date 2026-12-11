@@ -78,6 +78,10 @@ export interface SeverityBreakdownProps {
    */
   layout?: "list" | "grid" | "pills";
   showBadge?: boolean;
+  /** 可选：当前选中的严重度集合（用于筛选联动高亮） */
+  selectedSeverities?: string[];
+  /** 可选：点击某严重度级别时的回调（下钻跳转或切换筛选） */
+  onSelectSeverity?: (level: SeverityLevel) => void;
   className?: string;
 }
 
@@ -85,6 +89,8 @@ export function SeverityBreakdown({
   counts,
   layout = "list",
   showBadge = false,
+  selectedSeverities,
+  onSelectSeverity,
   className,
 }: SeverityBreakdownProps) {
   const tSeverity = useTranslations("severity");
@@ -92,6 +98,7 @@ export function SeverityBreakdown({
   if (!counts) return null;
 
   const total = SEVERITY_ORDER.reduce((acc, level) => acc + (counts[level] || 0), 0);
+  const selectedSet = selectedSeverities?.length ? new Set(selectedSeverities) : null;
 
   if (layout === "pills") {
     return (
@@ -99,15 +106,36 @@ export function SeverityBreakdown({
         {SEVERITY_ORDER.map((level) => {
           const count = counts[level] || 0;
           const label = tSeverity(SEVERITY_I18N_KEY[level] as never);
+          const isSelected = selectedSet?.has(level) ?? false;
+          const isDimmed = Boolean(selectedSet && !isSelected);
+          const pillClass = cn(
+            "flex min-w-0 flex-col gap-1 rounded-lg border px-3 py-2 text-left transition-all duration-150",
+            SEVERITY_PILL_STYLES[level],
+            onSelectSeverity &&
+              "cursor-pointer hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500",
+            isSelected && "ring-2 ring-accent-500/50",
+            isDimmed && "opacity-50 hover:opacity-85"
+          );
+
+          if (onSelectSeverity) {
+            return (
+              <button
+                key={level}
+                type="button"
+                onClick={() => onSelectSeverity(level)}
+                aria-pressed={selectedSet ? isSelected : undefined}
+                className={pillClass}
+              >
+                <span className="truncate text-[10px] font-semibold uppercase tracking-wider">
+                  {label}
+                </span>
+                <span className="text-lg font-bold leading-none tabular-nums">{count}</span>
+              </button>
+            );
+          }
 
           return (
-            <div
-              key={level}
-              className={cn(
-                "flex min-w-0 flex-col gap-1 rounded-lg border px-3 py-2",
-                SEVERITY_PILL_STYLES[level]
-              )}
-            >
+            <div key={level} className={pillClass}>
               {/* 对标设计稿 vuln-pill：只有标签 + 绝对数。
                   窄卡片里五列各 ~80px，百分比会挤到换行/溢出，
                   占比信息由页头的「合计」与 list/grid 布局承担 */}
@@ -134,9 +162,11 @@ export function SeverityBreakdown({
         const pct = total > 0 ? (count / total) * 100 : 0;
         const token = SEVERITY_TOKENS[level];
         const label = tSeverity(SEVERITY_I18N_KEY[level] as never);
+        const isSelected = selectedSet?.has(level) ?? false;
+        const isDimmed = Boolean(selectedSet && !isSelected);
 
-        return (
-          <li key={level} className="min-w-0 space-y-1.5">
+        const body = (
+          <>
             <div className="flex items-baseline justify-between gap-2">
               <span className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-text-secondary">
                 <span className={cn("h-2 w-2 shrink-0 rounded-full", token.dot)} aria-hidden />
@@ -160,6 +190,32 @@ export function SeverityBreakdown({
                 style={{ width: `${pct}%` }}
               />
             </div>
+          </>
+        );
+
+        if (onSelectSeverity) {
+          return (
+            <li key={level} className="min-w-0">
+              <button
+                type="button"
+                onClick={() => onSelectSeverity(level)}
+                aria-pressed={isSelected}
+                className={cn(
+                  "w-full min-w-0 space-y-1.5 rounded-lg p-1.5 -m-1.5 text-left transition-all duration-150 cursor-pointer",
+                  "hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500",
+                  isSelected && "bg-surface-active/70 ring-1 ring-accent-500/45",
+                  isDimmed && "opacity-55 hover:opacity-90"
+                )}
+              >
+                {body}
+              </button>
+            </li>
+          );
+        }
+
+        return (
+          <li key={level} className="min-w-0 space-y-1.5">
+            {body}
           </li>
         );
       })}

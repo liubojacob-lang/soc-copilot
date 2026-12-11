@@ -258,9 +258,17 @@ async def list_alerts(
         if source:
             query = query.where(SecurityAlert.source == source)
         if severity:
-            query = query.where(SecurityAlert.severity == severity.lower())
+            severities = [s.strip().lower() for s in severity.split(",") if s.strip()]
+            if len(severities) == 1:
+                query = query.where(SecurityAlert.severity == severities[0])
+            elif len(severities) > 1:
+                query = query.where(SecurityAlert.severity.in_(severities))
         if status:
-            query = query.where(SecurityAlert.status == status.lower())
+            statuses = [s.strip().lower() for s in status.split(",") if s.strip()]
+            if len(statuses) == 1:
+                query = query.where(SecurityAlert.status == statuses[0])
+            elif len(statuses) > 1:
+                query = query.where(SecurityAlert.status.in_(statuses))
         if agent_name:
             query = query.where(SecurityAlert.agent_name == agent_name)
         if source_ip:
@@ -273,6 +281,10 @@ async def list_alerts(
                 or_(
                     SecurityAlert.title.ilike(search_pattern),
                     SecurityAlert.description.ilike(search_pattern),
+                    SecurityAlert.source_ip.ilike(search_pattern),
+                    SecurityAlert.destination_ip.ilike(search_pattern),
+                    SecurityAlert.agent_name.ilike(search_pattern),
+                    SecurityAlert.rule_id.ilike(search_pattern),
                 )
             )
 

@@ -197,8 +197,17 @@ interface ContainerListResponse {
 export default function CloudNativePage() {
   const router = useRouter();
   const t = useTranslations("cloudNative");
+  const tSeverity = useTranslations("severity");
   const format = useFormatter();
   const { showToast } = useToast();
+
+  const formatSeverityLabel = (sev: string) => {
+    const k = sev?.toLowerCase();
+    if (k === "critical" || k === "high" || k === "medium" || k === "low" || k === "info") {
+      return tSeverity(k);
+    }
+    return sev;
+  };
   const [mounted, setMounted] = useState(false);
   const [dashboard, setDashboard] = useState<CloudDashboard | null>(null);
   const [connections, setConnections] = useState<CloudConnection[]>([]);
@@ -579,22 +588,23 @@ export default function CloudNativePage() {
   const getSeverityColor = (severity: string) => {
     switch (severity?.toLowerCase()) {
       case "critical":
-        return "text-red-700 bg-red-50 dark:text-red-300 dark:bg-red-900/30";
+        return "text-severity-critical-fg bg-severity-critical-bg";
       case "high":
-        return "text-orange-700 bg-orange-50 dark:text-orange-300 dark:bg-orange-900/30";
+        return "text-severity-high-fg bg-severity-high-bg";
       case "medium":
         return "text-yellow-600 bg-yellow-50 dark:bg-yellow-900/30";
       default:
-        return "text-blue-600 bg-blue-50 dark:bg-blue-900/30";
+        return "text-blue-600 bg-status-investigating-bg";
     }
   };
 
   const getSeverityBadge = (severity: string) => {
     const colors: Record<string, string> = {
-      CRITICAL: "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300",
-      HIGH: "bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-300",
-      MEDIUM: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300",
-      LOW: "bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300",
+      CRITICAL:
+        "bg-severity-critical-bg text-severity-critical-fg border border-severity-critical-border",
+      HIGH: "bg-severity-high-bg text-severity-high-fg border border-severity-high-border",
+      MEDIUM: "bg-severity-medium-bg text-severity-medium-fg border border-severity-medium-border",
+      LOW: "bg-severity-info-bg text-severity-info-fg border border-severity-info-border",
     };
     return `px-2 py-0.5 rounded text-xs font-medium ${colors[severity?.toUpperCase()] || colors.LOW}`;
   };
@@ -602,13 +612,13 @@ export default function CloudNativePage() {
   if (!mounted) return null;
 
   return (
-    <div className="min-h-screen bg-surface-card dark:bg-gray-900">
+    <div className="min-h-screen bg-surface-ground">
       <PageHeader title={t("title")} subtitle={t("subtitle")} />
 
       <main className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         {/* Demo data notice: K8s/cloud insights come from sample data until
             cluster/cloud integrations are configured; Trivy & Falco are real */}
-        <div className="rounded-lg border border-amber-300 bg-amber-50 dark:border-amber-700 dark:bg-amber-900/30 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
+        <div className="rounded-lg border border-status-pending-border bg-status-pending-bg px-4 py-3 text-sm text-status-pending-fg">
           {t("demoNotice")}
         </div>
 
@@ -618,18 +628,18 @@ export default function CloudNativePage() {
             {/* 1. Connected Clusters */}
             <div
               onClick={() => openClusterModal()}
-              className="bg-white dark:bg-surface-card rounded-xl p-4 shadow-sm border border-border-subtle dark:border-border-strong hover:border-blue-500 hover:shadow-md transition-all cursor-pointer group"
+              className="bg-surface-card rounded-xl p-4 shadow-sm border border-border-subtle hover:border-blue-500 hover:shadow-md transition-all cursor-pointer group"
             >
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-text-tertiary dark:text-text-muted">
+                <span className="text-xs font-semibold uppercase tracking-wider text-text-tertiary">
                   {t("connectedClusters")}
                 </span>
                 <Server className="w-5 h-5 text-blue-500 group-hover:scale-110 transition-transform" />
               </div>
-              <p className="text-2xl font-bold text-text-primary dark:text-white">
-                {dashboard.overview?.connected_clusters ?? 2}
+              <p className="text-2xl font-bold text-text-primary">
+                {dashboard.overview?.connected_clusters ?? 0}
               </p>
-              <p className="text-xs text-blue-600 dark:text-blue-400 mt-2 flex items-center gap-1 group-hover:underline">
+              <p className="text-xs text-status-investigating-fg mt-2 flex items-center gap-1 group-hover:underline">
                 {t("clickToViewDetails")} <ChevronRight className="w-3 h-3" />
               </p>
             </div>
@@ -640,18 +650,18 @@ export default function CloudNativePage() {
                 setActiveTab("containers");
                 loadContainers({ page: 1 });
               }}
-              className="bg-white dark:bg-surface-card rounded-xl p-4 shadow-sm border border-border-subtle dark:border-border-strong hover:border-emerald-500 hover:shadow-md transition-all cursor-pointer group"
+              className="bg-surface-card rounded-xl p-4 shadow-sm border border-border-subtle hover:border-emerald-500 hover:shadow-md transition-all cursor-pointer group"
             >
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-text-tertiary dark:text-text-muted">
+                <span className="text-xs font-semibold uppercase tracking-wider text-text-tertiary">
                   {t("totalContainers")}
                 </span>
                 <Container className="w-5 h-5 text-emerald-500 group-hover:scale-110 transition-transform" />
               </div>
-              <p className="text-2xl font-bold text-text-primary dark:text-white">
+              <p className="text-2xl font-bold text-text-primary">
                 {dashboard.overview?.total_containers ?? 45}
               </p>
-              <p className="text-xs text-emerald-700 dark:text-emerald-400 mt-2 flex items-center gap-1 group-hover:underline">
+              <p className="text-xs text-status-active-fg mt-2 flex items-center gap-1 group-hover:underline">
                 {t("clickToViewContainers")} <ChevronRight className="w-3 h-3" />
               </p>
             </div>
@@ -659,18 +669,18 @@ export default function CloudNativePage() {
             {/* 3. Vulnerable Images */}
             <div
               onClick={() => setActiveTab("trivy")}
-              className="bg-white dark:bg-surface-card rounded-xl p-4 shadow-sm border border-border-subtle dark:border-border-strong hover:border-amber-500 hover:shadow-md transition-all cursor-pointer group"
+              className="bg-surface-card rounded-xl p-4 shadow-sm border border-border-subtle hover:border-amber-500 hover:shadow-md transition-all cursor-pointer group"
             >
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-text-tertiary dark:text-text-muted">
+                <span className="text-xs font-semibold uppercase tracking-wider text-text-tertiary">
                   {t("vulnerableImages")}
                 </span>
                 <AlertTriangle className="w-5 h-5 text-amber-500 group-hover:scale-110 transition-transform" />
               </div>
-              <p className="text-2xl font-bold text-amber-600 dark:text-amber-400">
+              <p className="text-2xl font-bold text-status-pending-fg">
                 {dashboard.overview?.vulnerable_images ?? 8}
               </p>
-              <p className="text-xs text-amber-700 dark:text-amber-400 mt-2 flex items-center gap-1 group-hover:underline">
+              <p className="text-xs text-status-pending-fg mt-2 flex items-center gap-1 group-hover:underline">
                 {t("clickToScan")} <ChevronRight className="w-3 h-3" />
               </p>
             </div>
@@ -678,10 +688,10 @@ export default function CloudNativePage() {
             {/* 4. Cloud Providers */}
             <div
               onClick={() => openCloudModal("aws")}
-              className="bg-white dark:bg-surface-card rounded-xl p-4 shadow-sm border border-border-subtle dark:border-border-strong hover:border-sky-500 hover:shadow-md transition-all cursor-pointer group"
+              className="bg-surface-card rounded-xl p-4 shadow-sm border border-border-subtle hover:border-sky-500 hover:shadow-md transition-all cursor-pointer group"
             >
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-text-tertiary dark:text-text-muted">
+                <span className="text-xs font-semibold uppercase tracking-wider text-text-tertiary">
                   {t("cloudProviders")}
                 </span>
                 <Cloud className="w-5 h-5 text-sky-500 group-hover:scale-110 transition-transform" />
@@ -697,18 +707,18 @@ export default function CloudNativePage() {
             {/* 5. Falco Today Stats */}
             <div
               onClick={() => setActiveTab("falco")}
-              className="bg-white dark:bg-surface-card rounded-xl p-4 shadow-sm border border-border-subtle dark:border-border-strong hover:border-purple-500 hover:shadow-md transition-all cursor-pointer group"
+              className="bg-surface-card rounded-xl p-4 shadow-sm border border-border-subtle hover:border-purple-500 hover:shadow-md transition-all cursor-pointer group"
             >
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-text-tertiary dark:text-text-muted">
+                <span className="text-xs font-semibold uppercase tracking-wider text-text-tertiary">
                   {t("falcoAlertsToday")}
                 </span>
                 <Activity className="w-5 h-5 text-purple-500 group-hover:scale-110 transition-transform" />
               </div>
-              <p className="text-2xl font-bold text-text-primary dark:text-white">
+              <p className="text-2xl font-bold text-text-primary">
                 {falcoStats?.today_total ?? "—"}
               </p>
-              <p className="text-xs text-purple-600 dark:text-purple-400 mt-2 flex items-center gap-1 group-hover:underline">
+              <p className="text-xs text-ai-fg mt-2 flex items-center gap-1 group-hover:underline">
                 {t("clickToViewDetails")} <ChevronRight className="w-3 h-3" />
               </p>
             </div>
@@ -716,18 +726,18 @@ export default function CloudNativePage() {
             {/* 6. Falco High/Critical */}
             <div
               onClick={() => setActiveTab("falco")}
-              className="bg-white dark:bg-surface-card rounded-xl p-4 shadow-sm border border-border-subtle dark:border-border-strong hover:border-red-500 hover:shadow-md transition-all cursor-pointer group"
+              className="bg-surface-card rounded-xl p-4 shadow-sm border border-border-subtle hover:border-red-500 hover:shadow-md transition-all cursor-pointer group"
             >
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-text-tertiary dark:text-text-muted">
+                <span className="text-xs font-semibold uppercase tracking-wider text-text-tertiary">
                   {t("falcoHighCritical")}
                 </span>
                 <AlertTriangle className="w-5 h-5 text-red-500 group-hover:scale-110 transition-transform" />
               </div>
-              <p className="text-2xl font-bold text-red-600 dark:text-red-400">
+              <p className="text-2xl font-bold text-severity-critical-fg">
                 {falcoStats?.today_high_critical ?? "—"}
               </p>
-              <p className="text-xs text-red-600 dark:text-red-400 mt-2 flex items-center gap-1 group-hover:underline">
+              <p className="text-xs text-severity-critical-fg mt-2 flex items-center gap-1 group-hover:underline">
                 {t("clickToViewDetails")} <ChevronRight className="w-3 h-3" />
               </p>
             </div>
@@ -735,7 +745,7 @@ export default function CloudNativePage() {
         )}
 
         {/* Tab Navigation */}
-        <div className="flex gap-2 mb-6 border-b border-border-subtle dark:border-border-strong overflow-x-auto">
+        <div className="flex gap-2 mb-6 border-b border-border-subtle overflow-x-auto">
           {(["overview", "containers", "trivy", "falco"] as const).map((tab) => (
             <button
               key={tab}
@@ -747,7 +757,7 @@ export default function CloudNativePage() {
               }}
               className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${
                 activeTab === tab
-                  ? "border-blue-500 text-blue-600 dark:text-blue-400 font-semibold"
+                  ? "border-blue-500 text-status-investigating-fg font-semibold"
                   : "border-transparent text-text-tertiary hover:text-text-secondary dark:text-text-muted dark:hover:text-text-muted"
               }`}
             >
@@ -771,9 +781,9 @@ export default function CloudNativePage() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="lg:col-span-2">
               {dashboard && (
-                <div className="bg-white dark:bg-surface-card rounded-xl shadow-sm border border-border-subtle dark:border-border-strong mb-6">
-                  <div className="p-4 border-b border-border-subtle dark:border-border-strong">
-                    <h2 className="text-lg font-semibold text-text-primary dark:text-white flex items-center gap-2">
+                <div className="bg-surface-card rounded-xl shadow-sm border border-border-subtle mb-6">
+                  <div className="p-4 border-b border-border-subtle">
+                    <h2 className="text-lg font-semibold text-text-primary flex items-center gap-2">
                       <Shield className="w-5 h-5 text-blue-500" />
                       {t("securityOverview")}
                     </h2>
@@ -840,20 +850,20 @@ export default function CloudNativePage() {
                       title={t("clickToViewReport")}
                     >
                       <div className="flex items-center justify-between mb-2">
-                        <span className="font-medium text-text-primary dark:text-white flex items-center gap-2">
+                        <span className="font-medium text-text-primary flex items-center gap-2">
                           <CheckCircle className="w-4 h-4 text-green-500" />
                           {t("cisCompliance")}
                         </span>
                         <div className="flex items-center gap-2">
-                          <span className="text-lg font-bold text-green-700 dark:text-green-400">
+                          <span className="text-lg font-bold text-status-active-fg">
                             {dashboard.compliance?.cis_benchmark ?? 0}%
                           </span>
-                          <span className="text-xs text-green-700 dark:text-green-400 flex items-center gap-1 group-hover:underline">
+                          <span className="text-xs text-status-active-fg flex items-center gap-1 group-hover:underline">
                             {t("clickToViewReport")} <ExternalLink className="w-3 h-3" />
                           </span>
                         </div>
                       </div>
-                      <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2">
+                      <div className="w-full bg-surface-hover rounded-full h-2">
                         <div
                           className="bg-green-500 h-2 rounded-full transition-all"
                           style={{ width: `${dashboard.compliance?.cis_benchmark ?? 0}%` }}
@@ -879,19 +889,17 @@ export default function CloudNativePage() {
               )}
 
               {/* Quick Actions */}
-              <div className="bg-white dark:bg-surface-card rounded-xl shadow-sm border border-border-subtle dark:border-border-strong">
-                <div className="p-4 border-b border-border-subtle dark:border-border-strong">
-                  <h2 className="text-lg font-semibold text-text-primary dark:text-white">
-                    {t("quickActions")}
-                  </h2>
+              <div className="bg-surface-card rounded-xl shadow-sm border border-border-subtle">
+                <div className="p-4 border-b border-border-subtle">
+                  <h2 className="text-lg font-semibold text-text-primary">{t("quickActions")}</h2>
                 </div>
                 <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
                   <button
                     onClick={() => setActiveTab("trivy")}
-                    className="p-4 border-2 border-dashed border-border-subtle dark:border-gray-600 rounded-lg hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors text-left group"
+                    className="p-4 border-2 border-dashed border-border-default rounded-lg hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors text-left group"
                   >
                     <Scan className="w-8 h-8 text-blue-500 mb-2 group-hover:scale-110 transition-transform" />
-                    <h3 className="font-medium text-text-primary dark:text-white flex items-center gap-1">
+                    <h3 className="font-medium text-text-primary flex items-center gap-1">
                       {t("scanImage")}{" "}
                       <ChevronRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />
                     </h3>
@@ -903,7 +911,7 @@ export default function CloudNativePage() {
                     className="p-4 border-2 border-dashed border-border-subtle rounded-xl hover:border-accent-500 hover:bg-accent-500/10 transition-colors text-left group"
                   >
                     <Server className="w-8 h-8 text-green-500 mb-2 group-hover:scale-110 transition-transform" />
-                    <h3 className="font-medium text-text-primary dark:text-white flex items-center gap-1">
+                    <h3 className="font-medium text-text-primary flex items-center gap-1">
                       {t("scanKubernetes")}{" "}
                       <ChevronRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />
                     </h3>
@@ -917,8 +925,8 @@ export default function CloudNativePage() {
 
             {/* Sidebar */}
             <div className="space-y-6">
-              <div className="bg-white dark:bg-surface-card rounded-xl shadow-sm border border-border-subtle dark:border-border-strong p-4">
-                <h3 className="font-semibold text-text-primary dark:text-white mb-4">
+              <div className="bg-surface-card rounded-xl shadow-sm border border-border-subtle p-4">
+                <h3 className="font-semibold text-text-primary mb-4">
                   {t("cloudConnectionStatus")}
                 </h3>
                 <div className="space-y-2">
@@ -926,7 +934,7 @@ export default function CloudNativePage() {
                     { key: "aws", name: "AWS" },
                     { key: "azure", name: "Azure" },
                     { key: "gcp", name: "GCP" },
-                    { key: "alicloud", name: "AliCloud" },
+                    { key: "alicloud", name: t("alicloud") },
                   ].map((provider) => {
                     const connected = connections.some((c) => c.provider === provider.key);
                     return (
@@ -957,8 +965,8 @@ export default function CloudNativePage() {
               </div>
 
               {dashboard && dashboard.recent_vulnerabilities.length > 0 && (
-                <div className="bg-white dark:bg-surface-card rounded-xl shadow-sm border border-border-subtle dark:border-border-strong p-4">
-                  <h3 className="font-semibold text-text-primary dark:text-white mb-4 flex items-center justify-between">
+                <div className="bg-surface-card rounded-xl shadow-sm border border-border-subtle p-4">
+                  <h3 className="font-semibold text-text-primary mb-4 flex items-center justify-between">
                     <span>{t("recentVulnerabilities")}</span>
                     <span className="text-xs text-text-muted font-normal">
                       {t("clickToRescan")}
@@ -972,7 +980,7 @@ export default function CloudNativePage() {
                           setImageInput(vuln.image);
                           setActiveTab("trivy");
                         }}
-                        className="p-3 bg-red-50 dark:bg-red-900/20 rounded-lg border border-red-200 dark:border-red-800 cursor-pointer hover:border-red-400 hover:shadow-sm transition-all group"
+                        className="p-3 bg-severity-critical-bg rounded-lg border border-severity-critical-border cursor-pointer hover:border-red-400 hover:shadow-sm transition-all group"
                         title={t("clickToScan")}
                       >
                         <div className="flex items-center justify-between mb-1">
@@ -983,7 +991,7 @@ export default function CloudNativePage() {
                           <span
                             className={`px-2 py-0.5 rounded text-xs font-medium ${getSeverityColor(vuln.severity)}`}
                           >
-                            {vuln.severity}
+                            {formatSeverityLabel(vuln.severity)}
                           </span>
                         </div>
                         <p className="text-sm text-red-700 dark:text-red-300">{vuln.cve}</p>
@@ -1022,19 +1030,17 @@ export default function CloudNativePage() {
                 className={`p-3.5 rounded-xl border text-left transition-all ${
                   containerStatusFilter === "all"
                     ? "bg-blue-50/80 border-blue-500 dark:bg-blue-900/30 dark:border-blue-400 ring-2 ring-blue-500/20"
-                    : "bg-white dark:bg-surface-card border-border-subtle dark:border-border-strong hover:border-border-subtle"
+                    : "bg-surface-card border-border-subtle hover:border-border-subtle"
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-text-tertiary dark:text-text-muted font-medium">
+                  <span className="text-xs text-text-tertiary font-medium">
                     {t("allContainerAssets")}
                   </span>
                   <Container className="w-4 h-4 text-blue-500" />
                 </div>
-                <p className="text-2xl font-bold text-text-primary dark:text-white mt-1">
-                  {containersStats.total}
-                </p>
-                <p className="text-[11px] text-text-tertiary dark:text-text-muted mt-0.5">
+                <p className="text-2xl font-bold text-text-primary mt-1">{containersStats.total}</p>
+                <p className="text-[11px] text-text-tertiary mt-0.5">
                   {t("clustersAndNamespaces")}
                 </p>
               </button>
@@ -1048,16 +1054,16 @@ export default function CloudNativePage() {
                 className={`p-3.5 rounded-xl border text-left transition-all ${
                   containerStatusFilter === "running"
                     ? "bg-emerald-50/80 border-emerald-500 dark:bg-emerald-900/30 dark:border-emerald-400 ring-2 ring-emerald-500/20"
-                    : "bg-white dark:bg-surface-card border-border-subtle dark:border-border-strong hover:border-border-subtle"
+                    : "bg-surface-card border-border-subtle hover:border-border-subtle"
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-text-tertiary dark:text-text-muted font-medium">
+                  <span className="text-xs text-text-tertiary font-medium">
                     {t("statusRunningNormal")}
                   </span>
                   <CheckCircle className="w-4 h-4 text-emerald-500" />
                 </div>
-                <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
+                <p className="text-2xl font-bold text-status-active-fg mt-1">
                   {containersStats.running}
                 </p>
                 <p className="text-[11px] text-emerald-600/80 dark:text-emerald-400/80 mt-0.5">
@@ -1074,16 +1080,16 @@ export default function CloudNativePage() {
                 className={`p-3.5 rounded-xl border text-left transition-all ${
                   containerStatusFilter === "warning"
                     ? "bg-amber-50/80 border-amber-500 dark:bg-amber-900/30 dark:border-amber-400 ring-2 ring-amber-500/20"
-                    : "bg-white dark:bg-surface-card border-border-subtle dark:border-border-strong hover:border-border-subtle"
+                    : "bg-surface-card border-border-subtle hover:border-border-subtle"
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-text-tertiary dark:text-text-muted font-medium">
+                  <span className="text-xs text-text-tertiary font-medium">
                     {t("statusAbnormalWarning")}
                   </span>
                   <AlertTriangle className="w-4 h-4 text-amber-500" />
                 </div>
-                <p className="text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">
+                <p className="text-2xl font-bold text-status-pending-fg mt-1">
                   {containersStats.warning}
                 </p>
                 <p className="text-[11px] text-amber-600/80 dark:text-amber-400/80 mt-0.5">
@@ -1100,11 +1106,11 @@ export default function CloudNativePage() {
                 className={`p-3.5 rounded-xl border text-left transition-all ${
                   containerStatusFilter === "terminated"
                     ? "bg-surface-hover border-gray-500 dark:bg-surface-active/50 dark:border-gray-400 ring-2 ring-gray-500/20"
-                    : "bg-white dark:bg-surface-card border-border-subtle dark:border-border-strong hover:border-border-subtle"
+                    : "bg-surface-card border-border-subtle hover:border-border-subtle"
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-text-tertiary dark:text-text-muted font-medium">
+                  <span className="text-xs text-text-tertiary font-medium">
                     {t("statusTerminated")}
                   </span>
                   <XCircle className="w-4 h-4 text-text-muted" />
@@ -1112,9 +1118,7 @@ export default function CloudNativePage() {
                 <p className="text-2xl font-bold text-text-secondary dark:text-text-muted mt-1">
                   {containersStats.terminated}
                 </p>
-                <p className="text-[11px] text-text-tertiary dark:text-text-muted mt-0.5">
-                  {t("completedBatchTasks")}
-                </p>
+                <p className="text-[11px] text-text-tertiary mt-0.5">{t("completedBatchTasks")}</p>
               </button>
 
               <button
@@ -1123,15 +1127,15 @@ export default function CloudNativePage() {
                   setContainerPage(1);
                   loadContainers({ search: "vuln", page: 1 });
                 }}
-                className="p-3.5 rounded-xl border text-left transition-all bg-white dark:bg-surface-card border-border-subtle dark:border-border-strong hover:border-red-400 group"
+                className="p-3.5 rounded-xl border text-left transition-all bg-surface-card border-border-subtle hover:border-red-400 group"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-text-tertiary dark:text-text-muted font-medium">
+                  <span className="text-xs text-text-tertiary font-medium">
                     {t("hasKnownVulnerabilities")}
                   </span>
                   <Shield className="w-4 h-4 text-red-500 group-hover:scale-110 transition-transform" />
                 </div>
-                <p className="text-2xl font-bold text-red-600 dark:text-red-400 mt-1">
+                <p className="text-2xl font-bold text-severity-critical-fg mt-1">
                   {containersStats.vulnerable}
                 </p>
                 <p className="text-[11px] text-red-500/80 dark:text-red-400/80 mt-0.5">
@@ -1141,7 +1145,7 @@ export default function CloudNativePage() {
             </div>
 
             {/* 2. Search & Filters Bar */}
-            <div className="bg-white dark:bg-surface-card rounded-xl shadow-sm border border-border-subtle dark:border-border-strong p-4">
+            <div className="bg-surface-card rounded-xl shadow-sm border border-border-subtle p-4">
               <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
                 {/* Search input */}
                 <div className="relative flex-1">
@@ -1155,7 +1159,7 @@ export default function CloudNativePage() {
                       loadContainers({ search: e.target.value, page: 1 });
                     }}
                     placeholder={t("searchContainers")}
-                    className="w-full pl-10 pr-9 py-2 bg-surface-card dark:bg-surface-active border border-border-subtle dark:border-gray-600 rounded-lg text-sm text-text-primary dark:text-white placeholder-gray-400 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                    className="w-full pl-10 pr-9 py-2 bg-surface-card dark:bg-surface-active border border-border-default rounded-lg text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-border-focus focus:ring-1 focus:ring-blue-500"
                   />
                   {containerSearch && (
                     <button
@@ -1181,7 +1185,7 @@ export default function CloudNativePage() {
                       setContainerPage(1);
                       loadContainers({ status: e.target.value, page: 1 });
                     }}
-                    className="px-3 py-2 bg-surface-card dark:bg-surface-active border border-border-subtle dark:border-gray-600 rounded-lg text-xs text-text-secondary focus:outline-none focus:border-blue-500"
+                    className="px-3 py-2 bg-surface-card dark:bg-surface-active border border-border-default rounded-lg text-xs text-text-secondary focus:outline-none focus:border-border-focus"
                   >
                     <option value="all">{t("allStatuses")}</option>
                     <option value="running">{t("running")}</option>
@@ -1197,7 +1201,7 @@ export default function CloudNativePage() {
                       setContainerPage(1);
                       loadContainers({ namespace: e.target.value, page: 1 });
                     }}
-                    className="px-3 py-2 bg-surface-card dark:bg-surface-active border border-border-subtle dark:border-gray-600 rounded-lg text-xs text-text-secondary focus:outline-none focus:border-blue-500"
+                    className="px-3 py-2 bg-surface-card dark:bg-surface-active border border-border-default rounded-lg text-xs text-text-secondary focus:outline-none focus:border-border-focus"
                   >
                     <option value="">{t("allNamespaces")}</option>
                     <option value="production">production</option>
@@ -1216,7 +1220,7 @@ export default function CloudNativePage() {
                       setContainerPage(1);
                       loadContainers({ cluster: e.target.value, page: 1 });
                     }}
-                    className="px-3 py-2 bg-surface-card dark:bg-surface-active border border-border-subtle dark:border-gray-600 rounded-lg text-xs text-text-secondary focus:outline-none focus:border-blue-500"
+                    className="px-3 py-2 bg-surface-card dark:bg-surface-active border border-border-default rounded-lg text-xs text-text-secondary focus:outline-none focus:border-border-focus"
                   >
                     <option value="">{t("allClusters")}</option>
                     <option value="k8s-prod-cluster">k8s-prod-cluster (36)</option>
@@ -1227,7 +1231,7 @@ export default function CloudNativePage() {
                   <button
                     onClick={() => loadContainers({ page: containerPage })}
                     disabled={loadingContainers}
-                    className="p-2 border border-border-subtle dark:border-gray-600 rounded-lg hover:bg-surface-card dark:hover:bg-surface-active text-text-secondary dark:text-text-muted transition-colors"
+                    className="p-2 border border-border-default rounded-lg hover:bg-surface-card dark:hover:bg-surface-active text-text-secondary dark:text-text-muted transition-colors"
                     title={t("refreshList")}
                   >
                     <RefreshCw
@@ -1239,14 +1243,12 @@ export default function CloudNativePage() {
             </div>
 
             {/* 3. Containers Table */}
-            <div className="bg-white dark:bg-surface-card rounded-xl shadow-sm border border-border-subtle dark:border-border-strong overflow-hidden">
-              <div className="px-6 py-4 border-b border-border-subtle dark:border-border-strong flex items-center justify-between">
+            <div className="bg-surface-card rounded-xl shadow-sm border border-border-subtle overflow-hidden">
+              <div className="px-6 py-4 border-b border-border-subtle flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Container className="w-5 h-5 text-emerald-500" />
-                  <h3 className="font-semibold text-text-primary dark:text-white">
-                    {t("containersList")}
-                  </h3>
-                  <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300 rounded-full text-xs font-semibold">
+                  <h3 className="font-semibold text-text-primary">{t("containersList")}</h3>
+                  <span className="px-2 py-0.5 bg-status-active-bg text-status-active-fg rounded-full text-xs font-semibold">
                     {t("instancesCount", { count: containers.length })}
                   </span>
                 </div>
@@ -1258,7 +1260,7 @@ export default function CloudNativePage() {
                 {/* Overlay loading indicator during pagination or filter refresh */}
                 {loadingContainers && containers.length > 0 && (
                   <div className="absolute inset-0 bg-white/60 dark:bg-surface-card/60 z-10 flex items-center justify-center backdrop-blur-[1px] transition-all">
-                    <div className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-surface-card border border-border-subtle dark:border-border-strong shadow-md rounded-lg text-xs font-medium text-text-secondary">
+                    <div className="flex items-center gap-2 px-4 py-2 bg-surface-card border border-border-subtle shadow-md rounded-lg text-xs font-medium text-text-secondary">
                       <div className="w-4 h-4 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
                       <span>{t("loadingPage", { page: containerPage })}</span>
                     </div>
@@ -1279,7 +1281,7 @@ export default function CloudNativePage() {
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>
-                        <tr className="bg-surface-card/80 dark:bg-gray-750/80 text-text-tertiary dark:text-text-muted border-b border-border-subtle dark:border-border-strong">
+                        <tr className="bg-surface-ground text-text-tertiary border-b border-border-subtle">
                           <th className="py-3 px-4 font-semibold">{t("containerName")}</th>
                           <th className="py-3 px-3 font-semibold">{t("status")}</th>
                           <th className="py-3 px-3 font-semibold">{t("colClusterNamespace")}</th>
@@ -1290,7 +1292,7 @@ export default function CloudNativePage() {
                           <th className="py-3 px-4 font-semibold text-right">{t("colActions")}</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-gray-100 dark:divide-gray-700/60">
+                      <tbody className="divide-y divide-border-subtle/60">
                         {containers.map((cnt) => (
                           <tr
                             key={cnt.id}
@@ -1300,7 +1302,7 @@ export default function CloudNativePage() {
                             {/* Container Name & ID */}
                             <td className="py-3 px-4">
                               <div className="flex items-center gap-2">
-                                <span className="font-semibold text-text-primary dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                                <span className="font-semibold text-text-primary group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
                                   {cnt.name}
                                 </span>
                               </div>
@@ -1314,13 +1316,13 @@ export default function CloudNativePage() {
                             {/* Status */}
                             <td className="py-3 px-3 whitespace-nowrap">
                               {cnt.status === "running" ? (
-                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-status-active-bg text-status-active-fg">
                                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                                   {t("running")}
                                 </span>
                               ) : cnt.status === "warning" ? (
                                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
-                                  <AlertTriangle className="w-3 h-3 text-amber-600 dark:text-amber-400" />
+                                  <AlertTriangle className="w-3 h-3 text-status-pending-fg" />
                                   {cnt.state_reason || t("warning")}
                                 </span>
                               ) : (
@@ -1351,7 +1353,8 @@ export default function CloudNativePage() {
                               </div>
                               {cnt.ports && cnt.ports.length > 0 ? (
                                 <div className="text-text-muted text-[10px] font-mono mt-0.5">
-                                  Ports: {cnt.ports.join(", ")}
+                                  {t("portsLabel")}
+                                  {cnt.ports.join(", ")}
                                 </div>
                               ) : (
                                 <div className="text-text-muted text-[10px] mt-0.5">
@@ -1364,7 +1367,7 @@ export default function CloudNativePage() {
                             <td className="py-3 px-3">
                               <div className="flex flex-wrap gap-1">
                                 {cnt.privileged ? (
-                                  <span className="px-1.5 py-0.5 rounded bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300 text-[10px] font-semibold flex items-center gap-0.5">
+                                  <span className="px-1.5 py-0.5 rounded bg-severity-critical-bg text-severity-critical-fg border border-severity-critical-border text-[10px] font-semibold flex items-center gap-0.5">
                                     <AlertTriangle className="w-2.5 h-2.5" />{" "}
                                     {t("privilegedContainer")}
                                   </span>
@@ -1375,7 +1378,7 @@ export default function CloudNativePage() {
                                 )}
 
                                 {cnt.run_as_root ? (
-                                  <span className="px-1.5 py-0.5 rounded bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-300 text-[10px] font-medium">
+                                  <span className="px-1.5 py-0.5 rounded bg-severity-high-bg text-severity-high-fg border border-severity-high-border text-[10px] font-medium">
                                     {t("runsAsRoot")}
                                   </span>
                                 ) : (
@@ -1400,14 +1403,14 @@ export default function CloudNativePage() {
                                     e.stopPropagation();
                                     scanContainerFromList(cnt.image);
                                   }}
-                                  className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300 hover:bg-red-200 transition-colors flex items-center gap-1"
+                                  className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-severity-critical-bg text-severity-critical-fg border border-severity-critical-border hover:bg-red-200 transition-colors flex items-center gap-1"
                                   title={t("clickToScanImage")}
                                 >
                                   <AlertTriangle className="w-3 h-3" />
                                   {t("vulnCount", { count: cnt.vulnerabilities_count })}
                                 </button>
                               ) : (
-                                <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 text-[11px]">
+                                <span className="inline-flex items-center gap-1 text-status-active-fg text-[11px]">
                                   <CheckCircle className="w-3 h-3" />
                                   {t("secure")}
                                 </span>
@@ -1428,7 +1431,7 @@ export default function CloudNativePage() {
                               <div className="flex items-center justify-end gap-2">
                                 <button
                                   onClick={() => openContainerInspector(cnt.id)}
-                                  className="px-2.5 py-1 bg-surface-hover hover:bg-blue-50 text-text-secondary hover:text-blue-600 dark:bg-surface-active dark:hover:bg-gray-600 rounded text-xs font-medium transition-colors flex items-center gap-1"
+                                  className="px-2.5 py-1 bg-surface-hover hover:bg-blue-50 text-text-secondary hover:text-blue-600 dark:bg-surface-active hover:bg-surface-active rounded text-xs font-medium transition-colors flex items-center gap-1"
                                 >
                                   <Info className="w-3 h-3" />
                                   {t("viewDetails")}
@@ -1452,7 +1455,7 @@ export default function CloudNativePage() {
               </div>
 
               {/* Pagination Controls */}
-              <div className="px-6 py-3.5 border-t border-border-subtle dark:border-border-strong bg-surface-card/70 dark:bg-surface-card/60 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-text-secondary dark:text-text-muted">
+              <div className="px-6 py-3.5 border-t border-border-subtle bg-surface-card/70 dark:bg-surface-card/60 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-text-secondary dark:text-text-muted">
                 <div className="flex items-center gap-3">
                   <span>
                     {t("showingPagination", {
@@ -1470,7 +1473,7 @@ export default function CloudNativePage() {
                     )}
                   </span>
 
-                  <div className="flex items-center gap-1.5 border-l border-border-subtle dark:border-border-strong pl-3">
+                  <div className="flex items-center gap-1.5 border-l border-border-subtle pl-3">
                     <span className="text-text-tertiary">{t("perPage")}:</span>
                     <select
                       value={containerPageSize}
@@ -1480,7 +1483,7 @@ export default function CloudNativePage() {
                         setContainerPage(1);
                         loadContainers({ page: 1, pageSize: newSize });
                       }}
-                      className="px-2 py-1 bg-white dark:bg-surface-active border border-border-subtle dark:border-gray-600 rounded text-xs text-text-secondary focus:outline-none focus:border-blue-500 cursor-pointer"
+                      className="px-2 py-1 bg-surface-card border border-border-default rounded text-xs text-text-secondary focus:outline-none focus:border-border-focus cursor-pointer"
                     >
                       <option value={10}>{t("itemsPerPage", { count: 10 })}</option>
                       <option value={20}>{t("itemsPerPage", { count: 20 })}</option>
@@ -1501,7 +1504,7 @@ export default function CloudNativePage() {
                       }
                     }}
                     disabled={containerPage <= 1 || loadingContainers}
-                    className="px-2.5 py-1.5 rounded border border-border-subtle dark:border-gray-600 bg-white dark:bg-surface-active text-text-secondary hover:bg-surface-card dark:hover:bg-gray-600 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 transition-colors"
+                    className="px-2.5 py-1.5 rounded border border-border-default bg-surface-card text-text-secondary hover:bg-surface-card hover:bg-surface-active disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 transition-colors"
                     title={t("prevPage")}
                   >
                     <ChevronLeft className="w-3.5 h-3.5" />
@@ -1541,7 +1544,7 @@ export default function CloudNativePage() {
                           className={`min-w-[28px] h-7 px-2 rounded text-xs font-medium transition-colors ${
                             containerPage === p
                               ? "bg-blue-600 text-white font-semibold shadow-sm"
-                              : "bg-white dark:bg-surface-active border border-border-subtle dark:border-gray-600 text-text-secondary hover:bg-surface-card dark:hover:bg-gray-600"
+                              : "bg-surface-card border border-border-default text-text-secondary hover:bg-surface-card hover:bg-surface-active"
                           }`}
                         >
                           {p}
@@ -1561,7 +1564,7 @@ export default function CloudNativePage() {
                       }
                     }}
                     disabled={containerPage >= containerTotalPages || loadingContainers}
-                    className="px-2.5 py-1.5 rounded border border-border-subtle dark:border-gray-600 bg-white dark:bg-surface-active text-text-secondary hover:bg-surface-card dark:hover:bg-gray-600 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 transition-colors"
+                    className="px-2.5 py-1.5 rounded border border-border-default bg-surface-card text-text-secondary hover:bg-surface-card hover:bg-surface-active disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 transition-colors"
                     title={t("nextPage")}
                   >
                     <span>{t("nextPage")}</span>
@@ -1577,8 +1580,8 @@ export default function CloudNativePage() {
         {activeTab === "trivy" && (
           <div className="space-y-6">
             {/* Scan Input */}
-            <div className="bg-white dark:bg-surface-card rounded-xl shadow-sm border border-border-subtle dark:border-border-strong p-6">
-              <h2 className="text-lg font-semibold text-text-primary dark:text-white mb-4 flex items-center gap-2">
+            <div className="bg-surface-card rounded-xl shadow-sm border border-border-subtle p-6">
+              <h2 className="text-lg font-semibold text-text-primary mb-4 flex items-center gap-2">
                 <Scan className="w-5 h-5 text-blue-500" />
                 {t("imageScanning")} — Trivy
               </h2>
@@ -1589,7 +1592,7 @@ export default function CloudNativePage() {
                     value={imageInput}
                     onChange={(e) => setImageInput(e.target.value)}
                     placeholder="nginx:1.21, alpine:latest, python:3.11-slim..."
-                    className="w-full px-4 py-2.5 border border-border-subtle dark:border-gray-600 rounded-lg bg-white dark:bg-surface-active text-text-primary dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    className="w-full px-4 py-2.5 border border-border-default rounded-lg bg-surface-card text-text-primary focus:ring-2 focus:ring-blue-500 focus:border-border-focus"
                     onKeyDown={(e) => e.key === "Enter" && scanContainer()}
                   />
                 </div>
@@ -1612,7 +1615,7 @@ export default function CloudNativePage() {
                 </button>
               </div>
               {scanError && (
-                <div className="mt-3 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-300 text-sm flex items-center gap-2">
+                <div className="mt-3 p-3 bg-severity-critical-bg border border-severity-critical-border rounded-lg text-red-700 dark:text-red-300 text-sm flex items-center gap-2">
                   <XCircle className="w-4 h-4 flex-shrink-0" />
                   {scanError}
                 </div>
@@ -1645,22 +1648,20 @@ export default function CloudNativePage() {
                   ].map(({ label, count, color }) => (
                     <div
                       key={label}
-                      className={`bg-white dark:bg-surface-card rounded-lg p-4 shadow-sm border border-${color}-200 dark:border-${color}-800 text-center`}
+                      className={`bg-surface-card rounded-lg p-4 shadow-sm border border-${color}-200 dark:border-${color}-800 text-center`}
                     >
                       <p className={`text-2xl font-bold text-${color}-600 dark:text-${color}-400`}>
                         {count}
                       </p>
-                      <p className="text-xs text-text-tertiary dark:text-text-muted mt-1">
-                        {label}
-                      </p>
+                      <p className="text-xs text-text-tertiary mt-1">{label}</p>
                     </div>
                   ))}
                 </div>
 
                 {/* CVE Table */}
-                <div className="bg-white dark:bg-surface-card rounded-xl shadow-sm border border-border-subtle dark:border-border-strong overflow-hidden">
-                  <div className="p-4 border-b border-border-subtle dark:border-border-strong">
-                    <h3 className="font-semibold text-text-primary dark:text-white">
+                <div className="bg-surface-card rounded-xl shadow-sm border border-border-subtle overflow-hidden">
+                  <div className="p-4 border-b border-border-subtle">
+                    <h3 className="font-semibold text-text-primary">
                       {t("vulnerabilityDetails")} — {scanResult.image}
                     </h3>
                     <p className="text-xs text-text-tertiary mt-1">
@@ -1695,10 +1696,10 @@ export default function CloudNativePage() {
                           </th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+                      <tbody className="divide-y divide-border-subtle">
                         {scanResult.vulnerabilities.map((vuln, idx) => (
-                          <tr key={idx} className="hover:bg-surface-card dark:hover:bg-gray-750">
-                            <td className="px-4 py-3 font-mono text-xs text-blue-600 dark:text-blue-400 whitespace-nowrap">
+                          <tr key={idx} className="hover:bg-surface-hover">
+                            <td className="px-4 py-3 font-mono text-xs text-status-investigating-fg whitespace-nowrap">
                               <a
                                 href={vuln.url || `https://nvd.nist.gov/vuln/detail/${vuln.cve_id}`}
                                 target="_blank"
@@ -1716,14 +1717,12 @@ export default function CloudNativePage() {
                             <td className="px-4 py-3 font-mono text-xs text-text-secondary dark:text-text-muted">
                               {vuln.package_name}
                             </td>
-                            <td className="px-4 py-3 font-mono text-xs text-text-tertiary dark:text-text-muted">
+                            <td className="px-4 py-3 font-mono text-xs text-text-tertiary">
                               {vuln.installed_version}
                             </td>
                             <td className="px-4 py-3 font-mono text-xs">
                               {vuln.fixed_version ? (
-                                <span className="text-green-600 dark:text-green-400">
-                                  {vuln.fixed_version}
-                                </span>
+                                <span className="text-status-active-fg">{vuln.fixed_version}</span>
                               ) : (
                                 <span className="text-text-muted">—</span>
                               )}
@@ -1741,9 +1740,9 @@ export default function CloudNativePage() {
             )}
 
             {!scanResult && !scanError && (
-              <div className="bg-white dark:bg-surface-card rounded-xl shadow-sm border border-border-subtle dark:border-border-strong p-12 text-center">
+              <div className="bg-surface-card rounded-xl shadow-sm border border-border-subtle p-12 text-center">
                 <Search className="w-12 h-12 text-text-muted dark:text-text-secondary mx-auto mb-4" />
-                <p className="text-text-tertiary dark:text-text-muted">{t("enterImageToScan")}</p>
+                <p className="text-text-tertiary">{t("enterImageToScan")}</p>
                 <p className="text-xs text-text-muted dark:text-text-tertiary mt-1">
                   {t("scanExamples")}: nginx:1.21, alpine:3.18, python:3.11-slim
                 </p>
@@ -1758,28 +1757,24 @@ export default function CloudNativePage() {
             {/* Falco Stats Cards */}
             {falcoStats && (
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div className="bg-white dark:bg-surface-card rounded-xl p-6 shadow-sm border border-border-subtle dark:border-border-strong text-center">
-                  <p className="text-3xl font-bold text-text-primary dark:text-white">
-                    {falcoStats.total_alerts}
-                  </p>
+                <div className="bg-surface-card rounded-xl p-6 shadow-sm border border-border-subtle text-center">
+                  <p className="text-3xl font-bold text-text-primary">{falcoStats.total_alerts}</p>
                   <p className="text-sm text-text-tertiary mt-1">{t("totalAlerts24h")}</p>
                 </div>
-                <div className="bg-white dark:bg-surface-card rounded-xl p-6 shadow-sm border border-red-200 dark:border-red-800 text-center">
+                <div className="bg-surface-card rounded-xl p-6 shadow-sm border border-severity-critical-border text-center">
                   <p className="text-3xl font-bold text-red-600">
                     {falcoStats.severity_breakdown?.critical ?? 0}
                   </p>
                   <p className="text-sm text-red-500 mt-1">{t("critical")}</p>
                 </div>
-                <div className="bg-white dark:bg-surface-card rounded-xl p-6 shadow-sm border border-orange-200 dark:border-orange-800 text-center">
+                <div className="bg-surface-card rounded-xl p-6 shadow-sm border border-orange-200 dark:border-orange-800 text-center">
                   <p className="text-3xl font-bold text-orange-600">
                     {falcoStats.severity_breakdown?.high ?? 0}
                   </p>
                   <p className="text-sm text-orange-500 mt-1">{t("high")}</p>
                 </div>
-                <div className="bg-white dark:bg-surface-card rounded-xl p-6 shadow-sm border border-border-subtle dark:border-border-strong text-center">
-                  <p className="text-3xl font-bold text-text-primary dark:text-white">
-                    {falcoStats.today_total}
-                  </p>
+                <div className="bg-surface-card rounded-xl p-6 shadow-sm border border-border-subtle text-center">
+                  <p className="text-3xl font-bold text-text-primary">{falcoStats.today_total}</p>
                   <p className="text-sm text-text-tertiary mt-1">{t("today")}</p>
                 </div>
               </div>
@@ -1788,9 +1783,9 @@ export default function CloudNativePage() {
             {/* Top Falco Rules */}
             {falcoStats && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="bg-white dark:bg-surface-card rounded-xl shadow-sm border border-border-subtle dark:border-border-strong">
-                  <div className="p-4 border-b border-border-subtle dark:border-border-strong">
-                    <h3 className="font-semibold text-text-primary dark:text-white flex items-center gap-2">
+                <div className="bg-surface-card rounded-xl shadow-sm border border-border-subtle">
+                  <div className="p-4 border-b border-border-subtle">
+                    <h3 className="font-semibold text-text-primary flex items-center gap-2">
                       <Activity className="w-5 h-5 text-purple-500" />
                       {t("topFalcoRules")}
                     </h3>
@@ -1810,7 +1805,7 @@ export default function CloudNativePage() {
                               {item.rule}
                             </span>
                           </div>
-                          <span className="text-sm font-semibold text-text-primary dark:text-white ml-4">
+                          <span className="text-sm font-semibold text-text-primary ml-4">
                             {item.count}
                           </span>
                         </div>
@@ -1819,9 +1814,9 @@ export default function CloudNativePage() {
                   </div>
                 </div>
 
-                <div className="bg-white dark:bg-surface-card rounded-xl shadow-sm border border-border-subtle dark:border-border-strong">
-                  <div className="p-4 border-b border-border-subtle dark:border-border-strong">
-                    <h3 className="font-semibold text-text-primary dark:text-white flex items-center gap-2">
+                <div className="bg-surface-card rounded-xl shadow-sm border border-border-subtle">
+                  <div className="p-4 border-b border-border-subtle">
+                    <h3 className="font-semibold text-text-primary flex items-center gap-2">
                       <Server className="w-5 h-5 text-green-500" />
                       {t("topFalcoHosts")}
                     </h3>
@@ -1841,7 +1836,7 @@ export default function CloudNativePage() {
                               {item.hostname}
                             </span>
                           </div>
-                          <span className="text-sm font-semibold text-text-primary dark:text-white ml-4">
+                          <span className="text-sm font-semibold text-text-primary ml-4">
                             {item.count}
                           </span>
                         </div>
@@ -1854,9 +1849,9 @@ export default function CloudNativePage() {
 
             {/* Falco Config Info */}
             {!falcoStats && (
-              <div className="bg-white dark:bg-surface-card rounded-xl shadow-sm border border-border-subtle dark:border-border-strong p-12 text-center">
+              <div className="bg-surface-card rounded-xl shadow-sm border border-border-subtle p-12 text-center">
                 <Activity className="w-12 h-12 text-text-muted dark:text-text-secondary mx-auto mb-4" />
-                <p className="text-text-tertiary dark:text-text-muted">{t("falcoNotConfigured")}</p>
+                <p className="text-text-tertiary">{t("falcoNotConfigured")}</p>
                 <p className="text-xs text-text-muted dark:text-text-tertiary mt-1 max-w-md mx-auto">
                   {t("falcoSetupHint")}
                 </p>
@@ -1890,19 +1885,17 @@ export default function CloudNativePage() {
             }}
           >
             <div
-              className="bg-white dark:bg-surface-card rounded-2xl max-w-5xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-border-subtle dark:border-border-strong overflow-hidden"
+              className="bg-surface-card rounded-2xl max-w-5xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-border-subtle overflow-hidden"
               onMouseDown={(e) => e.stopPropagation()}
             >
               {/* Modal Header */}
-              <div className="p-6 border-b border-border-subtle dark:border-border-strong flex items-center justify-between bg-surface-card/50 dark:bg-gray-750">
+              <div className="p-6 border-b border-border-subtle flex items-center justify-between bg-surface-card/50 bg-surface-ground">
                 <div className="flex items-center gap-3">
-                  <div className="p-2.5 bg-blue-100 dark:bg-blue-900/40 rounded-xl text-blue-600 dark:text-blue-400">
+                  <div className="p-2.5 bg-blue-100 dark:bg-blue-900/40 rounded-xl text-status-investigating-fg">
                     <Server className="w-6 h-6" />
                   </div>
                   <div>
-                    <h2 className="text-xl font-bold text-text-primary dark:text-white">
-                      {t("clusterDetails")}
-                    </h2>
+                    <h2 className="text-xl font-bold text-text-primary">{t("clusterDetails")}</h2>
                     <p className="text-xs text-text-tertiary mt-0.5">
                       {t("clusterTopologySubtitle")}
                     </p>
@@ -1920,7 +1913,7 @@ export default function CloudNativePage() {
               <div className="p-6 overflow-y-auto space-y-6 flex-1">
                 {/* Cluster Selectors */}
                 <div>
-                  <label className="text-xs font-semibold uppercase tracking-wider text-text-tertiary dark:text-text-muted block mb-2">
+                  <label className="text-xs font-semibold uppercase tracking-wider text-text-tertiary block mb-2">
                     {t("clusterList")} ({clusters.length})
                   </label>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -1937,12 +1930,12 @@ export default function CloudNativePage() {
                             "p-4 rounded-xl border-2 transition-all cursor-pointer flex items-center justify-between",
                             isSelected
                               ? "border-blue-500 bg-blue-50/40 dark:bg-blue-900/20 shadow-sm"
-                              : "border-border-subtle dark:border-border-strong hover:border-border-subtle dark:hover:border-gray-600"
+                              : "border-border-subtle hover:border-border-subtle dark:hover:border-gray-600"
                           )}
                         >
                           <div className="space-y-1 min-w-0">
                             <div className="flex items-center gap-2">
-                              <span className="font-semibold text-text-primary dark:text-white truncate">
+                              <span className="font-semibold text-text-primary truncate">
                                 {cluster.name}
                               </span>
                               <span
@@ -1956,12 +1949,12 @@ export default function CloudNativePage() {
                                 {cluster.status === "healthy" ? t("healthy") : t("warning")}
                               </span>
                             </div>
-                            <p className="text-xs text-text-tertiary dark:text-text-muted">
+                            <p className="text-xs text-text-tertiary">
                               {cluster.provider} • {cluster.region} • {cluster.version}
                             </p>
                           </div>
                           <div className="text-right flex-shrink-0 pl-3">
-                            <p className="text-sm font-bold text-text-primary dark:text-white">
+                            <p className="text-sm font-bold text-text-primary">
                               {cluster.nodes_count} {t("nodes")} / {cluster.pods_count} Pods
                             </p>
                           </div>
@@ -1973,7 +1966,7 @@ export default function CloudNativePage() {
 
                 {/* Selected Cluster Toolbar & Actions */}
                 {selectedCluster && (
-                  <div className="bg-surface-card dark:bg-gray-750 p-4 rounded-xl border border-border-subtle dark:border-border-strong flex flex-wrap items-center justify-between gap-3">
+                  <div className="bg-surface-ground p-4 rounded-xl border border-border-subtle flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-semibold text-text-tertiary uppercase tracking-wider">
                         {t("namespace")}:
@@ -1984,7 +1977,7 @@ export default function CloudNativePage() {
                           setSelectedNamespace(e.target.value);
                           loadResources(selectedCluster.name, activeResourceType, e.target.value);
                         }}
-                        className="text-xs px-3 py-1.5 rounded-lg border border-border-subtle dark:border-gray-600 bg-white dark:bg-surface-card text-text-primary dark:text-white"
+                        className="text-xs px-3 py-1.5 rounded-lg border border-border-default bg-surface-card text-text-primary"
                       >
                         <option value="">{t("allNamespaces")}</option>
                         {selectedCluster.namespaces.map((ns) => (
@@ -2017,7 +2010,7 @@ export default function CloudNativePage() {
 
                 {/* Cluster Scan Findings Output (if scanned) */}
                 {k8sScanFindings && (
-                  <div className="p-4 bg-amber-50/50 dark:bg-amber-900/10 border border-amber-200 dark:border-amber-800/40 rounded-xl space-y-3">
+                  <div className="p-4 bg-amber-50/50 dark:bg-amber-900/10 border border-status-pending-border/40 rounded-xl space-y-3">
                     <div className="flex items-center justify-between">
                       <h3 className="text-sm font-bold text-amber-900 dark:text-amber-200 flex items-center gap-2">
                         <AlertTriangle className="w-4 h-4 text-amber-600" />
@@ -2029,22 +2022,22 @@ export default function CloudNativePage() {
                       {k8sScanFindings.map((f, idx) => (
                         <div
                           key={idx}
-                          className="p-3 bg-white dark:bg-surface-card rounded-lg border border-border-subtle dark:border-border-strong text-xs space-y-1.5"
+                          className="p-3 bg-surface-card rounded-lg border border-border-subtle text-xs space-y-1.5"
                         >
                           <div className="flex items-center justify-between">
-                            <span className="font-semibold text-text-primary dark:text-white">
+                            <span className="font-semibold text-text-primary">
                               [{f.category}] {f.title}
                             </span>
                             <span className={getSeverityBadge(f.severity)}>{f.severity}</span>
                           </div>
                           <p className="text-text-secondary dark:text-text-muted">
                             {t("resourceLabel")}{" "}
-                            <code className="font-mono text-blue-600 dark:text-blue-400">
+                            <code className="font-mono text-status-investigating-fg">
                               {f.kind}/{f.resource_name}
                             </code>{" "}
                             (ns: {f.namespace})
                           </p>
-                          <p className="text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/30 p-2 rounded">
+                          <p className="text-status-active-fg bg-emerald-50 dark:bg-emerald-950/30 p-2 rounded">
                             <strong>{t("remediationAdvise")}</strong> {f.remediation}
                           </p>
                         </div>
@@ -2056,7 +2049,7 @@ export default function CloudNativePage() {
                 {/* K8s Resource Explorer Section */}
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-semibold text-text-primary dark:text-white flex items-center gap-2">
+                    <h3 className="text-sm font-semibold text-text-primary flex items-center gap-2">
                       <Layers className="w-4 h-4 text-blue-500" />
                       {t("resourceViewer")}
                     </h3>
@@ -2074,7 +2067,7 @@ export default function CloudNativePage() {
                             className={cn(
                               "px-2.5 py-1 text-xs font-medium rounded-md transition-all capitalize",
                               activeResourceType === rtype
-                                ? "bg-white dark:bg-surface-card text-blue-600 dark:text-blue-400 shadow-sm"
+                                ? "bg-surface-card text-status-investigating-fg shadow-sm"
                                 : "text-text-secondary dark:text-text-muted hover:text-text-primary"
                             )}
                           >
@@ -2086,7 +2079,7 @@ export default function CloudNativePage() {
                   </div>
 
                   {/* Resources Table */}
-                  <div className="border border-border-subtle dark:border-border-strong rounded-xl overflow-hidden">
+                  <div className="border border-border-subtle rounded-xl overflow-hidden">
                     {loadingResources ? (
                       <div className="p-8 text-center text-xs text-text-muted flex items-center justify-center gap-2">
                         <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
@@ -2098,7 +2091,7 @@ export default function CloudNativePage() {
                       </div>
                     ) : (
                       <table className="w-full text-left text-xs">
-                        <thead className="bg-surface-card dark:bg-gray-750 text-text-secondary dark:text-text-muted border-b border-border-subtle dark:border-border-strong">
+                        <thead className="bg-surface-ground text-text-secondary dark:text-text-muted border-b border-border-subtle">
                           <tr>
                             <th className="px-4 py-2.5 font-medium">{t("resourceName")}</th>
                             <th className="px-4 py-2.5 font-medium">{t("namespace")}</th>
@@ -2106,13 +2099,10 @@ export default function CloudNativePage() {
                             <th className="px-4 py-2.5 font-medium">{t("status")}</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-gray-100 dark:divide-gray-700/60 font-mono">
+                        <tbody className="divide-y divide-border-subtle/60 font-mono">
                           {clusterResources.map((res, idx) => (
-                            <tr
-                              key={idx}
-                              className="hover:bg-surface-card dark:hover:bg-gray-750/50"
-                            >
-                              <td className="px-4 py-2.5 text-text-primary dark:text-white font-medium">
+                            <tr key={idx} className="hover:bg-surface-hover/50">
+                              <td className="px-4 py-2.5 text-text-primary font-medium">
                                 {res.name}
                               </td>
                               <td className="px-4 py-2.5 text-text-tertiary">{res.namespace}</td>
@@ -2122,7 +2112,7 @@ export default function CloudNativePage() {
                                 </span>
                               </td>
                               <td className="px-4 py-2.5">
-                                <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+                                <span className="inline-flex items-center gap-1 text-status-active-fg">
                                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                                   {res.status?.phase ||
                                     (res.status?.readyReplicas
@@ -2140,10 +2130,10 @@ export default function CloudNativePage() {
               </div>
 
               {/* Modal Footer */}
-              <div className="p-4 border-t border-border-subtle dark:border-border-strong flex justify-end bg-surface-card dark:bg-gray-750">
+              <div className="p-4 border-t border-border-subtle flex justify-end bg-surface-ground">
                 <button
                   onClick={() => setClusterModalOpen(false)}
-                  className="px-5 py-2 bg-gray-200 hover:bg-gray-300 dark:bg-surface-active dark:hover:bg-gray-600 text-text-primary dark:text-white rounded-lg text-xs font-medium transition-colors"
+                  className="px-5 py-2 bg-gray-200 hover:bg-gray-300 dark:bg-surface-active hover:bg-surface-active text-text-primary rounded-lg text-xs font-medium transition-colors"
                 >
                   {t("close")}
                 </button>
@@ -2163,16 +2153,16 @@ export default function CloudNativePage() {
             }}
           >
             <div
-              className="bg-white dark:bg-surface-card rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-border-subtle dark:border-border-strong overflow-hidden"
+              className="bg-surface-card rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-border-subtle overflow-hidden"
               onMouseDown={(e) => e.stopPropagation()}
             >
-              <div className="p-6 border-b border-border-subtle dark:border-border-strong flex items-center justify-between bg-surface-card/50 dark:bg-gray-750">
+              <div className="p-6 border-b border-border-subtle flex items-center justify-between bg-surface-card/50 bg-surface-ground">
                 <div className="flex items-center gap-3">
-                  <div className="p-2.5 bg-green-100 dark:bg-green-900/40 rounded-xl text-green-600 dark:text-green-400">
+                  <div className="p-2.5 bg-green-100 dark:bg-green-900/40 rounded-xl text-status-active-fg">
                     <CheckCircle className="w-6 h-6" />
                   </div>
                   <div>
-                    <h2 className="text-xl font-bold text-text-primary dark:text-white">
+                    <h2 className="text-xl font-bold text-text-primary">
                       {t("cisComplianceReport")}
                     </h2>
                     <p className="text-xs text-text-tertiary mt-0.5">
@@ -2198,8 +2188,8 @@ export default function CloudNativePage() {
                   <>
                     {/* Compliance Stats Cards */}
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                      <div className="p-4 bg-surface-card dark:bg-gray-750 rounded-xl text-center border border-border-subtle dark:border-border-strong">
-                        <p className="text-2xl font-bold text-text-primary dark:text-white">
+                      <div className="p-4 bg-surface-ground rounded-xl text-center border border-border-subtle">
+                        <p className="text-2xl font-bold text-text-primary">
                           {complianceReport?.cis_compliance?.total_checks ?? 100}
                         </p>
                         <p className="text-xs text-text-tertiary mt-1">{t("totalChecks")}</p>
@@ -2208,21 +2198,19 @@ export default function CloudNativePage() {
                         <p className="text-2xl font-bold text-green-600">
                           {complianceReport?.cis_compliance?.passed ?? 85}
                         </p>
-                        <p className="text-xs text-green-600 dark:text-green-400 mt-1">
-                          {t("passed")}
-                        </p>
+                        <p className="text-xs text-status-active-fg mt-1">{t("passed")}</p>
                       </div>
-                      <div className="p-4 bg-red-50/60 dark:bg-red-900/20 rounded-xl text-center border border-red-200 dark:border-red-800">
+                      <div className="p-4 bg-red-50/60 dark:bg-red-900/20 rounded-xl text-center border border-severity-critical-border">
                         <p className="text-2xl font-bold text-red-600">
                           {complianceReport?.cis_compliance?.failed ?? 10}
                         </p>
-                        <p className="text-xs text-red-600 dark:text-red-400 mt-1">{t("failed")}</p>
+                        <p className="text-xs text-severity-critical-fg mt-1">{t("failed")}</p>
                       </div>
-                      <div className="p-4 bg-blue-50/60 dark:bg-blue-900/20 rounded-xl text-center border border-blue-200 dark:border-blue-800">
+                      <div className="p-4 bg-blue-50/60 dark:bg-blue-900/20 rounded-xl text-center border border-status-investigating-border">
                         <p className="text-2xl font-bold text-blue-600">
                           {complianceReport?.cis_compliance?.compliance_percentage ?? 85}%
                         </p>
-                        <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
+                        <p className="text-xs text-status-investigating-fg mt-1">
                           {t("compliancePercentage")}
                         </p>
                       </div>
@@ -2230,17 +2218,17 @@ export default function CloudNativePage() {
 
                     {/* Failed Items & Remediation */}
                     <div className="space-y-3">
-                      <h3 className="text-sm font-bold text-text-primary dark:text-white">
+                      <h3 className="text-sm font-bold text-text-primary">
                         {t("failedChecksAndRemediation")}
                       </h3>
                       <div className="space-y-2">
                         {complianceReport?.findings?.map((item) => (
                           <div
                             key={item.id}
-                            className="p-4 bg-surface-card dark:bg-gray-750 border border-border-subtle dark:border-border-strong rounded-xl text-xs space-y-2"
+                            className="p-4 bg-surface-ground border border-border-subtle rounded-xl text-xs space-y-2"
                           >
                             <div className="flex items-center justify-between">
-                              <span className="font-semibold text-text-primary dark:text-white text-sm">
+                              <span className="font-semibold text-text-primary text-sm">
                                 [{item.category}] {item.title}
                               </span>
                               <span className={getSeverityBadge(item.severity)}>
@@ -2263,10 +2251,10 @@ export default function CloudNativePage() {
                 )}
               </div>
 
-              <div className="p-4 border-t border-border-subtle dark:border-border-strong flex justify-end bg-surface-card dark:bg-gray-750">
+              <div className="p-4 border-t border-border-subtle flex justify-end bg-surface-ground">
                 <button
                   onClick={() => setComplianceModalOpen(false)}
-                  className="px-5 py-2 bg-gray-200 hover:bg-gray-300 dark:bg-surface-active dark:hover:bg-gray-600 text-text-primary dark:text-white rounded-lg text-xs font-medium transition-colors"
+                  className="px-5 py-2 bg-gray-200 hover:bg-gray-300 dark:bg-surface-active hover:bg-surface-active text-text-primary rounded-lg text-xs font-medium transition-colors"
                 >
                   {t("close")}
                 </button>
@@ -2286,18 +2274,16 @@ export default function CloudNativePage() {
             }}
           >
             <div
-              className="bg-white dark:bg-surface-card rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-border-subtle dark:border-border-strong overflow-hidden"
+              className="bg-surface-card rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-border-subtle overflow-hidden"
               onMouseDown={(e) => e.stopPropagation()}
             >
-              <div className="p-6 border-b border-border-subtle dark:border-border-strong flex items-center justify-between bg-surface-card/50 dark:bg-gray-750">
+              <div className="p-6 border-b border-border-subtle flex items-center justify-between bg-surface-card/50 bg-surface-ground">
                 <div className="flex items-center gap-3">
-                  <div className="p-2.5 bg-red-100 dark:bg-red-900/40 rounded-xl text-red-600 dark:text-red-400">
+                  <div className="p-2.5 bg-red-100 dark:bg-red-900/40 rounded-xl text-severity-critical-fg">
                     <Shield className="w-6 h-6" />
                   </div>
                   <div>
-                    <h2 className="text-xl font-bold text-text-primary dark:text-white">
-                      {t("securityFindings")}
-                    </h2>
+                    <h2 className="text-xl font-bold text-text-primary">{t("securityFindings")}</h2>
                     <p className="text-xs text-text-tertiary mt-0.5">{t("filterRiskDetails")}</p>
                   </div>
                 </div>
@@ -2310,7 +2296,7 @@ export default function CloudNativePage() {
               </div>
 
               {/* Filter Tabs */}
-              <div className="px-6 py-3 border-b border-border-subtle dark:border-border-strong flex items-center gap-2 bg-surface-card/30">
+              <div className="px-6 py-3 border-b border-border-subtle flex items-center gap-2 bg-surface-card/30">
                 <span className="text-xs font-semibold text-text-tertiary">
                   {t("filterBySeverity")}:
                 </span>
@@ -2338,17 +2324,17 @@ export default function CloudNativePage() {
                   .map((f, idx) => (
                     <div
                       key={idx}
-                      className="p-4 bg-surface-card dark:bg-gray-750 border border-border-subtle dark:border-border-strong rounded-xl text-xs space-y-2"
+                      className="p-4 bg-surface-ground border border-border-subtle rounded-xl text-xs space-y-2"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="font-semibold text-text-primary dark:text-white text-sm">
+                        <span className="font-semibold text-text-primary text-sm">
                           [{f.category}] {f.title}
                         </span>
                         <span className={getSeverityBadge(f.severity)}>{f.severity}</span>
                       </div>
                       <p className="text-text-tertiary">
                         {t("involvedResource")}{" "}
-                        <code className="font-mono text-blue-600 dark:text-blue-400">
+                        <code className="font-mono text-status-investigating-fg">
                           {f.resource_name}
                         </code>{" "}
                         (namespace: {f.namespace})
@@ -2361,10 +2347,10 @@ export default function CloudNativePage() {
                   ))}
               </div>
 
-              <div className="p-4 border-t border-border-subtle dark:border-border-strong flex justify-end bg-surface-card dark:bg-gray-750">
+              <div className="p-4 border-t border-border-subtle flex justify-end bg-surface-ground">
                 <button
                   onClick={() => setFindingsModalOpen(false)}
-                  className="px-5 py-2 bg-gray-200 hover:bg-gray-300 dark:bg-surface-active dark:hover:bg-gray-600 text-text-primary dark:text-white rounded-lg text-xs font-medium transition-colors"
+                  className="px-5 py-2 bg-gray-200 hover:bg-gray-300 dark:bg-surface-active hover:bg-surface-active text-text-primary rounded-lg text-xs font-medium transition-colors"
                 >
                   {t("close")}
                 </button>
@@ -2384,16 +2370,16 @@ export default function CloudNativePage() {
             }}
           >
             <div
-              className="bg-white dark:bg-surface-card rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-border-subtle dark:border-border-strong overflow-hidden"
+              className="bg-surface-card rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-border-subtle overflow-hidden"
               onMouseDown={(e) => e.stopPropagation()}
             >
-              <div className="p-6 border-b border-border-subtle dark:border-border-strong flex items-center justify-between bg-surface-card/50 dark:bg-gray-750">
+              <div className="p-6 border-b border-border-subtle flex items-center justify-between bg-surface-card/50 bg-surface-ground">
                 <div className="flex items-center gap-3">
                   <div className="p-2.5 bg-sky-100 dark:bg-sky-900/40 rounded-xl text-sky-600 dark:text-sky-400">
                     <Cloud className="w-6 h-6" />
                   </div>
                   <div>
-                    <h2 className="text-xl font-bold text-text-primary dark:text-white">
+                    <h2 className="text-xl font-bold text-text-primary">
                       {t("cloudProviderDetails")} — {selectedCloudProvider?.toUpperCase()}
                     </h2>
                     <p className="text-xs text-text-tertiary mt-0.5">{t("cloudEnvSubtitle")}</p>
@@ -2428,10 +2414,10 @@ export default function CloudNativePage() {
 
                 {/* Cloud security events list */}
                 <div className="space-y-3">
-                  <h3 className="text-sm font-semibold text-text-primary dark:text-white flex items-center justify-between">
+                  <h3 className="text-sm font-semibold text-text-primary flex items-center justify-between">
                     <span>{t("cloudAuditEventsTitle")}</span>
                     <span className="text-xs text-text-muted font-normal">
-                      CloudTrail / Activity Logs
+                      {t("cloudAuditLogsHint")}
                     </span>
                   </h3>
                   {loadingCloudEvents ? (
@@ -2440,7 +2426,7 @@ export default function CloudNativePage() {
                       {t("loadingCloudEvents")}
                     </div>
                   ) : cloudEvents.length === 0 ? (
-                    <div className="p-8 text-center text-xs text-text-muted bg-surface-card dark:bg-gray-750 rounded-xl border border-dashed border-border-subtle dark:border-border-strong">
+                    <div className="p-8 text-center text-xs text-text-muted bg-surface-ground rounded-xl border border-dashed border-border-subtle">
                       {t("noCloudEvents")}
                     </div>
                   ) : (
@@ -2448,19 +2434,22 @@ export default function CloudNativePage() {
                       {cloudEvents.map((evt, idx) => (
                         <div
                           key={idx}
-                          className="p-3 bg-surface-card dark:bg-gray-750 border border-border-subtle dark:border-border-strong rounded-lg text-xs space-y-1"
+                          className="p-3 bg-surface-ground border border-border-subtle rounded-lg text-xs space-y-1"
                         >
                           <div className="flex items-center justify-between">
-                            <span className="font-semibold text-text-primary dark:text-white">
+                            <span className="font-semibold text-text-primary">
                               [{evt.service}] {evt.event_type}
                             </span>
-                            <span className={getSeverityBadge(evt.severity)}>{evt.severity}</span>
+                            <span className={getSeverityBadge(evt.severity)}>
+                              {formatSeverityLabel(evt.severity)}
+                            </span>
                           </div>
                           <p className="text-text-secondary dark:text-text-muted">
                             {evt.description}
                           </p>
                           <p className="text-text-muted text-[11px] font-mono">
-                            Resource: {evt.resource_id}
+                            {t("resourceLabel")}
+                            {evt.resource_id}
                           </p>
                         </div>
                       ))}
@@ -2469,10 +2458,10 @@ export default function CloudNativePage() {
                 </div>
               </div>
 
-              <div className="p-4 border-t border-border-subtle dark:border-border-strong flex justify-end bg-surface-card dark:bg-gray-750">
+              <div className="p-4 border-t border-border-subtle flex justify-end bg-surface-ground">
                 <button
                   onClick={() => setCloudModalOpen(false)}
-                  className="px-5 py-2 bg-gray-200 hover:bg-gray-300 dark:bg-surface-active dark:hover:bg-gray-600 text-text-primary dark:text-white rounded-lg text-xs font-medium transition-colors"
+                  className="px-5 py-2 bg-gray-200 hover:bg-gray-300 dark:bg-surface-active hover:bg-surface-active text-text-primary rounded-lg text-xs font-medium transition-colors"
                 >
                   {t("close")}
                 </button>
@@ -2492,23 +2481,23 @@ export default function CloudNativePage() {
             }}
           >
             <div
-              className="bg-white dark:bg-surface-card rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-border-subtle dark:border-border-strong overflow-hidden"
+              className="bg-surface-card rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-border-subtle overflow-hidden"
               onMouseDown={(e) => e.stopPropagation()}
             >
               {/* Modal Header */}
-              <div className="p-6 border-b border-border-subtle dark:border-border-strong flex items-center justify-between bg-surface-card/50 dark:bg-gray-750">
+              <div className="p-6 border-b border-border-subtle flex items-center justify-between bg-surface-card/50 bg-surface-ground">
                 <div className="flex items-center gap-3">
-                  <div className="p-2.5 bg-emerald-100 dark:bg-emerald-900/40 rounded-xl text-emerald-600 dark:text-emerald-400">
+                  <div className="p-2.5 bg-emerald-100 dark:bg-emerald-900/40 rounded-xl text-status-active-fg">
                     <Container className="w-6 h-6" />
                   </div>
                   <div>
-                    <h2 className="text-xl font-bold text-text-primary dark:text-white flex items-center gap-2">
+                    <h2 className="text-xl font-bold text-text-primary flex items-center gap-2">
                       {selectedContainer?.name || t("containerDetails")}
                       {selectedContainer && (
                         <span
                           className={`text-xs px-2.5 py-0.5 rounded-full font-medium ${
                             selectedContainer.status === "running"
-                              ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300"
+                              ? "bg-status-active-bg text-status-active-fg"
                               : selectedContainer.status === "warning"
                                 ? "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
                                 : "bg-surface-hover text-text-primary dark:bg-surface-active dark:text-text-primary"
@@ -2542,8 +2531,8 @@ export default function CloudNativePage() {
                 ) : selectedContainer ? (
                   <>
                     {/* Security Context & Compliance Warnings */}
-                    <div className="bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-750 dark:to-gray-800 p-4 rounded-xl border border-border-subtle dark:border-border-strong space-y-3">
-                      <div className="flex items-center gap-2 text-sm font-bold text-text-primary dark:text-white">
+                    <div className="bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-750 dark:to-gray-800 p-4 rounded-xl border border-border-subtle space-y-3">
+                      <div className="flex items-center gap-2 text-sm font-bold text-text-primary">
                         <Shield className="w-4 h-4 text-blue-500" />
                         {t("securityContextPolicyCheck")}
                       </div>
@@ -2582,7 +2571,7 @@ export default function CloudNativePage() {
                           className={`p-3 rounded-lg border ${
                             selectedContainer.readonly_rootfs
                               ? "bg-green-50 border-green-200 text-green-800 dark:bg-green-900/20 dark:border-green-800 dark:text-green-300"
-                              : "bg-surface-card border-border-subtle text-text-secondary dark:bg-surface-active/50 dark:border-gray-600 dark:text-text-muted"
+                              : "bg-surface-card border-border-subtle text-text-secondary dark:bg-surface-active/50 border-border-default dark:text-text-muted"
                           }`}
                         >
                           <div className="font-semibold">{t("readOnlyFsTitle")}</div>
@@ -2595,7 +2584,7 @@ export default function CloudNativePage() {
                       </div>
 
                       {selectedContainer.remediation && (
-                        <div className="mt-2 p-3 bg-amber-50/80 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 rounded-lg text-amber-800 dark:text-amber-200 flex items-start gap-2">
+                        <div className="mt-2 p-3 bg-amber-50/80 dark:bg-amber-900/30 border border-status-pending-border rounded-lg text-status-pending-fg flex items-start gap-2">
                           <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                           <div>
                             <span className="font-semibold">{t("securityRecommendations")}</span>
@@ -2608,8 +2597,8 @@ export default function CloudNativePage() {
                     {/* Basic & Runtime Specs Grid */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {/* Left: General Info */}
-                      <div className="bg-surface-card dark:bg-gray-750 p-4 rounded-xl border border-border-subtle dark:border-border-strong space-y-2.5">
-                        <h4 className="font-bold text-text-primary dark:text-white flex items-center gap-1.5 text-xs">
+                      <div className="bg-surface-ground p-4 rounded-xl border border-border-subtle space-y-2.5">
+                        <h4 className="font-bold text-text-primary flex items-center gap-1.5 text-xs">
                           <HardDrive className="w-4 h-4 text-indigo-500" />
                           {t("runtimeSpecs")}
                         </h4>
@@ -2654,8 +2643,8 @@ export default function CloudNativePage() {
                       </div>
 
                       {/* Right: Network Ports & Image */}
-                      <div className="bg-surface-card dark:bg-gray-750 p-4 rounded-xl border border-border-subtle dark:border-border-strong space-y-2.5">
-                        <h4 className="font-bold text-text-primary dark:text-white flex items-center gap-1.5 text-xs">
+                      <div className="bg-surface-ground p-4 rounded-xl border border-border-subtle space-y-2.5">
+                        <h4 className="font-bold text-text-primary flex items-center gap-1.5 text-xs">
                           <Scan className="w-4 h-4 text-emerald-500" />
                           {t("imageAndNetworkPorts")}
                         </h4>
@@ -2663,7 +2652,7 @@ export default function CloudNativePage() {
                           <span className="text-text-muted text-[11px]">
                             {t("containerImageLabel")}
                           </span>
-                          <p className="font-mono text-text-primary dark:text-white text-xs font-semibold mt-0.5 break-all">
+                          <p className="font-mono text-text-primary text-xs font-semibold mt-0.5 break-all">
                             {selectedContainer.image}
                           </p>
                         </div>
@@ -2676,7 +2665,7 @@ export default function CloudNativePage() {
                               selectedContainer.ports.map((p, idx) => (
                                 <span
                                   key={idx}
-                                  className="px-2 py-0.5 bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300 rounded font-mono text-[11px]"
+                                  className="px-2 py-0.5 bg-severity-info-bg text-severity-info-fg border border-severity-info-border rounded font-mono text-[11px]"
                                 >
                                   {p}
                                 </span>
@@ -2692,14 +2681,14 @@ export default function CloudNativePage() {
                           </span>
                           <p className="mt-0.5">
                             {selectedContainer.vulnerabilities_count > 0 ? (
-                              <span className="text-red-600 dark:text-red-400 font-semibold">
+                              <span className="text-severity-critical-fg font-semibold">
                                 {t("detectedVulnsWithHigh", {
                                   total: selectedContainer.vulnerabilities_count,
                                   high: selectedContainer.high_vulns,
                                 })}
                               </span>
                             ) : (
-                              <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                              <span className="text-status-active-fg font-semibold">
                                 {t("noKnownCveVulns")}
                               </span>
                             )}
@@ -2711,7 +2700,7 @@ export default function CloudNativePage() {
                     {/* Entrypoint Command */}
                     {selectedContainer.command && selectedContainer.command.length > 0 && (
                       <div>
-                        <h4 className="font-bold text-text-primary dark:text-white mb-2 flex items-center gap-1.5 text-xs">
+                        <h4 className="font-bold text-text-primary mb-2 flex items-center gap-1.5 text-xs">
                           <Terminal className="w-4 h-4 text-text-tertiary" />
                           {t("entrypointCommand")}
                         </h4>
@@ -2724,7 +2713,7 @@ export default function CloudNativePage() {
                     {/* Mounts */}
                     {selectedContainer.mounts && selectedContainer.mounts.length > 0 && (
                       <div>
-                        <h4 className="font-bold text-text-primary dark:text-white mb-2 flex items-center gap-1.5 text-xs">
+                        <h4 className="font-bold text-text-primary mb-2 flex items-center gap-1.5 text-xs">
                           <HardDrive className="w-4 h-4 text-purple-500" />
                           {t("volumeMounts")}
                         </h4>
@@ -2732,7 +2721,7 @@ export default function CloudNativePage() {
                           {selectedContainer.mounts.map((m, idx) => (
                             <div
                               key={idx}
-                              className="p-2 bg-surface-card dark:bg-gray-750 border border-border-subtle dark:border-border-strong rounded-lg font-mono text-[11px] text-text-secondary dark:text-text-muted"
+                              className="p-2 bg-surface-ground border border-border-subtle rounded-lg font-mono text-[11px] text-text-secondary dark:text-text-muted"
                             >
                               📂 {m}
                             </div>
@@ -2745,19 +2734,17 @@ export default function CloudNativePage() {
                     {selectedContainer.env_vars &&
                       Object.keys(selectedContainer.env_vars).length > 0 && (
                         <div>
-                          <h4 className="font-bold text-text-primary dark:text-white mb-2 text-xs">
+                          <h4 className="font-bold text-text-primary mb-2 text-xs">
                             {t("envVars")}
                           </h4>
-                          <div className="bg-surface-card dark:bg-gray-750 border border-border-subtle dark:border-border-strong rounded-xl overflow-hidden divide-y divide-gray-200 dark:divide-gray-700">
+                          <div className="bg-surface-ground border border-border-subtle rounded-xl overflow-hidden divide-y divide-border-subtle">
                             {Object.entries(selectedContainer.env_vars).map(([k, v]) => (
                               <div
                                 key={k}
                                 className="p-2.5 flex items-center justify-between text-[11px] font-mono"
                               >
-                                <span className="text-text-tertiary dark:text-text-muted font-semibold">
-                                  {k}
-                                </span>
-                                <span className="text-text-primary bg-white dark:bg-surface-card px-2 py-0.5 rounded border border-border-subtle dark:border-border-strong">
+                                <span className="text-text-tertiary font-semibold">{k}</span>
+                                <span className="text-text-primary bg-surface-card px-2 py-0.5 rounded border border-border-subtle">
                                   {v}
                                 </span>
                               </div>
@@ -2770,7 +2757,7 @@ export default function CloudNativePage() {
               </div>
 
               {/* Modal Footer */}
-              <div className="p-4 border-t border-border-subtle dark:border-border-strong flex items-center justify-between bg-surface-card dark:bg-gray-750">
+              <div className="p-4 border-t border-border-subtle flex items-center justify-between bg-surface-ground">
                 {selectedContainer && (
                   <button
                     onClick={() => scanContainerFromList(selectedContainer.image)}
@@ -2782,7 +2769,7 @@ export default function CloudNativePage() {
                 )}
                 <button
                   onClick={() => setContainerDetailModalOpen(false)}
-                  className="px-5 py-2 bg-gray-200 hover:bg-gray-300 dark:bg-surface-active dark:hover:bg-gray-600 text-text-primary dark:text-white rounded-lg text-xs font-medium transition-colors ml-auto"
+                  className="px-5 py-2 bg-gray-200 hover:bg-gray-300 dark:bg-surface-active hover:bg-surface-active text-text-primary rounded-lg text-xs font-medium transition-colors ml-auto"
                 >
                   {t("close")}
                 </button>

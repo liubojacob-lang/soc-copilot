@@ -74,6 +74,10 @@
     "titleHintPlaceholder": "例如：Log4Shell 应急处置自动化响应",
     "adaptingOverlayTitle": "AI 正在智能适配工作流拓扑...",
     "adaptingOverlayDesc": "正在将「{target}」解析为标准有向无环图 (DAG)，映射节点动作与依赖插件。",
-    "defaultExternalPlaybook": "外部剧本"
+    "defaultExternalPlaybook": "外部剧本",
+    "loadFailed": "加载剧本市场失败：{error}",
+    "clearSearch": "清空搜索",
+    "searchFailed": "搜索外部剧本失败",
+    "aiPowered": "AI 驱动"
   }
 }

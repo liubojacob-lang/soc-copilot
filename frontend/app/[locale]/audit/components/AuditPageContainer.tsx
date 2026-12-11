@@ -111,7 +111,7 @@ export function AuditPageContainer() {
         a.click();
         document.body.removeChild(a);
         window.URL.revokeObjectURL(url);
-        showToast("Audit logs exported successfully", "success");
+        showToast(t("export.success"), "success");
       } else {
         showToast(t("export.failed"), "error");
       }
@@ -231,7 +231,7 @@ export function AuditPageContainer() {
       <div className="sm:hidden mb-6 space-y-3">
         {logs.length === 0 && !loading ? (
           <div className="bg-surface-card rounded-xl border border-border-subtle p-6 text-center text-sm text-text-muted">
-            {t("empty") ?? "No audit logs"}
+            {t("empty")}
           </div>
         ) : (
           logs.map((log) => (
@@ -261,7 +261,7 @@ export function AuditPageContainer() {
               </p>
               <div className="flex items-center justify-between pt-2 border-t border-border-subtle text-xs text-text-muted">
                 <span className="truncate">
-                  {log.username || <span className="italic">System</span>}
+                  {log.username || <span className="italic">{t("table.system")}</span>}
                 </span>
                 <span className="shrink-0">
                   {format.dateTime(new Date(log.created_at), {

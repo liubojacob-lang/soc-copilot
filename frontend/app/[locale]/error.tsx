@@ -51,7 +51,11 @@ export default function ErrorPage({ error, reset }: ErrorProps) {
               <p style={styles.errorName}>
                 {error.name}: {error.message}
               </p>
-              {error.digest && <p style={styles.digest}>Error ID: {error.digest}</p>}
+              {error.digest && (
+                <p style={styles.digest}>
+                  {t("errorId")}: {error.digest}
+                </p>
+              )}
               {error.stack && <pre style={styles.stack}>{error.stack}</pre>}
             </div>
           </details>

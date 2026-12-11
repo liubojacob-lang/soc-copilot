@@ -129,11 +129,14 @@ export async function login(username: string, password: string): Promise<AuthSta
   });
 
   if (!response.ok) {
+    const { localizeApiError } = await import("./errors");
     const error = await response.json().catch(() => ({}));
-    const message =
-      error.message ||
-      error.detail ||
-      (response.status === 429 ? "请求过于频繁，请稍后再试" : "登录失败");
+    const rawMessage = error.message || error.detail || "";
+    const message = rawMessage
+      ? localizeApiError(String(rawMessage), response.status)
+      : response.status === 429
+        ? "请求过于频繁，请稍后再试"
+        : "登录失败";
     throw new Error(message);
   }
 
@@ -181,8 +184,9 @@ export async function loginWith2FA(preAuthToken: string, code: string): Promise<
   });
 
   if (!response.ok) {
+    const { localizeApiError } = await import("./errors");
     const error = await response.json().catch(() => ({}));
-    throw new Error(error.detail || "2FA verification failed");
+    throw new Error(localizeApiError(error.detail || "2FA verification failed", response.status));
   }
 
   const data = await response.json();
@@ -557,6 +561,7 @@ export async function authFetchJSON<T = unknown>(
   });
 
   if (!response.ok) {
+    const { localizeApiError } = await import("./errors");
     let errorDetail = `Request failed (${response.status})`;
     try {
       const errorJson = await response.json();
@@ -569,7 +574,7 @@ export async function authFetchJSON<T = unknown>(
         /* ignore */
       }
     }
-    throw new Error(errorDetail);
+    throw new Error(localizeApiError(String(errorDetail), response.status));
   }
 
   return response.json();

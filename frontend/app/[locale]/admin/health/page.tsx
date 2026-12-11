@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { LoadingSpinner } from "@/components/common";
 
@@ -13,6 +14,7 @@ import { LoadingSpinner } from "@/components/common";
  */
 export default function AdminHealthRedirectPage() {
   const router = useRouter();
+  const t = useTranslations("admin");
 
   useEffect(() => {
     router.replace("/admin/dashboard");
@@ -20,7 +22,7 @@ export default function AdminHealthRedirectPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-      <LoadingSpinner size="lg" color="soc" label="Redirecting to System Monitor..." />
+      <LoadingSpinner size="lg" color="soc" label={t("redirectingMonitor")} />
     </div>
   );
 }

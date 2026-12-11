@@ -112,7 +112,14 @@
     "emailNotifications": "Email Notifications",
     "enabled": "Enabled",
     "slackNotifications": "Slack Notifications",
-    "webhookNotifications": "Webhook Notifications"
+    "webhookNotifications": "Webhook Notifications",
+    "runtimeStatus": "Notification Runtime Status",
+    "refresh": "Refresh",
+    "testFailed": "Test failed",
+    "testAllSuccess": "All notifications sent successfully",
+    "testAllPartialFailed": "Some notifications failed",
+    "statusOk": "OK",
+    "statusDown": "Down"
   },
   "configModal": {
     "connected": "Connected",

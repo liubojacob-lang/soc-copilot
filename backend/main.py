@@ -13,10 +13,13 @@ if str(backend_dir) not in sys.path:
     sys.path.insert(0, str(backend_dir))
 
 from contextlib import asynccontextmanager
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from starlette.middleware.base import BaseHTTPMiddleware
+from fastapi.responses import HTMLResponse, JSONResponse
+from starlette.datastructures import Headers, MutableHeaders
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from core.config import settings
 from core.logger import get_logger
@@ -85,13 +88,20 @@ from routers import (
 )
 from routers import websocket as ws_router
 from routers.playbook import internal as playbook_internal
+from services.api_portal import (
+    OPENAPI_DESCRIPTION,
+    OPENAPI_TAGS_METADATA,
+    render_api_portal_html,
+    render_redoc_html,
+    render_swagger_ui_html,
+)
 
 setup_json_logging(settings.log_level)
 logger = get_logger(__name__)
 
 
-class AddCredentialsMiddleware(BaseHTTPMiddleware):
-    """Add credentials header for specific origins.
+class AddCredentialsMiddleware:
+    """Pure ASGI middleware adding credentials header for trusted local origins.
 
     Exact host matching (audit-run1): a substring match granted
     Access-Control-Allow-Credentials to attacker origins like
@@ -105,20 +115,33 @@ class AddCredentialsMiddleware(BaseHTTPMiddleware):
         "0.0.0.0",
     }
 
-    async def dispatch(self, request: Request, call_next):
-        response = await call_next(request)
-        origin = request.headers.get("origin", "")
+    def __init__(self, app: ASGIApp):
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        origin = Headers(scope=scope).get("origin", "")
         hostname = ""
         if origin:
             try:
-                from urllib.parse import urlsplit
-
                 hostname = (urlsplit(origin).hostname or "").lower()
             except ValueError:
                 hostname = ""
-        if hostname in self._TRUSTED_LOCAL_HOSTS:
-            response.headers["Access-Control-Allow-Credentials"] = "true"
-        return response
+
+        if hostname not in self._TRUSTED_LOCAL_HOSTS:
+            await self.app(scope, receive, send)
+            return
+
+        async def send_with_credentials(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(scope=message)
+                headers["Access-Control-Allow-Credentials"] = "true"
+            await send(message)
+
+        await self.app(scope, receive, send_with_credentials)
 
 
 async def create_bootstrap_admin():
@@ -462,17 +485,19 @@ async def lifespan(app_instance: FastAPI):
     logger.info("Shutdown complete")
 
 
-_is_prod = settings.environment == "production"
+_docs_enabled = settings.api_docs_enabled
 app = FastAPI(
     title="SOC Copilot API",
-    description="Security Operations Center Analysis Platform with Playbook Engine, OTX Threat Intelligence, and Multi-User Support",
+    description=OPENAPI_DESCRIPTION,
     version=settings.app_version,
     lifespan=lifespan,
-    # Interactive API docs enumerate every route for anonymous users — keep
-    # them out of production (audit-run1 hardening).
-    docs_url=None if _is_prod else "/docs",
-    redoc_url=None if _is_prod else "/redoc",
-    openapi_url=None if _is_prod else "/openapi.json",
+    openapi_tags=OPENAPI_TAGS_METADATA,
+    # Interactive API docs enumerate every route for anonymous users — disabled
+    # by default in production (audit-run1 hardening). Set ENABLE_API_DOCS=true
+    # in local-sim or controlled environments to expose branded /docs & /redoc.
+    docs_url=None,
+    redoc_url=None,
+    openapi_url="/openapi.json" if _docs_enabled else None,
 )
 
 # Setup Prometheus metrics
@@ -483,47 +508,56 @@ setup_tracing(app, service_name="soc-backend")
 
 # Middleware to set user_id in request.state for audit middleware
 # Must be added BEFORE AuditMiddleware
-from starlette.middleware.base import BaseHTTPMiddleware
+class SetUserStateMiddleware:
+    """Pure ASGI middleware setting user_id and user_role in scope['state']."""
 
+    def __init__(self, app: ASGIApp):
+        self.app = app
 
-class SetUserStateMiddleware(BaseHTTPMiddleware):
-    """Middleware to set user_id and user_role in request.state for audit and authorization middleware."""
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
 
-    async def dispatch(self, request: Request, call_next):
-        """Set current user in request.state for audit and authorization middleware."""
         # Try to get user from Authorization header or Cookie
         # API key lookup is done in the auth dependency to avoid DB calls in middleware
-        auth_header = request.headers.get("authorization")
+        headers = Headers(scope=scope)
+        auth_header = headers.get("authorization")
         user_id = None
         user_role = None
 
         if auth_header and auth_header.startswith("Bearer "):
             from core.security import decode_token
 
-            token = auth_header.split(" ")[1]
+            token = auth_header.split(" ", 1)[1]
             if token not in ("undefined", "null", ""):
                 payload = decode_token(token)
                 if payload:
                     user_id = payload.get("sub")
                     user_role = payload.get("role")
 
-        if not user_id and request.headers.get("cookie"):
-            from core.cookie_auth import COOKIE_ACCESS_TOKEN_NAME, get_token_from_cookie
-            from core.security import decode_token
+        if not user_id:
+            cookie_header = headers.get("cookie")
+            if cookie_header:
+                from core.cookie_auth import (
+                    COOKIE_ACCESS_TOKEN_NAME,
+                    get_token_from_cookie,
+                )
+                from core.security import decode_token
 
-            cookie_token = get_token_from_cookie(
-                request.headers.get("cookie"), COOKIE_ACCESS_TOKEN_NAME
-            )
-            if cookie_token:
-                payload = decode_token(cookie_token)
-                if payload:
-                    user_id = payload.get("sub")
-                    user_role = payload.get("role")
+                cookie_token = get_token_from_cookie(
+                    cookie_header, COOKIE_ACCESS_TOKEN_NAME
+                )
+                if cookie_token:
+                    payload = decode_token(cookie_token)
+                    if payload:
+                        user_id = payload.get("sub")
+                        user_role = payload.get("role")
 
-        request.state.user_id = user_id
-        request.state.user_role = user_role
-        response = await call_next(request)
-        return response
+        state = scope.setdefault("state", {})
+        state["user_id"] = user_id
+        state["user_role"] = user_role
+        await self.app(scope, receive, send)
 
 
 # CORS: 生产环境通过 CORS_ORIGINS 配置允许来源，未配置时开发环境允许 ["*"]
@@ -549,15 +583,6 @@ else:
         else ["*"]
     )
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=_cors_origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-    expose_headers=["Content-Length", "Content-Range"],
-)
-
 # v1.0: Runtime assertion - reject allow_credentials=True with wildcard origins
 if "*" in _cors_origins:
     # In development, warn but allow. In production, this is already blocked above.
@@ -573,77 +598,110 @@ if "*" in _cors_origins:
             "Set CORS_ORIGINS to comma-separated explicit URLs."
         )
 
-# Add credentials header for localhost origins
-app.add_middleware(AddCredentialsMiddleware)
-
-# Security headers middleware (adds CSP, X-Frame-Options, HSTS, etc.)
-app.add_middleware(
-    SecurityHeadersMiddleware,
-    enable_hsts=settings.environment == "production",
-)
-
-# P1: Gzip compression middleware - REMOVED due to compatibility issues
-# Use uvicorn's built-in gzip or nginx gzip compression instead
-
-# v0.8.5: Performance monitoring middleware (should be early to capture all requests)
-if settings.performance_monitoring_enabled:
-    app.add_middleware(
-        PerformanceMiddleware,
-        slow_request_threshold=settings.slow_request_threshold,
-    )
-
-# Trace ID middleware (must be first to capture all requests)
-app.add_middleware(TraceIDMiddleware)
-app.add_middleware(TenantMiddleware)
-app.add_middleware(RequestContextMiddleware)
-app.add_middleware(ObservabilityMiddleware)
-app.add_middleware(ExceptionCaptureMiddleware)
-
-# Metrics scrape guard. Inner than AuditMiddleware so denied scrapes stay
-# logged, outer than the request-context stack so they never reach routing.
-app.add_middleware(MetricsAuthMiddleware)
-
-# Set user state middleware (must be before AuditMiddleware)
-app.add_middleware(SetUserStateMiddleware)
-
-# Audit middleware (must be added after SetUserStateMiddleware)
-app.add_middleware(AuditMiddleware)
-
-# Resource authorization middleware (must be after SetUserStateMiddleware)
-
-# Setup global exception handlers
-setup_exception_handlers(app)
-
 
 # ============================================================================
 # v1.1: legacy /api/* alias → /api/v1/* (rewritten in-place, no redirect)
 # ============================================================================
 
 
-@app.middleware("http")
-async def api_version_alias(request: Request, call_next):
-    """Alias legacy /api/* paths onto /api/v1/* by rewriting the path in place.
+class APIVersionAliasMiddleware:
+    """Pure ASGI middleware aliasing legacy /api/* paths onto /api/v1/* in place.
 
-    The whole frontend client uses legacy /api/* paths. A 308 redirect here
-    would bounce browsers to an absolute URL built from the Host header —
-    cross-origin in dev, where CSP connect-src 'self' blocks it (and even in
-    prod it costs an extra roundtrip). Rewriting scope["path"] routes the
-    request to the v1 endpoint with zero client-visible changes.
+    Rewriting scope["path"] routes legacy client calls to the v1 endpoint with
+    zero redirects and zero BaseHTTPMiddleware buffering overhead.
     """
-    path = request.url.path
-    if path.startswith("/api/") and not path.startswith("/api/v1/"):
-        new_path = path.replace("/api/", "/api/v1/", 1)
-        request.scope["path"] = new_path
-        request.scope["raw_path"] = new_path.encode()
-    return await call_next(request)
+
+    def __init__(self, app: ASGIApp):
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http":
+            path = scope.get("path", "")
+            if path.startswith("/api/") and not path.startswith("/api/v1/"):
+                new_path = path.replace("/api/", "/api/v1/", 1)
+                scope["path"] = new_path
+                scope["raw_path"] = new_path.encode()
+        await self.app(scope, receive, send)
 
 
-# Setup CSRF protection (must be before exception handlers in request chain)
-# Exemptions are exact-matched against the pre-rewrite path; the legacy
-# '/api/triggers/webhook' and '/api/playbook-definitions/runs' strings were
+# ============================================================================
+# Middleware Registration (Starlette LIFO: first added = INNERMOST, last added = OUTERMOST)
+#
+# Incoming request execution order (outermost -> innermost -> router):
+#   1. CORSMiddleware            (preflight + CORS headers on all responses incl. 401/403)
+#   2. AddCredentialsMiddleware  (Access-Control-Allow-Credentials for trusted local origins)
+#   3. SecurityHeadersMiddleware (CSP, X-Frame-Options, etc. on all responses incl. 401/403)
+#   4. TraceIDMiddleware         (populates scope["state"]["trace_id"] & X-Trace-ID header)
+#   5. SetUserStateMiddleware    (populates scope["state"]["user_id"] & user_role)
+#   6. PerformanceMiddleware     (optional latency tracking)
+#   7. TenantMiddleware
+#   8. RequestContextMiddleware
+#   9. ObservabilityMiddleware
+#  10. ExceptionCaptureMiddleware
+#  11. AuditMiddleware           (reads user_id/trace_id; logs inner 403/401 & route responses)
+#  12. CSRFMiddleware            (checks pre-rewrite paths; 403 gets security/CORS/trace headers)
+#  13. MetricsAuthMiddleware     (guards /metrics*; 401/404 gets security/CORS/trace headers)
+#  14. APIVersionAliasMiddleware (rewrites /api/* -> /api/v1/* right before FastAPI routing)
+# ============================================================================
+
+# 14. Innermost: legacy /api/* -> /api/v1/* rewrite right before routing
+app.add_middleware(APIVersionAliasMiddleware)
+
+# 13. Metrics scrape guard (401/404 still receives security/CORS/trace headers)
+app.add_middleware(MetricsAuthMiddleware)
+
+# 12. CSRF protection (exact-matched against pre-rewrite path; 403 still audited & secured)
+# The legacy '/api/triggers/webhook' and '/api/playbook-definitions/runs' strings were
 # removed — they aliased live /api/v1 mutating endpoints (trigger creation,
 # run cancel) which must stay CSRF-enforced (audit run sec-run-1).
 setup_csrf_middleware(app, exempt_paths=set())
+
+# 11. Audit middleware (inside SetUserStateMiddleware & TraceIDMiddleware)
+app.add_middleware(AuditMiddleware)
+
+# 10-7. Context, observability, and exception capture
+app.add_middleware(ExceptionCaptureMiddleware)
+app.add_middleware(ObservabilityMiddleware)
+app.add_middleware(RequestContextMiddleware)
+app.add_middleware(TenantMiddleware)
+
+# 6. Performance monitoring middleware (optional)
+if settings.performance_monitoring_enabled:
+    app.add_middleware(
+        PerformanceMiddleware,
+        slow_request_threshold=settings.slow_request_threshold,
+    )
+
+# 5. User state middleware (runs BEFORE AuditMiddleware on incoming requests)
+app.add_middleware(SetUserStateMiddleware)
+
+# 4. Trace ID middleware (runs BEFORE AuditMiddleware & injects X-Trace-ID on all responses)
+app.add_middleware(TraceIDMiddleware)
+
+# 3. Security headers middleware (wraps CSRF/MetricsAuth so 401/403 include security headers)
+app.add_middleware(
+    SecurityHeadersMiddleware,
+    enable_hsts=settings.environment == "production",
+)
+
+# 2. Add credentials header for localhost origins
+app.add_middleware(AddCredentialsMiddleware)
+
+# 1. Outermost: CORS middleware (handles preflight and adds CORS headers even on 401/403)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_cors_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+    expose_headers=["Content-Length", "Content-Range"],
+)
+
+# P1: Gzip compression middleware - REMOVED due to compatibility issues
+# Use uvicorn's built-in gzip or nginx gzip compression instead
+
+# Setup global exception handlers
+setup_exception_handlers(app)
 
 # Setup trace logging
 setup_trace_logging()
@@ -722,10 +780,68 @@ app.include_router(siem.router)  # v1.1: SIEM log storage and search
 # GET into "405 allow: OPTIONS" instead of a 404.
 
 
-@app.get("/")
-async def root() -> dict[str, str]:
-    """Root endpoint."""
-    return {"message": f"SOC Copilot API v{settings.app_version}", "auth": "enabled"}
+if _docs_enabled:
+
+    @app.get("/docs", include_in_schema=False)
+    async def custom_swagger_ui_html() -> HTMLResponse:
+        """Styled Chinese-friendly Swagger UI documentation page."""
+        return HTMLResponse(
+            content=render_swagger_ui_html(
+                openapi_url="/openapi.json",
+                title=f"SOC Copilot API · Swagger 文档 (v{settings.app_version})",
+                version=settings.app_version,
+                frontend_url=settings.frontend_url,
+            )
+        )
+
+    @app.get("/redoc", include_in_schema=False)
+    async def custom_redoc_html() -> HTMLResponse:
+        """Styled Chinese-friendly ReDoc API reference page."""
+        return HTMLResponse(
+            content=render_redoc_html(
+                openapi_url="/openapi.json",
+                title=f"SOC Copilot API · ReDoc 规范 (v{settings.app_version})",
+                version=settings.app_version,
+                frontend_url=settings.frontend_url,
+            )
+        )
+
+
+@app.get("/", include_in_schema=False)
+async def root(request: Request):
+    """Root endpoint with content negotiation (Chinese API Portal HTML vs JSON)."""
+    fmt = (request.query_params.get("format") or "").lower()
+    accept = (request.headers.get("accept") or "").lower()
+    wants_html = fmt != "json" and "text/html" in accept
+
+    if wants_html:
+        return HTMLResponse(
+            content=render_api_portal_html(
+                request=request,
+                app=app,
+                version=settings.app_version,
+                environment=settings.environment,
+                docs_enabled=_docs_enabled,
+                frontend_url=settings.frontend_url,
+            ),
+            headers={"Vary": "Accept"},
+        )
+
+    return JSONResponse(
+        content={
+            "message": f"SOC Copilot API v{settings.app_version}",
+            "auth": "enabled",
+            "status": "ok",
+            "version": settings.app_version,
+            "environment": settings.environment,
+            "docs": "/docs" if _docs_enabled else None,
+            "redoc": "/redoc" if _docs_enabled else None,
+            "openapi": "/openapi.json" if _docs_enabled else None,
+            "health": "/api/v1/health",
+            "frontend_url": settings.frontend_url,
+        },
+        headers={"Vary": "Accept"},
+    )
 
 
 if __name__ == "__main__":

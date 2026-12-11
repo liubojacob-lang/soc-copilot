@@ -83,7 +83,7 @@ export function Modal({
 
   const overlay = (
     <div
-      className="modal-responsive bg-black/50 dark:bg-black/70"
+      className="modal-responsive bg-black/50 dark:bg-black/70 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-label={resolvedAriaLabel}
@@ -108,10 +108,10 @@ export function Modal({
         tabIndex={-1}
       >
         {(title || showCloseButton) && (
-          <div className="flex items-center justify-between gap-4 px-6 pt-5 pb-3 border-b border-gray-200 dark:border-gray-700 shrink-0">
+          <div className="flex items-center justify-between gap-4 px-6 pt-5 pb-3 border-b border-border-subtle shrink-0">
             <h2
               id={titleId}
-              className="text-lg font-semibold text-gray-900 dark:text-white truncate"
+              className="text-base font-semibold tracking-tight text-text-primary truncate"
             >
               {title}
             </h2>
@@ -120,9 +120,9 @@ export function Modal({
                 type="button"
                 onClick={onClose}
                 aria-label={closeButtonLabel}
-                className="shrink-0 p-1.5 rounded-md text-text-tertiary hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 dark:hover:text-gray-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600"
+                className="shrink-0 p-1.5 rounded-md text-text-tertiary hover:text-text-primary hover:bg-surface-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/40"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             )}
           </div>
@@ -131,7 +131,7 @@ export function Modal({
         <div className="flex-1 overflow-y-auto px-6 py-4">{children}</div>
 
         {footer && (
-          <div className="flex justify-end gap-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700 shrink-0">
+          <div className="flex justify-end gap-3 px-6 py-4 border-t border-border-subtle shrink-0">
             {footer}
           </div>
         )}

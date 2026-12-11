@@ -107,17 +107,17 @@ class ReportExportService:
     @staticmethod
     def _fallback_html(context: dict[str, Any]) -> str:
         """Generate a basic HTML report without Jinja2."""
-        title = context.get("title", "Security Report")
+        title = context.get("title", "安全评估报告")
         generated = context.get("generated_at", datetime.now().isoformat())
-        body = context.get("body", json.dumps(context, indent=2))
+        body = context.get("body", json.dumps(context, ensure_ascii=False, indent=2))
 
         return f"""<!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
     <title>{title}</title>
     <style>
-        body {{ font-family: Arial, sans-serif; margin: 40px; line-height: 1.6; }}
+        body {{ font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', Arial, sans-serif; margin: 40px; line-height: 1.6; }}
         h1 {{ color: #1a1a2e; }}
         .meta {{ color: #666; font-size: 0.9em; }}
         .content {{ white-space: pre-wrap; background: #f5f5f5; padding: 20px; border-radius: 4px; }}
@@ -125,7 +125,7 @@ class ReportExportService:
 </head>
 <body>
     <h1>{title}</h1>
-    <p class="meta">Generated: {generated}</p>
+    <p class="meta">生成时间：{generated}</p>
     <div class="content">{body}</div>
 </body>
 </html>"""
@@ -295,43 +295,50 @@ class ReportExportService:
         """Map incident data to ISO 27001 Annex A controls."""
         incident_type = report_data.get("incident_type", "").lower()
         severity = report_data.get("severity", "").lower()
+        severity_zh = {
+            "critical": "严重",
+            "high": "高",
+            "medium": "中",
+            "low": "低",
+            "info": "信息",
+        }.get(severity, severity or "未知")
 
         mappings = [
             {
                 "control_id": "A.16.1",
-                "control_name": "Management of Information Security Incidents",
-                "description": "Ensure a consistent and effective approach to incident management",
+                "control_name": "信息安全事件管理",
+                "description": "建立一致、有效的信息安全事件发现、报告与应急处置机制",
                 "applicable": True,
-                "evidence": f"{incident_type} incident, severity {severity}",
+                "evidence": f"{incident_type or '安全'}事件，严重级别：{severity_zh}",
             },
             {
                 "control_id": "A.12.4",
-                "control_name": "Logging and Monitoring",
-                "description": "Event logs recording user activities, exceptions, faults",
+                "control_name": "日志记录与安全监控",
+                "description": "完整记录用户活动、系统异常、故障及安全事件日志",
                 "applicable": True,
-                "evidence": "Alert generated from monitoring system",
+                "evidence": "安全监控系统已自动生成告警并留存日志",
             },
             {
                 "control_id": "A.13.1",
-                "control_name": "Network Security Management",
-                "description": "Ensure protection of information in networks",
+                "control_name": "网络安全管理",
+                "description": "保障网络通信边界与网络传输中核心信息资产的安全",
                 "applicable": "network" in incident_type or "ip" in incident_type,
-                "evidence": "Network traffic analysis conducted",
+                "evidence": "已开展网络流量与异常外联分析",
             },
             {
                 "control_id": "A.9.2",
-                "control_name": "User Access Management",
-                "description": "Ensure authorized user access and prevent unauthorized access",
+                "control_name": "用户访问权限管理",
+                "description": "确保仅授权用户访问信息系统并防范越权与未授权访问",
                 "applicable": "authentication" in incident_type
                 or "login" in incident_type,
-                "evidence": "Access control review initiated",
+                "evidence": "已启动账号访问控制与权限核查",
             },
             {
                 "control_id": "A.18.1",
-                "control_name": "Compliance with Legal Requirements",
-                "description": "Identify applicable legislation and regulatory requirements",
+                "control_name": "法律法规与合规要求符合性",
+                "description": "识别并遵循适用的网络安全法律法规、行业监管及合同合规义务",
                 "applicable": severity in ("high", "critical"),
-                "evidence": "Compliance review triggered",
+                "evidence": "已触发高危事件专项合规审查",
             },
         ]
         return mappings
@@ -343,41 +350,41 @@ class ReportExportService:
 
         articles = [
             {
-                "article": "Art. 32",
-                "title": "Security of Processing",
-                "description": "Implement appropriate technical and organizational measures",
+                "article": "第 32 条",
+                "title": "数据处理的安全性",
+                "description": "采取适当的技术与组织防护措施，确保与风险相适应的安全水平",
                 "applicable": True,
-                "action_required": "Review security controls",
+                "action_required": "全面复核加密、访问控制与安全基线措施",
             },
             {
-                "article": "Art. 33",
-                "title": "Notification of Personal Data Breach",
-                "description": "Notify supervisory authority within 72 hours",
+                "article": "第 33 条",
+                "title": "向监管机构通报个人数据泄露",
+                "description": "在知悉个人数据泄露后 72 小时内向主管数据保护监管机构通报",
                 "applicable": "data" in incident_type
                 or "exfil" in incident_type
                 or "breach" in incident_type,
-                "action_required": "Assess data exposure; prepare notification",
+                "action_required": "评估个人数据暴露范围并准备监管通报材料",
             },
             {
-                "article": "Art. 34",
-                "title": "Communication of Data Breach to Data Subjects",
-                "description": "Communicate breach to affected individuals",
+                "article": "第 34 条",
+                "title": "向数据主体告知个人数据泄露",
+                "description": "当泄露可能对自然人权利与自由构成高风险时，及时通知受影响个人",
                 "applicable": "data" in incident_type or "pii" in incident_type,
-                "action_required": "Identify affected data subjects",
+                "action_required": "梳理受影响数据主体清单并制定告知方案",
             },
             {
-                "article": "Art. 5",
-                "title": "Principles Relating to Processing",
-                "description": "Lawfulness, fairness, transparency, purpose limitation",
+                "article": "第 5 条",
+                "title": "个人数据处理基本原则",
+                "description": "遵循合法性、公平性、透明性、目的限制与数据最小化原则",
                 "applicable": True,
-                "action_required": "Document data processing context",
+                "action_required": "记录并复核本次涉及数据的合法处理依据与范围",
             },
             {
-                "article": "Art. 30",
-                "title": "Records of Processing Activities",
-                "description": "Maintain records of processing activities",
+                "article": "第 30 条",
+                "title": "数据处理活动记录",
+                "description": "持续维护组织内部数据处理活动及安全事件处置台账",
                 "applicable": True,
-                "action_required": "Update processing records with incident details",
+                "action_required": "将本次事件详情与处置结果归档至合规记录",
             },
         ]
         return articles
@@ -389,55 +396,55 @@ class ReportExportService:
 
         mappings = [
             {
-                "function": "IDENTIFY (ID)",
-                "category": "ID.AM — Asset Management",
-                "description": "Identify assets to enable effective cybersecurity management",
+                "function": "识别（IDENTIFY / ID）",
+                "category": "ID.AM — 资产管理",
+                "description": "识别并清点受影响软硬件资产，支撑精准风险决策",
                 "applicable": True,
-                "evidence": "Affected assets identified in alert",
+                "evidence": "已在告警上下文中识别关联资产",
             },
             {
-                "function": "PROTECT (PR)",
-                "category": "PR.AC — Identity Management and Access Control",
-                "description": "Limit access to authorized users and devices",
+                "function": "防护（PROTECT / PR）",
+                "category": "PR.AC — 身份鉴别与访问控制",
+                "description": "严格限制资产访问权限，防止未授权账号或设备接入",
                 "applicable": "auth" in incident_type
                 or "login" in incident_type
                 or "access" in incident_type,
-                "evidence": "Access control mechanisms triggered",
+                "evidence": "已触发访问控制与身份核验机制",
             },
             {
-                "function": "DETECT (DE)",
-                "category": "DE.AE — Anomalies and Events",
-                "description": "Detect anomalous activity in a timely manner",
+                "function": "检测（DETECT / DE）",
+                "category": "DE.AE — 异常与事件分析",
+                "description": "及时发现异常行为并准确评估潜在安全影响",
                 "applicable": True,
-                "evidence": "Alert detected via monitoring system",
+                "evidence": "监控检测引擎已捕获异常并生成告警",
             },
             {
-                "function": "DETECT (DE)",
-                "category": "DE.CM — Continuous Monitoring",
-                "description": "Monitor assets to identify cybersecurity events",
+                "function": "检测（DETECT / DE）",
+                "category": "DE.CM — 持续安全监测",
+                "description": "持续监测系统与资产运行状态以识别安全威胁",
                 "applicable": True,
-                "evidence": "Continuous monitoring infrastructure",
+                "evidence": "持续安全监测基础设施运行正常",
             },
             {
-                "function": "RESPOND (RS)",
-                "category": "RS.AN — Analysis",
-                "description": "Analyze to ensure effective response",
+                "function": "响应（RESPOND / RS）",
+                "category": "RS.AN — 事件调查分析",
+                "description": "开展溯源取证分析以支撑精准应急响应决策",
                 "applicable": True,
-                "evidence": "Incident analysis completed",
+                "evidence": "已完成事件研判与根因分析",
             },
             {
-                "function": "RESPOND (RS)",
-                "category": "RS.MI — Mitigation",
-                "description": "Execute response plan to contain the incident",
+                "function": "响应（RESPOND / RS）",
+                "category": "RS.MI — 缓解与根除",
+                "description": "执行应急响应预案以快速遏制并阻断威胁扩散",
                 "applicable": True,
-                "evidence": "Containment measures deployed",
+                "evidence": "已部署遏制隔离与处置措施",
             },
             {
-                "function": "RECOVER (RC)",
-                "category": "RC.RP — Recovery Planning",
-                "description": "Execute recovery processes to restore systems",
+                "function": "恢复（RECOVER / RC）",
+                "category": "RC.RP — 业务恢复规划",
+                "description": "按既定恢复流程有序恢复受影响系统与业务服务",
                 "applicable": True,
-                "evidence": "Recovery procedures initiated",
+                "evidence": "已启动系统与业务恢复流程",
             },
         ]
         return mappings

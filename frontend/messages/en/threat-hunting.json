@@ -32,6 +32,21 @@
     "successRate": "Success Rate",
     "times": "times",
     "topTechniques": "Top Techniques",
-    "totalHunts": "Total Hunts"
+    "totalHunts": "Total Hunts",
+    "timelineAnalysis": "Log Timeline",
+    "sigmaRules": "Sigma Rules",
+    "sigmaRulesList": "Sigma Detection Rules",
+    "all": "All",
+    "status": "Status",
+    "author": "Author",
+    "logsource": "Log Source",
+    "generatedSQL": "Generated SQL",
+    "executeSearch": "Execute Search",
+    "searching": "Searching...",
+    "matchCount": "Matches",
+    "matchesFound": "Threats Found!",
+    "noSigmaRules": "No Sigma rules found for this category",
+    "sigmaQuickStats": "Sigma Rules Overview",
+    "totalRules": "Total Rules"
   }
 }

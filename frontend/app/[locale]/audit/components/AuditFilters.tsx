@@ -194,13 +194,13 @@ export function AuditFilters({
             )}
           >
             <option value="">{t("filters.allStatuses")}</option>
-            <option value="200">200 - OK</option>
-            <option value="201">201 - Created</option>
-            <option value="400">400 - Bad Request</option>
-            <option value="401">401 - Unauthorized</option>
-            <option value="403">403 - Forbidden</option>
-            <option value="404">404 - Not Found</option>
-            <option value="500">500 - Server Error</option>
+            <option value="200">{t("statusOptions.s200")}</option>
+            <option value="201">{t("statusOptions.s201")}</option>
+            <option value="400">{t("statusOptions.s400")}</option>
+            <option value="401">{t("statusOptions.s401")}</option>
+            <option value="403">{t("statusOptions.s403")}</option>
+            <option value="404">{t("statusOptions.s404")}</option>
+            <option value="500">{t("statusOptions.s500")}</option>
           </select>
           <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-text-muted" />
         </div>

@@ -8,11 +8,9 @@ This middleware injects a unique trace_id into each request for:
 
 import contextvars
 import uuid
-from collections.abc import Callable
 
-from fastapi import Request, Response
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.types import ASGIApp
+from starlette.datastructures import Headers, MutableHeaders
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from core.logger import get_logger
 
@@ -43,13 +41,13 @@ def set_trace_id(trace_id: str) -> None:
     trace_id_context.set(trace_id)
 
 
-class TraceIDMiddleware(BaseHTTPMiddleware):
-    """Middleware to inject trace_id into each request.
+class TraceIDMiddleware:
+    """Pure ASGI middleware to inject trace_id into each HTTP request.
 
     Features:
     - Generates unique trace_id for each request
     - Accepts trace_id from X-Trace-ID header (for distributed tracing)
-    - Adds trace_id to response headers
+    - Adds trace_id to response headers without buffering streaming bodies
     - Sets trace_id in context variable for logging
     """
 
@@ -60,43 +58,32 @@ class TraceIDMiddleware(BaseHTTPMiddleware):
             app: The ASGI application
             header_name: The header name for trace_id (default: X-Trace-ID)
         """
-        super().__init__(app)
+        self.app = app
         self.header_name = header_name
 
-    async def dispatch(self, request: Request, call_next: Callable) -> Response:
-        """Process request and inject trace_id.
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
 
-        Args:
-            request: The incoming request
-            call_next: The next middleware or route handler
-
-        Returns:
-            The response with trace_id header
-        """
-        # Check if trace_id is provided in request header (for distributed tracing)
-        trace_id = request.headers.get(self.header_name)
-
-        # Generate new trace_id if not provided
+        headers = Headers(scope=scope)
+        trace_id = headers.get(self.header_name)
         if not trace_id:
             trace_id = f"tr_{uuid.uuid4().hex[:24]}"
 
-        # Set trace_id in context variable
         set_trace_id(trace_id)
+        scope.setdefault("state", {})["trace_id"] = trace_id
 
-        # Store trace_id in request state for access in handlers
-        request.state.trace_id = trace_id
+        async def send_with_trace_id(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                response_headers = MutableHeaders(scope=message)
+                response_headers[self.header_name] = trace_id
+            await send(message)
 
-        # Process request
         try:
-            response = await call_next(request)
+            await self.app(scope, receive, send_with_trace_id)
         finally:
-            # Clear trace_id from context after request completes
             trace_id_context.set(None)
-
-        # Add trace_id to response headers
-        response.headers[self.header_name] = trace_id
-
-        return response
 
 
 class TraceIDFilter:

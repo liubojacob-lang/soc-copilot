@@ -1,12 +1,12 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter } from "@/i18n/navigation";
-import { useFormatter, useTranslations, useLocale } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { api } from "@/lib/api";
-import { loadAuthState } from "@/lib/auth";
 import { PageHeader } from "@/components/common/PageHeader";
 import { ErrorDisplay } from "@/components/common/ErrorDisplay";
+import { StatCard } from "@/components/dashboard/StatCard";
+import { Badge, type Severity } from "@/components/ui/Badge";
 import { Users, AlertTriangle, TrendingUp, Shield, Activity } from "lucide-react";
 
 interface UEBADashboard {
@@ -42,9 +42,21 @@ interface UEBARiskUser {
   anomaly_count: number;
 }
 
+function getRiskSeverity(score: number): Severity {
+  if (score >= 80) return "critical";
+  if (score >= 60) return "high";
+  if (score >= 30) return "medium";
+  return "success";
+}
+
+function getRiskTextClass(score: number): string {
+  if (score >= 80) return "text-severity-critical-fg";
+  if (score >= 60) return "text-severity-high-fg";
+  if (score >= 30) return "text-severity-medium-fg";
+  return "text-status-resolved-fg";
+}
+
 export default function UEBAPage() {
-  const router = useRouter();
-  const locale = useLocale();
   const t = useTranslations("uebaPage");
   const format = useFormatter();
   const tCommon = useTranslations("common");
@@ -58,8 +70,8 @@ export default function UEBAPage() {
 
   useEffect(() => {
     setMounted(true);
-    loadDashboard();
-    loadHighRiskUsers();
+    void loadDashboard();
+    void loadHighRiskUsers();
   }, []);
 
   const loadDashboard = async () => {
@@ -84,156 +96,105 @@ export default function UEBAPage() {
     }
   };
 
-  /**
-   * 风险分档样式 —— 单一数据源。
-   *
-   * ⚠️ 文字色与底色**分开定义**，不要再用 `getRiskColor(score).split(" ")[0]`
-   * 去取文字色：那只拿到第一个 token（浅色值），`dark:text-*` 会被一起丢掉。
-   * 在硬编码的 `dark:bg-gray-700` 卡片上，浅色的 `text-red-700` 实测只有 1.59:1。
-   *
-   * 浅色值按最不利底色校准（黄档要 600，绿档同）—— 不要为了"整齐"统一成 600，
-   * 它们贴在各自的 `bg-*-50` 上，同色系浅底比白底更难达标。
-   */
-  const RISK_TIERS = [
-    { min: 80, text: "text-red-700 dark:text-red-300", bg: "bg-red-50 dark:bg-red-900/30" },
-    {
-      min: 60,
-      text: "text-orange-700 dark:text-orange-300",
-      bg: "bg-orange-50 dark:bg-orange-900/30",
-    },
-    {
-      min: 30,
-      text: "text-yellow-600 dark:text-yellow-300",
-      bg: "bg-yellow-50 dark:bg-yellow-900/30",
-    },
-    { min: 0, text: "text-green-600 dark:text-green-300", bg: "bg-green-50 dark:bg-green-900/30" },
-  ];
-  const riskTier = (score: number) =>
-    RISK_TIERS.find((t) => score >= t.min) ?? RISK_TIERS[RISK_TIERS.length - 1];
-  const getRiskTextColor = (score: number) => riskTier(score).text;
-  const getRiskColor = (score: number) => `${riskTier(score).text} ${riskTier(score).bg}`;
-
   if (!mounted) return null;
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="min-h-screen bg-surface-ground">
       <PageHeader title={t("title")} subtitle={t("subtitle")} />
 
-      <main className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <main className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
         {loadError && <ErrorDisplay error={loadError} onRetry={loadDashboard} compact />}
 
-        {/* Stats Cards */}
+        {/* Precision Ops KPI Cards */}
         {dashboard && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-            <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm border border-gray-200 dark:border-gray-700">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">{t("monitoredUsers")}</p>
-                  <p className="text-2xl font-bold text-gray-900 dark:text-white">
-                    {dashboard.summary.total_users_monitored}
-                  </p>
-                </div>
-                <Users className="w-8 h-8 text-blue-500" />
-              </div>
-            </div>
-
-            <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm border border-gray-200 dark:border-gray-700">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">{t("highRiskUsers")}</p>
-                  <p className="text-2xl font-bold text-red-600">
-                    {dashboard.summary.high_risk_users}
-                  </p>
-                </div>
-                <AlertTriangle className="w-8 h-8 text-red-500" />
-              </div>
-            </div>
-
-            <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm border border-gray-200 dark:border-gray-700">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">{t("anomalies24h")}</p>
-                  <p className="text-2xl font-bold text-orange-600">
-                    {dashboard.summary.anomalies_detected_24h}
-                  </p>
-                </div>
-                <Activity className="w-8 h-8 text-orange-500" />
-              </div>
-            </div>
-
-            <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm border border-gray-200 dark:border-gray-700">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">{t("criticalAlerts")}</p>
-                  <p className="text-2xl font-bold text-red-600">
-                    {dashboard.summary.critical_alerts}
-                  </p>
-                </div>
-                <Shield className="w-8 h-8 text-red-500" />
-              </div>
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <StatCard
+              title={t("monitoredUsers")}
+              value={dashboard.summary.total_users_monitored}
+              icon={<Users className="w-4 h-4" />}
+              variant="blue"
+            />
+            <StatCard
+              title={t("highRiskUsers")}
+              value={dashboard.summary.high_risk_users}
+              icon={<AlertTriangle className="w-4 h-4" />}
+              variant="red"
+            />
+            <StatCard
+              title={t("anomalies24h")}
+              value={dashboard.summary.anomalies_detected_24h}
+              icon={<Activity className="w-4 h-4" />}
+              variant="amber"
+            />
+            <StatCard
+              title={t("criticalAlerts")}
+              value={dashboard.summary.critical_alerts}
+              icon={<Shield className="w-4 h-4" />}
+              variant="red"
+            />
           </div>
         )}
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* High Risk Users */}
           <div className="lg:col-span-2">
-            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700">
-              <div className="p-4 border-b border-gray-200 dark:border-gray-700">
-                <h2 className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
-                  <AlertTriangle className="w-5 h-5 text-red-500" />
+            <div className="bg-surface-card rounded-xl border border-border-subtle overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-border-subtle flex items-center justify-between">
+                <h2 className="text-sm font-semibold text-text-primary flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 text-severity-critical-fg" />
                   {t("highRiskUsersSection")}
                 </h2>
+                <span className="font-mono text-xs text-text-tertiary tabular-nums">
+                  {highRiskUsers.length}
+                </span>
               </div>
               <div className="p-4">
                 {loading ? (
-                  <div className="text-center py-8 text-text-tertiary dark:text-text-muted">
+                  <div className="text-center py-10 text-xs text-text-tertiary">
                     {tCommon("loading")}
                   </div>
                 ) : highRiskUsers.length === 0 ? (
-                  <div className="text-center py-8 text-text-tertiary dark:text-text-muted">
+                  <div className="text-center py-10 text-xs text-text-tertiary">
                     {t("noHighRiskUsers")}
                   </div>
                 ) : (
-                  <div className="space-y-3">
+                  <div className="divide-y divide-border-subtle">
                     {highRiskUsers.map((user, index) => (
                       <div
-                        key={index}
-                        className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700 rounded-lg"
+                        key={`${user.username}-${index}`}
+                        className="flex items-center justify-between gap-4 py-3 first:pt-1 last:pb-1 px-2 -mx-2 rounded-lg hover:bg-surface-hover transition-colors"
                       >
-                        <div className="flex items-center gap-4">
-                          <div className="w-10 h-10 rounded-full bg-gray-300 dark:bg-gray-600 flex items-center justify-center">
-                            <span className="text-gray-600 dark:text-gray-300 font-semibold">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-9 h-9 rounded-lg bg-surface-ground border border-border-subtle flex items-center justify-center shrink-0">
+                            <span className="font-mono text-xs font-semibold text-text-secondary">
                               {user.username.charAt(0).toUpperCase()}
                             </span>
                           </div>
-                          <div>
-                            <p className="font-medium text-gray-900 dark:text-white">
+                          <div className="min-w-0">
+                            <p className="font-mono text-sm font-medium text-text-primary truncate">
                               {user.username}
                             </p>
-                            <p className="text-sm text-text-tertiary dark:text-gray-300">
+                            <p className="text-xs text-text-tertiary mt-0.5">
                               {t("anomalousBehaviors", { count: user.anomaly_count })}
                             </p>
                           </div>
                         </div>
-                        <div className="flex items-center gap-4">
+                        <div className="flex items-center gap-4 shrink-0">
                           <div className="text-right">
-                            <p className={`text-lg font-bold ${getRiskTextColor(user.risk_score)}`}>
+                            <p
+                              className={`font-mono text-base font-semibold tabular-nums ${getRiskTextClass(user.risk_score)}`}
+                            >
                               {user.risk_score.toFixed(1)}
                             </p>
-                            <p className="text-xs text-text-tertiary dark:text-gray-300">
-                              {t("riskScore")}
-                            </p>
+                            <p className="text-[11px] text-text-tertiary">{t("riskScore")}</p>
                           </div>
-                          <span
-                            className={`px-3 py-1 rounded-full text-sm font-medium ${getRiskColor(user.risk_score)}`}
-                          >
+                          <Badge severity={getRiskSeverity(user.risk_score)} size="xs" dot>
                             {user.risk_level === "high"
                               ? tRiskLevel("high")
                               : user.risk_level === "medium"
                                 ? tRiskLevel("medium")
                                 : tRiskLevel("low")}
-                          </span>
+                          </Badge>
                         </div>
                       </div>
                     ))}
@@ -244,17 +205,20 @@ export default function UEBAPage() {
           </div>
 
           {/* Sidebar */}
-          <div className="space-y-6">
+          <div className="space-y-5">
             {/* Top Risk Factors */}
             {dashboard && (
-              <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4">
-                <h3 className="font-semibold text-gray-900 dark:text-white mb-4">
+              <div className="bg-surface-card rounded-xl border border-border-subtle p-4">
+                <h3 className="text-sm font-semibold text-text-primary mb-3">
                   {t("topRiskFactors")}
                 </h3>
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   {dashboard.top_risk_factors.map((factor, index) => (
-                    <div key={index} className="flex items-center justify-between">
-                      <span className="text-sm text-gray-600 dark:text-gray-400">
+                    <div
+                      key={`${factor.factor}-${index}`}
+                      className="flex items-center justify-between text-xs py-1 border-b border-border-subtle/60 last:border-0"
+                    >
+                      <span className="text-text-secondary">
                         {factor.factor === "off_hours_login"
                           ? t("offHoursLogin")
                           : factor.factor === "unusual_data_access"
@@ -263,7 +227,7 @@ export default function UEBAPage() {
                               ? tRiskFactors("geolocationAnomaly")
                               : factor.factor}
                       </span>
-                      <span className="text-sm font-medium text-gray-900 dark:text-white">
+                      <span className="font-mono font-semibold text-text-primary tabular-nums">
                         {factor.count} {t("times")}
                       </span>
                     </div>
@@ -274,26 +238,26 @@ export default function UEBAPage() {
 
             {/* Recent Anomalies */}
             {dashboard && dashboard.recent_anomalies.length > 0 && (
-              <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4">
-                <h3 className="font-semibold text-gray-900 dark:text-white mb-4">
+              <div className="bg-surface-card rounded-xl border border-border-subtle p-4">
+                <h3 className="text-sm font-semibold text-text-primary mb-3">
                   {t("recentAnomalies")}
                 </h3>
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   {dashboard.recent_anomalies.map((anomaly, index) => (
                     <div
-                      key={index}
-                      className="p-3 bg-red-50 dark:bg-red-900/20 rounded-lg border border-red-200 dark:border-red-800"
+                      key={`${anomaly.username}-${index}`}
+                      className="p-3 bg-severity-critical-bg rounded-lg border border-severity-critical-border"
                     >
                       <div className="flex items-center gap-2 mb-1">
-                        <AlertTriangle className="w-4 h-4 text-red-500" />
-                        <span className="font-medium text-red-900 dark:text-red-100">
+                        <AlertTriangle className="w-3.5 h-3.5 text-severity-critical-fg shrink-0" />
+                        <span className="font-mono text-xs font-semibold text-severity-critical-fg truncate">
                           {anomaly.username}
                         </span>
                       </div>
-                      <p className="text-sm text-red-700 dark:text-red-300">
+                      <p className="text-xs text-text-primary">
                         {anomaly.type === "off_hours_login" ? t("offHoursLogin") : anomaly.type}
                       </p>
-                      <p className="text-xs text-red-700 dark:text-red-400 mt-1">
+                      <p className="font-mono text-[11px] text-text-tertiary mt-1 tabular-nums">
                         {format.dateTime(new Date(anomaly.detected_at), {
                           dateStyle: "medium",
                           timeStyle: "medium",
@@ -306,12 +270,12 @@ export default function UEBAPage() {
             )}
 
             {/* ML Info */}
-            <div className="bg-gradient-to-br from-purple-50 to-pink-50 dark:from-purple-900/20 dark:to-pink-900/20 rounded-xl p-4 border border-purple-200 dark:border-purple-800">
-              <h4 className="font-medium text-purple-900 dark:text-purple-100 mb-2 flex items-center gap-2">
-                <TrendingUp className="w-4 h-4" />
+            <div className="bg-ai-bg rounded-xl p-4 border border-ai-border">
+              <h4 className="text-xs font-semibold text-ai-fg mb-1.5 flex items-center gap-1.5">
+                <TrendingUp className="w-3.5 h-3.5" />
                 {t("mlPowered.title")}
               </h4>
-              <p className="text-sm text-purple-800 dark:text-purple-200">
+              <p className="text-xs text-text-secondary leading-relaxed">
                 {t("mlPowered.description")}
               </p>
             </div>

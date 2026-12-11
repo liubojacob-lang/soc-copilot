@@ -7,9 +7,10 @@ import { useFormatter, useTranslations } from "next-intl";
  */
 
 import { useEffect, useState } from "react";
+import { useRouter } from "@/i18n/navigation";
 import { PageHeader } from "@/components/common/PageHeader";
 import { useToast } from "@/components/Toast";
-import { authFetchJSON } from "@/lib/auth";
+import { authFetchJSON, isAdmin, loadAuthState } from "@/lib/auth";
 import {
   Brain,
   CheckCircle,
@@ -59,6 +60,7 @@ interface TestResult {
 }
 
 export default function AIModelsPage() {
+  const router = useRouter();
   const t = useTranslations("aiModels");
   const format = useFormatter();
   const { showToast } = useToast();
@@ -126,7 +128,7 @@ export default function AIModelsPage() {
         body: JSON.stringify({ model_id: modelId }),
       });
       await fetchModels();
-      showToast("Default model updated", "success");
+      showToast(t("defaultUpdated"), "success");
     } catch (error) {
       console.error("Failed to set default model:", error);
       showToast(t("setDefaultFailed"), "error");
@@ -148,8 +150,17 @@ export default function AIModelsPage() {
   };
 
   useEffect(() => {
+    const authState = loadAuthState();
+    if (!authState?.isAuthenticated) {
+      router.push("/login");
+      return;
+    }
+    if (!isAdmin(authState.user)) {
+      router.push("/");
+      return;
+    }
     fetchModels();
-  }, []);
+  }, [router]);
 
   const getProviderIcon = (provider: string) => {
     switch (provider.toLowerCase()) {
@@ -422,7 +433,7 @@ export default function AIModelsPage() {
               onClick={refreshModels}
               className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
             >
-              Refresh Models
+              {t("refreshModels")}
             </button>
           </div>
         )}

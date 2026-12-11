@@ -4,15 +4,12 @@
  * Endpoints:
  * - GET    /api/v1/cases              → list with filters, pagination
  * - POST   /api/v1/cases              → create case
- * - GET    /api/v1/cases/{id}         → single case detail
- * - PATCH  /api/v1/cases/{id}         → update case
+ * - GET    /api/v1/cases/{id}         → single case detail (includes alerts, comments, timeline_entries)
+ * - PUT    /api/v1/cases/{id}         → update case
  * - DELETE /api/v1/cases/{id}         → delete case
- * - GET    /api/v1/cases/{id}/alerts  → linked alerts
- * - POST   /api/v1/cases/{id}/alerts  → link alert
+ * - POST   /api/v1/cases/{id}/alerts  → link alerts
  * - DELETE /api/v1/cases/{id}/alerts/{alertId} → unlink alert
- * - GET    /api/v1/cases/{id}/comments → comments
  * - POST   /api/v1/cases/{id}/comments → add comment
- * - GET    /api/v1/cases/{id}/timeline → timeline/audit log
  * - PATCH  /api/v1/cases/{id}/status  → transition status
  */
 
@@ -47,6 +44,9 @@ export interface SecurityCase {
   tags: string[];
   related_alert_count?: number;
   comment_count?: number;
+  alerts?: CaseAlert[];
+  comments?: CaseComment[];
+  timeline?: CaseTimelineEvent[];
 }
 
 export interface CaseListResponse {
@@ -84,13 +84,16 @@ export interface CaseUpdatePayload {
   severity?: CaseSeverity;
   assigned_to?: string;
   sla_deadline?: string;
+  sla_due_at?: string;
   tags?: string[];
   resolution_note?: string;
+  resolution?: string;
 }
 
 export interface CaseStatusTransition {
   status: CaseStatus;
   reason?: string;
+  resolution?: string;
 }
 
 export interface CaseComment {
@@ -164,24 +167,76 @@ export async function listCases(filters: CaseFilters = {}): Promise<CaseListResp
   };
 }
 
-export async function getCase(id: string): Promise<SecurityCase> {
-  const res = await apiClient.get<any>(`/api/v1/cases/${id}`);
+function normalizeTimelineEntry(entry: any): CaseTimelineEvent {
+  let details: Record<string, unknown> | undefined = entry.details;
+  if (!details && typeof entry.metadata_json === "string" && entry.metadata_json.trim()) {
+    try {
+      details = JSON.parse(entry.metadata_json);
+    } catch {
+      // ignore malformed metadata_json
+    }
+  }
+  return {
+    id: String(entry.id),
+    timestamp: entry.timestamp ?? entry.occurred_at ?? "",
+    event_type: entry.event_type ?? entry.entry_type ?? "updated",
+    description: entry.description ?? entry.summary ?? "",
+    user: entry.user ?? entry.performed_by ?? undefined,
+    details,
+  };
+}
+
+function normalizeCaseDetail(res: any): SecurityCase {
+  const alerts: CaseAlert[] = Array.isArray(res?.alerts) ? res.alerts : [];
+  const comments: CaseComment[] = Array.isArray(res?.comments) ? res.comments : [];
+  const rawTimeline: any[] = Array.isArray(res?.timeline)
+    ? res.timeline
+    : Array.isArray(res?.timeline_entries)
+      ? res.timeline_entries
+      : [];
+  const timeline: CaseTimelineEvent[] = rawTimeline.map(normalizeTimelineEntry);
+
   return {
     ...res,
     sla_deadline: res.sla_deadline ?? res.sla_due_at ?? null,
     sla_due_at: res.sla_due_at ?? res.sla_deadline ?? null,
-    related_alert_count: res.related_alert_count ?? res.alert_count ?? res.alerts?.length ?? 0,
-    comment_count: res.comment_count ?? res.comments?.length ?? 0,
+    resolution_note: res.resolution_note ?? res.resolution ?? null,
+    assigned_analyst_name:
+      res.assigned_analyst_name ?? res.assignee?.username ?? res.assignee?.name ?? null,
+    related_alert_count: res.related_alert_count ?? res.alert_count ?? alerts.length,
+    comment_count: res.comment_count ?? comments.length,
     tags: res.tags ?? [],
+    alerts,
+    comments,
+    timeline,
   };
 }
 
+export async function getCase(id: string): Promise<SecurityCase> {
+  const res = await apiClient.get<any>(`/api/v1/cases/${id}`);
+  return normalizeCaseDetail(res);
+}
+
 export async function createCase(payload: CaseCreatePayload): Promise<SecurityCase> {
-  return apiClient.post<SecurityCase>("/api/v1/cases", payload);
+  const res = await apiClient.post<any>("/api/v1/cases", payload);
+  return normalizeCaseDetail(res);
 }
 
 export async function updateCase(id: string, payload: CaseUpdatePayload): Promise<SecurityCase> {
-  return apiClient.patch<SecurityCase>(`/api/v1/cases/${id}`, payload);
+  const body: Record<string, unknown> = {
+    ...(payload.title !== undefined ? { title: payload.title } : {}),
+    ...(payload.description !== undefined ? { description: payload.description } : {}),
+    ...(payload.severity !== undefined ? { severity: payload.severity } : {}),
+    ...(payload.assigned_to !== undefined ? { assigned_to: payload.assigned_to } : {}),
+    ...(payload.sla_due_at !== undefined || payload.sla_deadline !== undefined
+      ? { sla_due_at: payload.sla_due_at ?? payload.sla_deadline }
+      : {}),
+    ...(payload.resolution !== undefined || payload.resolution_note !== undefined
+      ? { resolution: payload.resolution ?? payload.resolution_note }
+      : {}),
+  };
+  const res = await apiClient.put<any>(`/api/v1/cases/${id}`, body);
+  return normalizeCaseDetail(res);
 }
 
 export async function deleteCase(id: string): Promise<{ status: string; message: string }> {
@@ -192,20 +247,26 @@ export async function transitionCaseStatus(
   id: string,
   payload: CaseStatusTransition
 ): Promise<SecurityCase> {
-  return apiClient.patch<SecurityCase>(`/api/v1/cases/${id}/status`, payload);
+  const body = {
+    status: payload.status,
+    resolution: payload.resolution ?? payload.reason,
+  };
+  const res = await apiClient.patch<any>(`/api/v1/cases/${id}/status`, body);
+  return normalizeCaseDetail(res);
 }
 
 // ── Case Alerts ──────────────────────────────────────────
 
 export async function getCaseAlerts(id: string): Promise<CaseAlert[]> {
-  return apiClient.get<CaseAlert[]>(`/api/v1/cases/${id}/alerts`);
+  const detail = await getCase(id);
+  return detail.alerts ?? [];
 }
 
 export async function linkAlertToCase(
   caseId: string,
   alertId: number
 ): Promise<{ status: string; message: string }> {
-  return apiClient.post(`/api/v1/cases/${caseId}/alerts`, { alert_id: alertId });
+  return apiClient.post(`/api/v1/cases/${caseId}/alerts`, { alert_ids: [alertId] });
 }
 
 export async function unlinkAlertFromCase(
@@ -218,7 +279,8 @@ export async function unlinkAlertFromCase(
 // ── Case Comments ────────────────────────────────────────
 
 export async function getCaseComments(id: string): Promise<CaseComment[]> {
-  return apiClient.get<CaseComment[]>(`/api/v1/cases/${id}/comments`);
+  const detail = await getCase(id);
+  return detail.comments ?? [];
 }
 
 export async function addCaseComment(
@@ -231,7 +293,8 @@ export async function addCaseComment(
 // ── Case Timeline ────────────────────────────────────────
 
 export async function getCaseTimeline(id: string): Promise<CaseTimelineEvent[]> {
-  return apiClient.get<CaseTimelineEvent[]>(`/api/v1/cases/${id}/timeline`);
+  const detail = await getCase(id);
+  return detail.timeline ?? [];
 }
 
 // ── Helper: map severity to Badge severity ────────────────

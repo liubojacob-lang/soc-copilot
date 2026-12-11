@@ -51,6 +51,18 @@
     "severityMedium": "中",
     "severityLow": "低",
     "slaOverdue": "SLA 超时",
-    "slaUrgent": "SLA: "
+    "slaUrgent": "SLA: ",
+    "lifecycleStage": "事件处置生命周期",
+    "notFoundTitle": "案例未找到",
+    "notFoundDescription": "无法加载所请求的案例。",
+    "loadFailed": "加载事件工单失败",
+    "unknownError": "未知错误",
+    "prevPage": "← 上一页",
+    "nextPage": "下一页 →",
+    "backToCases": "← 返回事件列表",
+    "byUser": "操作人：{user}",
+    "deleteDialogTitle": "删除事件工单",
+    "deleteDialogDescription": "确定要删除此事件工单吗？删除后无法恢复。",
+    "alertIdPlaceholder": "例如：1234"
   }
 }

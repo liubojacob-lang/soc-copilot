@@ -2,8 +2,11 @@
 Test fixtures and configuration
 """
 
+import atexit
 import os
 import secrets
+import tempfile
+from pathlib import Path
 
 from cryptography.fernet import Fernet
 
@@ -13,10 +16,36 @@ def _complex_password(prefix: str) -> str:
     return f"{prefix}-{secrets.token_urlsafe(12)}!9"
 
 
+def _setup_isolated_test_db() -> str:
+    """Provision a per-session isolated SQLite DB unless TEST_DB_PATH is pinned.
+
+    Previously, db.session defaulted to a shared '%TEMP%/soc_copilot_test.db'
+    file across pytest invocations while conftest generated a fresh random
+    TEST_PASSWORD each run, causing persistent admin password mismatches (401).
+    """
+    existing = os.environ.get("TEST_DB_PATH")
+    if existing:
+        return existing
+
+    fd, db_path = tempfile.mkstemp(prefix="soc_copilot_test_", suffix=".db")
+    os.close(fd)
+    # Remove the empty placeholder so SQLite/lifespan initializes cleanly on first use
+    Path(db_path).unlink(missing_ok=True)
+    os.environ["TEST_DB_PATH"] = db_path
+
+    def _cleanup_test_db() -> None:
+        for suffix in ("", "-wal", "-shm"):
+            Path(f"{db_path}{suffix}").unlink(missing_ok=True)
+
+    atexit.register(_cleanup_test_db)
+    return db_path
+
+
 # Test credentials are generated at runtime — no credential material in source.
 # Set environment variables BEFORE any other imports
 # This must be done at module level before any imports from the project
 os.environ["ENVIRONMENT"] = "test"
+_TEST_DB_PATH = _setup_isolated_test_db()
 TEST_PASSWORD = os.environ.get("TEST_PASSWORD") or _complex_password("Tp")
 TEST_NEW_PASSWORD = _complex_password("Np")
 TEST_ALT_PASSWORD = _complex_password("Ap")
@@ -72,6 +101,27 @@ async def client():
             "integration fixtures unavailable"
         )
     async with LifespanManager(app):
+        # If TEST_DB_PATH pointed to a pre-existing DB, ensure the bootstrap
+        # admin account password matches this session's runtime TEST_PASSWORD.
+        try:
+            from sqlalchemy import text
+
+            from core.security import get_password_hash
+            from db.session import AsyncSessionLocal
+
+            async with AsyncSessionLocal() as session:
+                await session.execute(
+                    text(
+                        "UPDATE users SET hashed_password = :pw_hash, "
+                        "failed_login_attempts = 0, locked_until = NULL "
+                        "WHERE username = 'admin'"
+                    ),
+                    {"pw_hash": get_password_hash(TEST_PASSWORD)},
+                )
+                await session.commit()
+        except Exception:
+            pass
+
         transport = ASGITransport(app=app)
         async with AsyncClient(
             transport=transport, base_url="http://test", follow_redirects=True
@@ -88,19 +138,23 @@ async def reset_account_lockouts():
     auth_client fixture errors with 423 — order-dependent flakiness.
     No-op before the app has started (unit tests without a database).
     """
-    try:
-        from sqlalchemy import text
+    db_file = Path(os.environ.get("TEST_DB_PATH", ""))
+    if db_file.is_file() and db_file.stat().st_size > 0:
+        try:
+            from sqlalchemy import text
 
-        from db.session import AsyncSessionLocal
+            from db.session import AsyncSessionLocal
 
-        async with AsyncSessionLocal() as session:
-            await session.execute(
-                text("UPDATE users SET failed_login_attempts = 0, locked_until = NULL")
-            )
-            await session.commit()
-    except Exception:
-        # Database not created yet (unit tests that never start the app).
-        pass
+            async with AsyncSessionLocal() as session:
+                await session.execute(
+                    text(
+                        "UPDATE users SET failed_login_attempts = 0, locked_until = NULL"
+                    )
+                )
+                await session.commit()
+        except Exception:
+            # Database tables not created yet.
+            pass
     yield
 
 

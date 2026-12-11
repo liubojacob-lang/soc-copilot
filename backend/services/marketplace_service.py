@@ -95,12 +95,12 @@ class PlaybookMarketplace:
         sample_playbooks = [
             MarketplacePlaybook(
                 id="market_001",
-                name="Phishing Email Response",
-                description="Complete playbook for handling phishing email incidents including user notification, IOC extraction, and blocking.",
+                name="钓鱼邮件自动化响应",
+                description="完整的钓鱼邮件事件响应编排剧本，涵盖 IOC 提取、威胁情报研判、恶意指标封禁及受影响用户通知。",
                 version="1.2.0",
                 category=PlaybookCategory.PHISHING,
                 difficulty=PlaybookDifficulty.BEGINNER,
-                author="SOC Team",
+                author="SOC 运营团队",
                 author_id="admin",
                 tags=["phishing", "email", "ioc", "blocking"],
                 download_count=1250,
@@ -109,28 +109,28 @@ class PlaybookMarketplace:
                 review_count=12,
                 dag_json={
                     "nodes": [
-                        {"id": "start", "type": "start", "name": "Start"},
+                        {"id": "start", "type": "start", "name": "开始"},
                         {
                             "id": "extract_iocs",
                             "type": "extract_iocs",
-                            "name": "Extract IOCs",
+                            "name": "提取 IOC 指标",
                         },
                         {
                             "id": "ti_lookup",
                             "type": "ti_lookup_otx",
-                            "name": "Threat Intel Lookup",
+                            "name": "威胁情报研判",
                         },
                         {
                             "id": "block_iocs",
                             "type": "block_iocs",
-                            "name": "Block IOCs",
+                            "name": "封禁恶意 IOC",
                         },
                         {
                             "id": "notify_user",
                             "type": "slack_notify",
-                            "name": "Notify User",
+                            "name": "通知受影响用户",
                         },
-                        {"id": "end", "type": "end", "name": "End"},
+                        {"id": "end", "type": "end", "name": "结束"},
                     ],
                     "edges": [
                         {"source": "start", "target": "extract_iocs"},
@@ -140,22 +140,22 @@ class PlaybookMarketplace:
                         {"source": "notify_user", "target": "end"},
                     ],
                 },
-                documentation="""# Phishing Email Response Playbook
+                documentation="""# 钓鱼邮件自动化响应剧本
 
-## Overview
-This playbook automates the response to phishing email incidents.
+## 概述
+本剧本用于自动化处置钓鱼邮件安全事件，缩短从发现到封禁的响应时间。
 
-## Steps
-1. Extract IOCs from email (URLs, IPs, attachments)
-2. Query threat intelligence sources
-3. Block malicious IOCs
-4. Notify affected user
-5. Create incident report
+## 处置步骤
+1. 从可疑邮件中自动提取 IOC（URL、发件 IP、附件哈希）
+2. 调用威胁情报源进行信誉查询与风险研判
+3. 自动阻断确认恶意的 IOC 指标
+4. 通知受影响员工与安全值班人员
+5. 留存处置记录并生成事件报告
 
-## Requirements
-- OTX API key
-- Slack webhook
-- Network blocking capabilities
+## 前置依赖
+- OTX 威胁情报 API 密钥
+- Slack / 飞书通知 Webhook
+- 防火墙或邮件网关封禁能力
 """,
                 created_at=datetime.now(),
                 updated_at=datetime.now(),
@@ -166,12 +166,12 @@ This playbook automates the response to phishing email incidents.
             ),
             MarketplacePlaybook(
                 id="market_002",
-                name="Ransomware Emergency Response",
-                description="Emergency response playbook for ransomware incidents with immediate containment actions.",
+                name="勒索软件应急响应",
+                description="针对活跃勒索软件事件的紧急遏制编排剧本，支持一键隔离主机、禁用失陷账号与取证快照留存。",
                 version="2.0.0",
                 category=PlaybookCategory.RANSOMWARE,
                 difficulty=PlaybookDifficulty.ADVANCED,
-                author="Security Expert",
+                author="应急响应专家组",
                 author_id="user_002",
                 tags=["ransomware", "emergency", "containment", "forensics"],
                 download_count=890,
@@ -180,43 +180,43 @@ This playbook automates the response to phishing email incidents.
                 review_count=8,
                 dag_json={
                     "nodes": [
-                        {"id": "start", "type": "start", "name": "Start"},
+                        {"id": "start", "type": "start", "name": "开始"},
                         {
                             "id": "isolate_host",
                             "type": "isolate_host",
-                            "name": "Isolate Host",
+                            "name": "隔离受感染主机",
                         },
                         {
                             "id": "disable_account",
                             "type": "disable_account",
-                            "name": "Disable Account",
+                            "name": "禁用失陷账号",
                         },
                         {
                             "id": "snapshot_forensics",
                             "type": "create_snapshot",
-                            "name": "Create Snapshot",
+                            "name": "创建取证快照",
                         },
                         {
                             "id": "collect_evidence",
                             "type": "collect_logs",
-                            "name": "Collect Evidence",
+                            "name": "采集日志与证据",
                         },
                         {
                             "id": "analyze_artifacts",
                             "type": "analyze_malware",
-                            "name": "Analyze Malware",
+                            "name": "恶意样本分析",
                         },
                         {
                             "id": "notify_stakeholders",
                             "type": "slack_notify",
-                            "name": "Notify Stakeholders",
+                            "name": "通报应急干系人",
                         },
                         {
                             "id": "create_ticket",
                             "type": "create_ticket",
-                            "name": "Create Ticket",
+                            "name": "创建应急工单",
                         },
-                        {"id": "end", "type": "end", "name": "End"},
+                        {"id": "end", "type": "end", "name": "结束"},
                     ],
                     "edges": [
                         {"source": "start", "target": "isolate_host"},
@@ -232,27 +232,27 @@ This playbook automates the response to phishing email incidents.
                         {"source": "create_ticket", "target": "end"},
                     ],
                 },
-                documentation="""# Ransomware Emergency Response
+                documentation="""# 勒索软件应急响应剧本
 
-## Overview
-Emergency response playbook for active ransomware incidents.
+## 概述
+面向活跃勒索软件加密攻击的标准化应急遏制与取证编排流程。
 
-## Immediate Actions
-1. Isolate affected host from network
-2. Disable compromised user account
-3. Create forensic snapshot
-4. Collect evidence (logs, memory dump)
-5. Analyze malware sample
+## 紧急处置动作
+1. 立即对受感染主机实施网络隔离，阻断横向传播
+2. 禁用关联的失陷账号与异常凭据
+3. 创建磁盘与内存取证快照，保全攻击现场
+4. 自动采集系统日志与关键证据文件
+5. 提交可疑样本开展恶意代码分析
 
-## Communication
-- Notify security team
-- Alert management
-- Create incident ticket
+## 通知与协作
+- 同步告警至安全应急响应团队
+- 上报安全管理层
+- 自动创建事件调查工单
 
-## Post-Incident
-- Restore from backup
-- Patch vulnerabilities
-- Update detection rules
+## 事后恢复
+- 校验洁净备份并实施系统恢复
+- 修补入侵入口漏洞
+- 更新检测规则与防护策略
 """,
                 created_at=datetime.now(),
                 updated_at=datetime.now(),
@@ -263,12 +263,12 @@ Emergency response playbook for active ransomware incidents.
             ),
             MarketplacePlaybook(
                 id="market_003",
-                name="Data Exfiltration Investigation",
-                description="Investigate potential data exfiltration with comprehensive analysis workflow.",
+                name="数据外泄溯源调查",
+                description="针对疑似敏感数据外泄事件的综合调查工作流，串联代理日志分析、DLP 告警核查与影响范围评估。",
                 version="1.0.0",
                 category=PlaybookCategory.DATA_BREACH,
                 difficulty=PlaybookDifficulty.INTERMEDIATE,
-                author="Data Protection Team",
+                author="数据安全防护团队",
                 author_id="user_003",
                 tags=["data_exfiltration", "dlp", "investigation", "forensics"],
                 download_count=567,
@@ -277,33 +277,33 @@ Emergency response playbook for active ransomware incidents.
                 review_count=5,
                 dag_json={
                     "nodes": [
-                        {"id": "start", "type": "start", "name": "Start"},
+                        {"id": "start", "type": "start", "name": "开始"},
                         {
                             "id": "analyze_logs",
                             "type": "analyze_logs",
-                            "name": "Analyze Proxy Logs",
+                            "name": "分析代理与外联日志",
                         },
                         {
                             "id": "check_dlp",
                             "type": "check_dlp_alerts",
-                            "name": "Check DLP Alerts",
+                            "name": "核查 DLP 告警",
                         },
                         {
                             "id": "identify_files",
                             "type": "identify_files",
-                            "name": "Identify Accessed Files",
+                            "name": "识别被访问敏感文件",
                         },
                         {
                             "id": "assess_impact",
                             "type": "assess_impact",
-                            "name": "Assess Data Impact",
+                            "name": "评估数据泄露影响",
                         },
                         {
                             "id": "generate_report",
                             "type": "generate_report",
-                            "name": "Generate Report",
+                            "name": "生成调查报告",
                         },
-                        {"id": "end", "type": "end", "name": "End"},
+                        {"id": "end", "type": "end", "name": "结束"},
                     ],
                     "edges": [
                         {"source": "start", "target": "analyze_logs"},
@@ -314,7 +314,7 @@ Emergency response playbook for active ransomware incidents.
                         {"source": "generate_report", "target": "end"},
                     ],
                 },
-                documentation="Investigation playbook for data exfiltration incidents.",
+                documentation="面向数据外泄事件的自动化溯源与影响评估编排剧本。",
                 created_at=datetime.now(),
                 updated_at=datetime.now(),
                 verified=False,
@@ -324,12 +324,12 @@ Emergency response playbook for active ransomware incidents.
             ),
             MarketplacePlaybook(
                 id="market_004",
-                name="Malware Analysis & Quarantine",
-                description="Automated malware analysis with sandboxing and network quarantine.",
+                name="恶意软件沙箱分析与隔离",
+                description="自动化恶意样本研判流程，联动沙箱动态分析与终端网络隔离处置。",
                 version="1.5.0",
                 category=PlaybookCategory.MALWARE_RESPONSE,
                 difficulty=PlaybookDifficulty.INTERMEDIATE,
-                author="Malware Research Team",
+                author="恶意代码研究团队",
                 author_id="user_004",
                 tags=["malware", "sandbox", "quarantine", "analysis"],
                 download_count=2100,
@@ -337,7 +337,7 @@ Emergency response playbook for active ransomware incidents.
                 rating_count=89,
                 review_count=25,
                 dag_json={},
-                documentation="Malware analysis playbook with automated sandboxing.",
+                documentation="集成自动化沙箱分析与终端隔离能力的恶意软件处置剧本。",
                 created_at=datetime.now(),
                 updated_at=datetime.now(),
                 verified=True,
@@ -347,12 +347,12 @@ Emergency response playbook for active ransomware incidents.
             ),
             MarketplacePlaybook(
                 id="market_005",
-                name="Insider Threat Investigation",
-                description="Investigate potential insider threats with UEBA correlation and data access analysis.",
+                name="内部威胁行为调查",
+                description="结合 UEBA 用户异常行为分析与敏感数据访问日志，排查内部越权或数据窃取风险。",
                 version="1.0.0",
                 category=PlaybookCategory.INSIDER_THREAT,
                 difficulty=PlaybookDifficulty.ADVANCED,
-                author="Insider Threat Team",
+                author="内部威胁治理团队",
                 author_id="user_005",
                 tags=["insider_threat", "ueba", "data_access", "investigation"],
                 download_count=432,
@@ -360,7 +360,7 @@ Emergency response playbook for active ransomware incidents.
                 rating_count=18,
                 review_count=4,
                 dag_json={},
-                documentation="Insider threat investigation with UEBA integration.",
+                documentation="联动 UEBA 基线偏离评分与数据访问审计的内部威胁调查剧本。",
                 created_at=datetime.now(),
                 updated_at=datetime.now(),
                 verified=False,
@@ -370,12 +370,12 @@ Emergency response playbook for active ransomware incidents.
             ),
             MarketplacePlaybook(
                 id="market_006",
-                name="GDPR Data Breach Response",
-                description="Compliance playbook for GDPR data breach notification and response.",
+                name="GDPR 数据泄露合规响应",
+                description="遵循 GDPR 第 33/34 条 72 小时通报要求的个人数据泄露合规评估与响应剧本。",
                 version="1.0.0",
                 category=PlaybookCategory.COMPLIANCE,
                 difficulty=PlaybookDifficulty.INTERMEDIATE,
-                author="Compliance Team",
+                author="安全合规团队",
                 author_id="user_006",
                 tags=["gdpr", "compliance", "data_breach", "notification"],
                 download_count=756,
@@ -383,7 +383,7 @@ Emergency response playbook for active ransomware incidents.
                 rating_count=28,
                 review_count=7,
                 dag_json={},
-                documentation="GDPR compliance playbook for data breach response.",
+                documentation="面向 GDPR 个人数据泄露事件的合规核查与法定通报响应剧本。",
                 created_at=datetime.now(),
                 updated_at=datetime.now(),
                 verified=True,

@@ -2,19 +2,36 @@
 
 import secrets
 
-from fastapi import Request, Response
-from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
-from starlette.types import ASGIApp
+from starlette.datastructures import MutableHeaders
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from core.config import settings
 from core.logger import get_logger
 
 logger = get_logger(__name__)
 
+_DOCS_CSP = (
+    "default-src 'self'; "
+    "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+    "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; "
+    "img-src 'self' data: blob: https:; "
+    "font-src 'self' data: https://fonts.gstatic.com; "
+    "worker-src 'self' blob:; "
+    "connect-src 'self' ws: wss: https:; "
+    "frame-ancestors 'none'; "
+    "base-uri 'self'; "
+    "form-action 'self'; "
+    "object-src 'none'; "
+)
 
-class SecurityHeadersMiddleware(BaseHTTPMiddleware):
-    """
-    Middleware to add security-related HTTP headers to all responses.
+_PERMISSIONS_POLICY = (
+    "accelerometer=(), camera=(), geolocation=(), gyroscope=(), "
+    "magnetometer=(), microphone=(), payment=(), usb=()"
+)
+
+
+class SecurityHeadersMiddleware:
+    """Pure ASGI middleware adding security-related HTTP headers to all responses.
 
     Headers added:
     - Content-Security-Policy: Prevents XSS and data injection attacks
@@ -34,7 +51,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         frame_options: str = "DENY",
         enable_hsts: bool = True,
     ):
-        super().__init__(app)
+        self.app = app
         self.hsts_max_age = hsts_max_age
         self.frame_options = frame_options
         self.enable_hsts = enable_hsts
@@ -58,110 +75,100 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             "object-src 'none'; "
         )
 
-    async def dispatch(
-        self, request: Request, call_next: RequestResponseEndpoint
-    ) -> Response:
-        # Generate a unique CSP nonce for this request (nonce-based CSP)
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
         nonce = secrets.token_urlsafe(16)
-        request.state.csp_nonce = nonce
+        scope.setdefault("state", {})["csp_nonce"] = nonce
+        path = scope.get("path", "")
+        scheme = scope.get("scheme", "http")
 
-        response = await call_next(request)
+        async def send_with_security_headers(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(scope=message)
+                headers["X-Content-Type-Options"] = "nosniff"
+                headers["X-Frame-Options"] = self.frame_options
+                headers["X-XSS-Protection"] = "1; mode=block"
+                headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+                headers["Permissions-Policy"] = _PERMISSIONS_POLICY
 
-        response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["X-Frame-Options"] = self.frame_options
-        response.headers["X-XSS-Protection"] = "1; mode=block"
-        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-        response.headers["Permissions-Policy"] = (
-            "accelerometer=(), camera=(), geolocation=(), gyroscope=(), "
-            "magnetometer=(), microphone=(), payment=(), usb=()"
-        )
-        if "Content-Security-Policy" not in response.headers:
-            path = request.url.path
-            if (
-                path == "/docs"
-                or path.startswith("/docs/")
-                or path == "/redoc"
-                or path.startswith("/redoc/")
-            ):
-                # Docs/Swagger UI: keep unsafe-inline (required by Swagger UI)
-                response.headers["Content-Security-Policy"] = (
-                    "default-src 'self'; "
-                    f"script-src 'self' 'unsafe-inline' 'nonce-{nonce}' https://cdn.jsdelivr.net; "
-                    f"style-src 'self' 'unsafe-inline' 'nonce-{nonce}' https://cdn.jsdelivr.net https://fonts.googleapis.com; "
-                    "img-src 'self' data: blob: https:; "
-                    "font-src 'self' data: https://fonts.gstatic.com; "
-                    "connect-src 'self' ws: wss: https:; "
-                    "frame-ancestors 'none'; "
-                    "base-uri 'self'; "
-                    "form-action 'self'; "
-                    "object-src 'none'; "
+                if "content-security-policy" not in headers:
+                    if (
+                        path == "/docs"
+                        or path.startswith("/docs/")
+                        or path == "/redoc"
+                        or path.startswith("/redoc/")
+                    ):
+                        headers["Content-Security-Policy"] = _DOCS_CSP
+                    elif settings.environment == "production":
+                        headers["Content-Security-Policy"] = (
+                            "default-src 'self'; "
+                            f"script-src 'self' 'nonce-{nonce}'; "
+                            f"style-src 'self' 'nonce-{nonce}'; "
+                            "img-src 'self' data: blob: https:; "
+                            "font-src 'self' data:; "
+                            "connect-src 'self' ws: wss: https:; "
+                            "frame-ancestors 'none'; "
+                            "base-uri 'self'; "
+                            "form-action 'self'; "
+                            "object-src 'none'; "
+                        )
+                    else:
+                        headers["Content-Security-Policy"] = (
+                            "default-src 'self'; "
+                            f"script-src 'self' 'unsafe-inline' 'nonce-{nonce}'; "
+                            f"style-src 'self' 'unsafe-inline' 'nonce-{nonce}'; "
+                            "img-src 'self' data: blob: https:; "
+                            "font-src 'self' data:; "
+                            "connect-src 'self' ws: wss: https:; "
+                            "frame-ancestors 'none'; "
+                            "base-uri 'self'; "
+                            "form-action 'self'; "
+                            "object-src 'none'; "
+                        )
+
+                if self.enable_hsts and scheme == "https":
+                    headers["Strict-Transport-Security"] = (
+                        f"max-age={self.hsts_max_age}; includeSubDomains; preload"
+                    )
+
+                headers["Cache-Control"] = (
+                    "no-store, no-cache, must-revalidate, proxy-revalidate"
                 )
-            else:
-                # Nonce-based CSP: production gets strict nonce-only, dev keeps unsafe-inline fallback
-                is_prod = settings.environment == "production"
-                if is_prod:
-                    response.headers["Content-Security-Policy"] = (
-                        "default-src 'self'; "
-                        f"script-src 'self' 'nonce-{nonce}'; "
-                        f"style-src 'self' 'nonce-{nonce}'; "
-                        "img-src 'self' data: blob: https:; "
-                        "font-src 'self' data:; "
-                        "connect-src 'self' ws: wss: https:; "
-                        "frame-ancestors 'none'; "
-                        "base-uri 'self'; "
-                        "form-action 'self'; "
-                        "object-src 'none'; "
-                    )
-                else:
-                    response.headers["Content-Security-Policy"] = (
-                        "default-src 'self'; "
-                        f"script-src 'self' 'unsafe-inline' 'nonce-{nonce}'; "
-                        f"style-src 'self' 'unsafe-inline' 'nonce-{nonce}'; "
-                        "img-src 'self' data: blob: https:; "
-                        "font-src 'self' data:; "
-                        "connect-src 'self' ws: wss: https:; "
-                        "frame-ancestors 'none'; "
-                        "base-uri 'self'; "
-                        "form-action 'self'; "
-                        "object-src 'none'; "
-                    )
+                headers["Pragma"] = "no-cache"
+                headers["Expires"] = "0"
+                logger.debug(f"Security headers added for {path}")
 
-        if self.enable_hsts and request.url.scheme == "https":
-            response.headers["Strict-Transport-Security"] = (
-                f"max-age={self.hsts_max_age}; includeSubDomains; preload"
-            )
+            await send(message)
 
-        response.headers["Cache-Control"] = (
-            "no-store, no-cache, must-revalidate, proxy-revalidate"
-        )
-        response.headers["Pragma"] = "no-cache"
-        response.headers["Expires"] = "0"
-
-        logger.debug(f"Security headers added for {request.url.path}")
-
-        return response
+        await self.app(scope, receive, send_with_security_headers)
 
 
-class APISecurityHeadersMiddleware(BaseHTTPMiddleware):
-    """
-    Simplified security headers middleware for API-only responses.
-    Less restrictive CSP for API endpoints.
-    """
+class APISecurityHeadersMiddleware:
+    """Simplified pure ASGI security headers middleware for API-only responses."""
 
-    async def dispatch(
-        self, request: Request, call_next: RequestResponseEndpoint
-    ) -> Response:
-        # Generate a unique CSP nonce for this request (nonce-based CSP)
+    def __init__(self, app: ASGIApp):
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
         nonce = secrets.token_urlsafe(16)
-        request.state.csp_nonce = nonce
+        scope.setdefault("state", {})["csp_nonce"] = nonce
 
-        response = await call_next(request)
+        async def send_with_headers(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(scope=message)
+                headers["X-Content-Type-Options"] = "nosniff"
+                headers["X-Frame-Options"] = "DENY"
+                headers["X-XSS-Protection"] = "1; mode=block"
+                headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+                headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
+                headers["Pragma"] = "no-cache"
+            await send(message)
 
-        response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["X-Frame-Options"] = "DENY"
-        response.headers["X-XSS-Protection"] = "1; mode=block"
-        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
-        response.headers["Pragma"] = "no-cache"
-
-        return response
+        await self.app(scope, receive, send_with_headers)

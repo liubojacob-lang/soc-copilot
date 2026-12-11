@@ -35,7 +35,8 @@
     },
     "queue": {
       "queued": "排队中",
-      "running": "运行中"
+      "running": "运行中",
+      "maxConcurrent": "上限：{count}"
     },
     "tabs": {
       "definitions": "定义",
@@ -58,7 +59,9 @@
       "reject": "拒绝",
       "created": "创建时间",
       "noApprovals": "无待审批项",
-      "noApprovalsDesc": "当前没有需要审批的剧本执行"
+      "noApprovalsDesc": "当前没有需要审批的剧本执行",
+      "approvedBy": "已由 {user} 批准",
+      "rejectedBy": "已由 {user} 拒绝"
     },
     "definitions": {
       "title": "剧本定义",
@@ -259,6 +262,14 @@
       "cloneNode": "克隆节点",
       "clone": "克隆",
       "done": "完成"
+    },
+    "autoRefreshOn": "自动刷新已开启（10秒）",
+    "autoRefreshOff": "自动刷新已暂停",
+    "live": "实时",
+    "paused": "已暂停",
+    "pagination": {
+      "showing": "显示第 {from} 至 {to} 条，共 {total} 条",
+      "pageOf": "第 {current} / {total} 页"
     }
   },
   "definitions": {
@@ -291,11 +302,6 @@
   "queue": {
     "running": "运行中",
     "queued": "队列中"
-  },
-  "difficulty": {
-    "advanced": "高级",
-    "intermediate": "中级",
-    "beginner": "初级"
   },
   "playbookPanel": {
     "title": "Playbook 助手",
@@ -343,6 +349,51 @@
       "steps": "步骤",
       "verification": "验证",
       "rollback": "回滚"
+    },
+    "inspector": {
+      "title": "步骤属性配置",
+      "ariaLabel": "节点属性配置",
+      "close": "关闭",
+      "stepName": "步骤名称",
+      "stepNamePlaceholder": "例如: 防火墙下发封禁",
+      "stepId": "步骤标识 (Step ID)",
+      "actionType": "动作类型 (Action Type)",
+      "groupIntel": "威胁情报 (Intel)",
+      "groupControl": "控制分支 (Control Flow)",
+      "groupActions": "响应动作 (Actions)",
+      "groupData": "数据解析 (Data)",
+      "optExtractIocs": "提取 IOC 实体 (extract_iocs)",
+      "optTiLookupOtx": "OTX 威胁情报比对 (ti_lookup_otx)",
+      "optAssetEnrich": "资产信誉富化 (asset_enrich)",
+      "optDecision": "条件分支决策 (decision)",
+      "optHumanApproval": "人工复核审批 (human_approval)",
+      "optSleep": "延时等待 (sleep)",
+      "optHttpRequest": "执行 HTTP / API 请求 (http_request)",
+      "optSlackNotify": "即时协同通知 (slack_notify)",
+      "optGenerateReport": "生成处置报告 (generate_report)",
+      "optParseJson": "结构化数据解析 (parse_json)",
+      "actionParams": "动作参数配置",
+      "httpMethod": "请求方法 (Method)",
+      "endpointUrl": "请求 URL",
+      "timeoutSeconds": "超时限制 (秒)",
+      "conditionExpr": "判定表达式 (Condition Expression)",
+      "quickSnippets": "快速表达式预设",
+      "sourceField": "告警输入源字段",
+      "entityTypes": "识别实体类型",
+      "pulseExpiration": "脉冲威胁有效天数 (Expiration Days)",
+      "minConfidence": "判定威胁置信度下限 (Min Confidence)",
+      "webhookUrlEnv": "Webhook 环境变量 / URL",
+      "messageTemplate": "通知消息模板",
+      "alertBlockedPlaceholder": "告警已阻断: {{$.output.blocked}}",
+      "approverUsernames": "审批人用户名 (逗号分隔)",
+      "timeoutMinutes": "审批超时限制 (分钟)",
+      "delaySeconds": "等待延迟 (秒)",
+      "rawJsonConfig": "高级 JSON 参数配置",
+      "deleteNode": "删除节点",
+      "delete": "删除",
+      "cloneNode": "克隆节点",
+      "clone": "克隆",
+      "done": "完成"
     }
   },
   "dag": {

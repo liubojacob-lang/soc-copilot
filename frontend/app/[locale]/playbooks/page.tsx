@@ -159,7 +159,9 @@ export default function PlaybooksPage() {
                 <span className="font-semibold text-text-primary">{queueStats.queued}</span>
               </div>
               <div className="w-px h-3 bg-border-subtle" />
-              <span className="text-text-muted">Max: {queueStats.max_concurrent}</span>
+              <span className="text-text-muted">
+                {t("queue.maxConcurrent", { count: queueStats.max_concurrent })}
+              </span>
             </div>
           ) : (
             <div />
@@ -235,12 +237,12 @@ export default function PlaybooksPage() {
                   ? "bg-success-500/15 border-success-500/30 text-success-700 dark:text-success-300"
                   : "border-border-default hover:bg-surface-hover active:bg-surface-active text-text-secondary bg-surface-card"
               }`}
-              title={autoRefresh ? "Auto-refresh ON (10s)" : "Auto-refresh OFF"}
+              title={autoRefresh ? t("autoRefreshOn") : t("autoRefreshOff")}
             >
               <div
                 className={`w-2 h-2 rounded-full ${autoRefresh ? "bg-success-500 animate-pulse" : "bg-text-tertiary"}`}
               />
-              <span className="font-medium">{autoRefresh ? "Live" : "Paused"}</span>
+              <span className="font-medium">{autoRefresh ? t("live") : t("paused")}</span>
             </button>
           </div>
         </div>
@@ -299,13 +301,12 @@ export default function PlaybooksPage() {
                     return (
                       <tr key={run.id} className="hover:bg-surface-hover/50 transition-colors">
                         <td className="px-4 py-2.5">
-                          <button
-                            type="button"
-                            onClick={() => router.push(`/playbooks/${run.id}`)}
+                          <Link
+                            href={`/playbooks/${run.id}`}
                             className="font-semibold text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300 hover:underline text-left block text-sm transition-colors"
                           >
                             {playbooks[run.playbook_name]?.name || run.playbook_name}
-                          </button>
+                          </Link>
                           <div className="text-xs text-text-muted font-mono mt-0.5">
                             {run.id.slice(0, 8)}...
                           </div>
@@ -352,12 +353,14 @@ export default function PlaybooksPage() {
               {totalRunsPages > 1 && (
                 <div className="flex items-center justify-between px-4 py-2.5 border-t border-border-subtle">
                   <div className="text-xs text-text-muted">
-                    Showing {(runsPagination.currentPage - 1) * runsPagination.pageSize + 1} to{" "}
-                    {Math.min(
-                      runsPagination.currentPage * runsPagination.pageSize,
-                      runsPagination.total
-                    )}{" "}
-                    of {runsPagination.total} results
+                    {t("pagination.showing", {
+                      from: (runsPagination.currentPage - 1) * runsPagination.pageSize + 1,
+                      to: Math.min(
+                        runsPagination.currentPage * runsPagination.pageSize,
+                        runsPagination.total
+                      ),
+                      total: runsPagination.total,
+                    })}
                   </div>
                   <div className="flex items-center gap-1.5">
                     <button
@@ -370,7 +373,10 @@ export default function PlaybooksPage() {
                       <ChevronLeft className="w-4 h-4" />
                     </button>
                     <span className="text-xs text-text-secondary px-1">
-                      Page {runsPagination.currentPage} of {totalRunsPages}
+                      {t("pagination.pageOf", {
+                        current: runsPagination.currentPage,
+                        total: totalRunsPages,
+                      })}
                     </span>
                     <button
                       onClick={() => handlePageChange(runsPagination.currentPage + 1)}

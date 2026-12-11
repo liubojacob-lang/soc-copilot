@@ -231,20 +231,38 @@ export function TwoFactorSettings() {
   // Download backup codes file
   const downloadBackupCodes = () => {
     if (!setupData?.backup_codes) return;
-    const content = [
-      "============================================================",
-      "SOC Copilot - Two-Factor Authentication Emergency Backup Codes",
-      `Generated on: ${new Date().toLocaleString()}`,
-      "============================================================",
-      "",
-      "IMPORTANT NOTICE:",
-      "- Each code can be used ONCE to log in if you lose your authenticator.",
-      "- Store this file securely in a password manager or secure vault.",
-      "",
-      ...setupData.backup_codes.map((code, idx) => `  [${idx + 1}]  ${code}`),
-      "",
-      "============================================================",
-    ].join("\n");
+    const generatedAt = new Date().toLocaleString(locale);
+    const content = (
+      isZh
+        ? [
+            "============================================================",
+            "SOC Copilot - 双因素认证（2FA）紧急备用恢复码",
+            `生成时间：${generatedAt}`,
+            "============================================================",
+            "",
+            "重要提示：",
+            "- 每个恢复码仅可使用一次，用于在无法使用认证器时应急登录。",
+            "- 请妥善保存在密码管理器或离线安全存储介质中。",
+            "",
+            ...setupData.backup_codes.map((code, idx) => `  [${idx + 1}]  ${code}`),
+            "",
+            "============================================================",
+          ]
+        : [
+            "============================================================",
+            "SOC Copilot - Two-Factor Authentication Emergency Backup Codes",
+            `Generated on: ${generatedAt}`,
+            "============================================================",
+            "",
+            "IMPORTANT NOTICE:",
+            "- Each code can be used ONCE to log in if you lose your authenticator.",
+            "- Store this file securely in a password manager or secure vault.",
+            "",
+            ...setupData.backup_codes.map((code, idx) => `  [${idx + 1}]  ${code}`),
+            "",
+            "============================================================",
+          ]
+    ).join("\n");
 
     const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -258,12 +276,12 @@ export function TwoFactorSettings() {
 
   if (loading) {
     return (
-      <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-8 animate-pulse space-y-4 shadow-subtle">
+      <div className="rounded-2xl border border-border-subtle bg-surface-card p-8 animate-pulse space-y-4 shadow-subtle">
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-gray-200 dark:bg-gray-800" />
+          <div className="w-12 h-12 rounded-2xl bg-surface-hover" />
           <div className="space-y-2 flex-1">
-            <div className="h-5 w-48 bg-gray-200 dark:bg-gray-800 rounded-md" />
-            <div className="h-4 w-72 bg-gray-100 dark:bg-gray-800/60 rounded-md" />
+            <div className="h-5 w-48 bg-surface-hover rounded-md" />
+            <div className="h-4 w-72 bg-surface-hover rounded-md" />
           </div>
         </div>
       </div>
@@ -271,33 +289,31 @@ export function TwoFactorSettings() {
   }
 
   return (
-    <div className="rounded-2xl border border-gray-200/90 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-sm overflow-hidden transition-colors duration-150">
+    <div className="rounded-2xl border border-border-subtle bg-surface-card shadow-sm overflow-hidden transition-colors duration-150">
       {/* 2FA Main Banner */}
       {!status.is_enabled ? (
         /* ================= UNPROTECTED / DISABLED STATE ================= */
-        <div className="divide-y divide-gray-100 dark:divide-gray-800/80">
+        <div className="divide-y divide-border-subtle">
           {/* Top Hero Banner */}
           <div className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3.5 min-w-0">
-              <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border border-amber-200/80 dark:border-amber-800/60">
+              <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-status-pending-bg text-status-pending-fg border border-status-pending-border">
                 <Shield className="w-5 h-5" />
               </div>
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-status-pending-fg">
                     {t("badgeSecurity")}
                   </span>
-                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100/90 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/80">
+                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-status-pending-bg text-status-pending-fg border border-status-pending-border">
                     <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                     {t("statusDisabled")}
                   </span>
                 </div>
-                <h3 className="text-sm font-semibold text-gray-900 dark:text-white tracking-tight">
+                <h3 className="text-sm font-semibold text-text-primary tracking-tight">
                   {t("title")}
                 </h3>
-                <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
-                  {t("description")}
-                </p>
+                <p className="text-xs text-text-tertiary leading-relaxed">{t("description")}</p>
               </div>
             </div>
 
@@ -306,7 +322,7 @@ export function TwoFactorSettings() {
               type="button"
               onClick={handleStartSetup}
               disabled={setupLoading}
-              className="shrink-0 inline-flex items-center justify-center gap-2 px-4 h-10 rounded-lg text-sm font-semibold text-white bg-accent-600 hover:bg-accent-700 transition-colors duration-150 disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-900"
+              className="shrink-0 inline-flex items-center justify-center gap-2 px-4 h-10 rounded-lg text-sm font-semibold text-white bg-accent-600 hover:bg-accent-700 transition-colors duration-150 disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-surface-ground"
             >
               {setupLoading ? (
                 <RefreshCw className="w-4 h-4 animate-spin" />
@@ -323,29 +339,27 @@ export function TwoFactorSettings() {
         </div>
       ) : (
         /* ================= ACTIVE / ENABLED STATE ================= */
-        <div className="divide-y divide-gray-100 dark:divide-gray-800/80">
+        <div className="divide-y divide-border-subtle">
           {/* Top Hero Banner */}
           <div className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3.5 min-w-0">
-              <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-800/60">
+              <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-status-active-bg text-status-active-fg border border-status-active-border">
                 <ShieldCheck className="w-5 h-5" />
               </div>
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-status-active-fg">
                     {t("badgeSecurity")}
                   </span>
-                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-status-active-bg text-status-active-fg border border-status-active-border">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                     {t("statusProtected")}
                   </span>
                 </div>
-                <h3 className="text-sm font-semibold text-gray-900 dark:text-white tracking-tight">
+                <h3 className="text-sm font-semibold text-text-primary tracking-tight">
                   {t("title")}
                 </h3>
-                <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
-                  {t("description")}
-                </p>
+                <p className="text-xs text-text-tertiary leading-relaxed">{t("description")}</p>
               </div>
             </div>
 
@@ -356,10 +370,10 @@ export function TwoFactorSettings() {
                   type="button"
                   onClick={handleStartSetup}
                   disabled={setupLoading}
-                  className="group inline-flex items-center gap-2 px-4 h-10 rounded-xl text-xs font-semibold text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-750 transition-all shadow-subtle hover:shadow-subtle active:scale-[0.98] cursor-pointer"
+                  className="group inline-flex items-center gap-2 px-4 h-10 rounded-xl text-xs font-semibold text-text-secondary bg-surface-card border border-border-subtle hover:border-border-strong hover:bg-surface-hover transition-all shadow-subtle hover:shadow-subtle active:scale-[0.98] cursor-pointer"
                 >
                   <RefreshCw
-                    className={`w-3.5 h-3.5 text-gray-500 dark:text-gray-400 group-hover:rotate-45 transition-transform ${setupLoading ? "animate-spin" : ""}`}
+                    className={`w-3.5 h-3.5 text-text-tertiary group-hover:rotate-45 transition-transform ${setupLoading ? "animate-spin" : ""}`}
                   />
                   <span>{t("reconfigure")}</span>
                 </button>
@@ -371,7 +385,7 @@ export function TwoFactorSettings() {
                     setDisableCode("");
                     setShowDisableModal(true);
                   }}
-                  className="inline-flex items-center gap-2 px-4 h-10 rounded-xl text-xs font-semibold text-red-600 dark:text-red-400 bg-red-50/60 dark:bg-red-950/20 border border-red-200/80 dark:border-red-900/40 hover:bg-red-100/70 dark:hover:bg-red-900/30 transition-all shadow-subtle active:scale-[0.98] cursor-pointer"
+                  className="inline-flex items-center gap-2 px-4 h-10 rounded-xl text-xs font-semibold text-severity-critical-fg bg-severity-critical-bg border border-severity-critical-border hover:opacity-90 transition-all shadow-subtle active:scale-[0.98] cursor-pointer"
                 >
                   <span>{t("disableButton")}</span>
                 </button>
@@ -385,12 +399,8 @@ export function TwoFactorSettings() {
             <div>
               <div className="flex items-center justify-between">
                 <div>
-                  <h4 className="text-sm font-bold text-gray-900 dark:text-white">
-                    {t("currentPolicy")}
-                  </h4>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                    {t("policyHint")}
-                  </p>
+                  <h4 className="text-sm font-bold text-text-primary">{t("currentPolicy")}</h4>
+                  <p className="text-xs text-text-tertiary mt-0.5">{t("policyHint")}</p>
                 </div>
               </div>
 
@@ -401,7 +411,7 @@ export function TwoFactorSettings() {
                   className={`group relative rounded-2xl border p-5 cursor-pointer transition-all duration-150 ${
                     status.policy === "sudo"
                       ? "bg-accent-50/15 dark:bg-accent-950/20 border-accent-500 ring-2 ring-accent-500/20 shadow-subtle"
-                      : "bg-white dark:bg-gray-900/70 border-gray-200 dark:border-gray-800 hover:border-gray-300 dark:hover:border-gray-700"
+                      : "bg-surface-card border-border-subtle hover:border-border-strong"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -410,13 +420,13 @@ export function TwoFactorSettings() {
                         className={`w-5 h-5 rounded-full border flex items-center justify-center transition-colors ${
                           status.policy === "sudo"
                             ? "border-accent-600 bg-accent-600 text-white"
-                            : "border-gray-300 dark:border-gray-600 group-hover:border-gray-400"
+                            : "border-border-default group-hover:border-gray-400"
                         }`}
                       >
                         {status.policy === "sudo" && <Check className="w-3 h-3 stroke-[3]" />}
                       </div>
                       <div>
-                        <span className="text-sm font-bold text-gray-900 dark:text-white block">
+                        <span className="text-sm font-bold text-text-primary block">
                           {t("sudoMode")}
                         </span>
                         <span className="text-[10px] font-semibold text-accent-600 dark:text-accent-400">
@@ -430,7 +440,7 @@ export function TwoFactorSettings() {
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-gray-600 dark:text-gray-400 mt-3 leading-relaxed pl-8">
+                  <p className="text-xs text-text-secondary mt-3 leading-relaxed pl-8">
                     {t("sudoModeDesc")}
                   </p>
                 </div>
@@ -441,7 +451,7 @@ export function TwoFactorSettings() {
                   className={`group relative rounded-2xl border p-5 cursor-pointer transition-all duration-150 ${
                     status.policy === "login"
                       ? "bg-accent-50/15 dark:bg-accent-950/20 border-accent-500 ring-2 ring-accent-500/20 shadow-subtle"
-                      : "bg-white dark:bg-gray-900/70 border-gray-200 dark:border-gray-800 hover:border-gray-300 dark:hover:border-gray-700"
+                      : "bg-surface-card border-border-subtle hover:border-border-strong"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -450,16 +460,16 @@ export function TwoFactorSettings() {
                         className={`w-5 h-5 rounded-full border flex items-center justify-center transition-colors ${
                           status.policy === "login"
                             ? "border-accent-600 bg-accent-600 text-white"
-                            : "border-gray-300 dark:border-gray-600 group-hover:border-gray-400"
+                            : "border-border-default group-hover:border-gray-400"
                         }`}
                       >
                         {status.policy === "login" && <Check className="w-3 h-3 stroke-[3]" />}
                       </div>
                       <div>
-                        <span className="text-sm font-bold text-gray-900 dark:text-white block">
+                        <span className="text-sm font-bold text-text-primary block">
                           {t("loginMode")}
                         </span>
-                        <span className="text-[10px] font-semibold text-indigo-600 dark:text-indigo-400">
+                        <span className="text-[10px] font-semibold text-ai-fg">
                           {t("loginTag")}
                         </span>
                       </div>
@@ -470,7 +480,7 @@ export function TwoFactorSettings() {
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-gray-600 dark:text-gray-400 mt-3 leading-relaxed pl-8">
+                  <p className="text-xs text-text-secondary mt-3 leading-relaxed pl-8">
                     {t("loginModeDesc")}
                   </p>
                 </div>
@@ -478,16 +488,16 @@ export function TwoFactorSettings() {
             </div>
 
             {/* Emergency Recovery Codes Box */}
-            <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50/60 dark:bg-gray-900/40 p-4.5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="rounded-xl border border-border-subtle bg-surface-ground p-4.5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-start gap-3">
-                <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-400 border border-indigo-200/80 dark:border-indigo-900/50 flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-ai-bg text-ai-fg border border-ai-border flex items-center justify-center shrink-0">
                   <Lock className="w-4.5 h-4.5" />
                 </div>
                 <div>
-                  <h5 className="text-xs font-bold text-gray-900 dark:text-white">
+                  <h5 className="text-xs font-bold text-text-primary">
                     {t("recoveryCodesReadyTitle")}
                   </h5>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 leading-relaxed">
+                  <p className="text-xs text-text-tertiary mt-0.5 leading-relaxed">
                     {t("recoveryCodesReadyDesc")}
                   </p>
                 </div>
@@ -516,13 +526,11 @@ export function TwoFactorSettings() {
         onClose={() => setShowSetupModal(false)}
         title={
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-accent-600 to-indigo-600 text-white flex items-center justify-center shadow-subtle">
+            <div className="w-8 h-8 rounded-xl bg-accent-600 text-white flex items-center justify-center shadow-subtle">
               <ShieldCheck className="w-4.5 h-4.5" />
             </div>
             <div>
-              <div className="text-base font-bold text-gray-900 dark:text-white">
-                {t("setupModalTitle")}
-              </div>
+              <div className="text-base font-bold text-text-primary">{t("setupModalTitle")}</div>
               <div className="text-[11px] text-text-tertiary font-normal">{t("rfcStandard")}</div>
             </div>
           </div>
@@ -541,16 +549,14 @@ export function TwoFactorSettings() {
                       ? "bg-emerald-500 text-white"
                       : setupStep === 1
                         ? "bg-accent-600 text-white ring-4 ring-accent-500/20 shadow-sm"
-                        : "bg-gray-100 dark:bg-gray-800 text-text-tertiary"
+                        : "bg-surface-hover text-text-tertiary"
                   }`}
                 >
                   {setupStep > 1 ? <Check className="w-3.5 h-3.5" /> : "1"}
                 </div>
                 <span
                   className={`text-xs font-semibold ${
-                    setupStep === 1
-                      ? "text-gray-900 dark:text-white"
-                      : "text-text-tertiary dark:text-gray-500"
+                    setupStep === 1 ? "text-text-primary" : "text-text-tertiary"
                   }`}
                 >
                   {t("stepScan")}
@@ -559,7 +565,7 @@ export function TwoFactorSettings() {
 
               <div
                 className={`flex-1 h-0.5 mx-3 transition-colors ${
-                  setupStep > 1 ? "bg-emerald-500" : "bg-gray-200 dark:bg-gray-700"
+                  setupStep > 1 ? "bg-emerald-500" : "bg-surface-hover"
                 }`}
               />
 
@@ -571,16 +577,14 @@ export function TwoFactorSettings() {
                       ? "bg-emerald-500 text-white"
                       : setupStep === 2
                         ? "bg-accent-600 text-white ring-4 ring-accent-500/20 shadow-sm"
-                        : "bg-gray-100 dark:bg-gray-800 text-text-tertiary"
+                        : "bg-surface-hover text-text-tertiary"
                   }`}
                 >
                   {setupStep > 2 ? <Check className="w-3.5 h-3.5" /> : "2"}
                 </div>
                 <span
                   className={`text-xs font-semibold ${
-                    setupStep === 2
-                      ? "text-gray-900 dark:text-white"
-                      : "text-text-tertiary dark:text-gray-500"
+                    setupStep === 2 ? "text-text-primary" : "text-text-tertiary"
                   }`}
                 >
                   {t("stepPolicy")}
@@ -589,7 +593,7 @@ export function TwoFactorSettings() {
 
               <div
                 className={`flex-1 h-0.5 mx-3 transition-colors ${
-                  setupStep > 2 ? "bg-emerald-500" : "bg-gray-200 dark:bg-gray-700"
+                  setupStep > 2 ? "bg-emerald-500" : "bg-surface-hover"
                 }`}
               />
 
@@ -599,16 +603,14 @@ export function TwoFactorSettings() {
                   className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
                     setupStep === 3
                       ? "bg-accent-600 text-white ring-4 ring-accent-500/20 shadow-sm"
-                      : "bg-gray-100 dark:bg-gray-800 text-text-tertiary"
+                      : "bg-surface-hover text-text-tertiary"
                   }`}
                 >
                   3
                 </div>
                 <span
                   className={`text-xs font-semibold ${
-                    setupStep === 3
-                      ? "text-gray-900 dark:text-white"
-                      : "text-text-tertiary dark:text-gray-500"
+                    setupStep === 3 ? "text-text-primary" : "text-text-tertiary"
                   }`}
                 >
                   {t("stepVerify")}
@@ -630,15 +632,13 @@ export function TwoFactorSettings() {
             {setupStep === 1 && (
               <div className="space-y-4 animate-fade-in">
                 <div className="text-center max-w-md mx-auto">
-                  <h4 className="text-sm font-bold text-gray-900 dark:text-white">
-                    {t("scanQrSubtitle")}
-                  </h4>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{t("step1Desc")}</p>
+                  <h4 className="text-sm font-bold text-text-primary">{t("scanQrSubtitle")}</h4>
+                  <p className="text-xs text-text-tertiary mt-1">{t("step1Desc")}</p>
                 </div>
 
                 {/* Framed QR Container with Scan Corner Guides */}
-                <div className="flex flex-col items-center justify-center p-6 bg-gradient-to-b from-gray-50/80 via-white to-gray-50/80 dark:from-gray-900/60 dark:via-gray-800 dark:to-gray-900/60 rounded-2xl border border-gray-200/80 dark:border-gray-800 shadow-inner">
-                  <div className="relative p-3.5 bg-white rounded-2xl shadow-md border border-gray-200/90 ring-4 ring-black/[0.02]">
+                <div className="flex flex-col items-center justify-center p-6 bg-surface-ground rounded-2xl border border-border-subtle shadow-inner">
+                  <div className="relative p-3.5 bg-white rounded-2xl shadow-sm border border-border-default">
                     {/* Modern scanner corner brackets */}
                     <div className="absolute top-1.5 left-1.5 w-3.5 h-3.5 border-t-2 border-l-2 border-accent-500 rounded-tl-sm pointer-events-none" />
                     <div className="absolute top-1.5 right-1.5 w-3.5 h-3.5 border-t-2 border-r-2 border-accent-500 rounded-tr-sm pointer-events-none" />
@@ -654,24 +654,24 @@ export function TwoFactorSettings() {
                   </div>
 
                   {/* Supported Apps Badges */}
-                  <div className="flex flex-wrap items-center justify-center gap-1.5 mt-4 text-[10px] text-gray-500 dark:text-gray-400">
-                    <span className="px-2 py-0.5 rounded-md bg-white dark:bg-gray-800 border border-gray-200/70 dark:border-gray-700 font-medium">
+                  <div className="flex flex-wrap items-center justify-center gap-1.5 mt-4 text-[10px] text-text-tertiary">
+                    <span className="px-2 py-0.5 rounded-md bg-surface-card border border-border-subtle font-medium">
                       Google Authenticator
                     </span>
-                    <span className="px-2 py-0.5 rounded-md bg-white dark:bg-gray-800 border border-gray-200/70 dark:border-gray-700 font-medium">
+                    <span className="px-2 py-0.5 rounded-md bg-surface-card border border-border-subtle font-medium">
                       Microsoft Authenticator
                     </span>
-                    <span className="px-2 py-0.5 rounded-md bg-white dark:bg-gray-800 border border-gray-200/70 dark:border-gray-700 font-medium">
+                    <span className="px-2 py-0.5 rounded-md bg-surface-card border border-border-subtle font-medium">
                       1Password
                     </span>
-                    <span className="px-2 py-0.5 rounded-md bg-white dark:bg-gray-800 border border-gray-200/70 dark:border-gray-700 font-medium">
+                    <span className="px-2 py-0.5 rounded-md bg-surface-card border border-border-subtle font-medium">
                       Bitwarden
                     </span>
                   </div>
                 </div>
 
                 {/* Collapsible Manual Key Section */}
-                <div className="rounded-xl border border-gray-200/80 dark:border-gray-800 bg-gray-50/60 dark:bg-gray-900/30 p-3.5 transition-all">
+                <div className="rounded-xl border border-border-subtle bg-surface-ground p-3.5 transition-all">
                   <div className="flex items-center justify-between">
                     <button
                       type="button"
@@ -694,9 +694,7 @@ export function TwoFactorSettings() {
                         {copiedSecret ? (
                           <>
                             <Check className="w-3.5 h-3.5 text-emerald-500" />
-                            <span className="text-emerald-600 dark:text-emerald-400">
-                              {t("copied")}
-                            </span>
+                            <span className="text-status-active-fg">{t("copied")}</span>
                           </>
                         ) : (
                           <>
@@ -709,8 +707,8 @@ export function TwoFactorSettings() {
                   </div>
 
                   {showManualKey && (
-                    <div className="mt-2.5 pt-2.5 border-t border-gray-200/60 dark:border-gray-700/60 flex items-center gap-2">
-                      <code className="flex-1 text-xs font-mono tracking-widest bg-white dark:bg-gray-800 px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-800 dark:text-gray-200 select-all font-semibold break-all text-center">
+                    <div className="mt-2.5 pt-2.5 border-t border-border-subtle flex items-center gap-2">
+                      <code className="flex-1 text-xs font-mono tracking-widest bg-surface-card px-3 py-2 rounded-lg border border-border-subtle text-text-primary select-all font-semibold break-all text-center">
                         {setupData.secret.match(/.{1,4}/g)?.join(" ") || setupData.secret}
                       </code>
                     </div>
@@ -718,11 +716,11 @@ export function TwoFactorSettings() {
                 </div>
 
                 {/* Step 1 Actions */}
-                <div className="pt-4 mt-2 flex items-center justify-end gap-3 border-t border-gray-100 dark:border-gray-800">
+                <div className="pt-4 mt-2 flex items-center justify-end gap-3 border-t border-border-subtle">
                   <button
                     type="button"
                     onClick={() => setShowSetupModal(false)}
-                    className="h-10 px-4 rounded-xl text-xs font-semibold text-gray-700 dark:text-gray-300 bg-gray-100/90 hover:bg-gray-200/90 dark:bg-gray-800 dark:hover:bg-gray-750 border border-gray-200/80 dark:border-gray-700 transition-all active:scale-[0.98] cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap shadow-subtle"
+                    className="h-10 px-4 rounded-xl text-xs font-semibold text-text-secondary bg-surface-hover hover:bg-surface-active border border-border-subtle transition-all active:scale-[0.98] cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap shadow-subtle"
                   >
                     <span>{t("cancel")}</span>
                   </button>
@@ -732,7 +730,7 @@ export function TwoFactorSettings() {
                       setSetupError("");
                       setSetupStep(2);
                     }}
-                    className="group relative h-10 px-5 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-accent-600 via-indigo-600 to-accent-600 bg-[length:200%_auto] hover:bg-right transition-all duration-300 shadow-md shadow-accent-600/20 hover:shadow-lg hover:shadow-accent-600/30 active:scale-[0.98] cursor-pointer whitespace-nowrap inline-flex items-center gap-2 border border-white/10"
+                    className="group relative h-10 px-5 rounded-xl text-xs font-semibold text-white bg-accent-600 hover:bg-accent-700 transition-colors shadow-subtle active:scale-[0.98] cursor-pointer whitespace-nowrap inline-flex items-center gap-2 border border-white/10"
                   >
                     <span>{t("nextStepPolicy")}</span>
                     <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 opacity-80" />
@@ -748,7 +746,7 @@ export function TwoFactorSettings() {
               <div className="space-y-5 animate-fade-in">
                 {/* 1. Policy Selection */}
                 <div>
-                  <h5 className="text-xs font-bold text-gray-900 dark:text-white uppercase tracking-wider mb-2">
+                  <h5 className="text-xs font-bold text-text-primary uppercase tracking-wider mb-2">
                     {t("policySectionTitle")}
                   </h5>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -758,7 +756,7 @@ export function TwoFactorSettings() {
                       className={`relative rounded-xl border p-3.5 cursor-pointer transition-all ${
                         setupPolicy === "sudo"
                           ? "bg-accent-50/20 dark:bg-accent-950/20 border-accent-500 ring-2 ring-accent-500/20 shadow-subtle"
-                          : "bg-white dark:bg-gray-800/60 border-gray-200 dark:border-gray-700 hover:border-gray-300"
+                          : "bg-surface-card border-border-subtle hover:border-gray-300"
                       }`}
                     >
                       <div className="flex items-center justify-between">
@@ -767,22 +765,22 @@ export function TwoFactorSettings() {
                             className={`w-4 h-4 rounded-full border flex items-center justify-center ${
                               setupPolicy === "sudo"
                                 ? "border-accent-600 bg-accent-600 text-white"
-                                : "border-gray-300 dark:border-gray-600"
+                                : "border-border-default"
                             }`}
                           >
                             {setupPolicy === "sudo" && (
                               <div className="w-1.5 h-1.5 rounded-full bg-white" />
                             )}
                           </div>
-                          <span className="text-xs font-bold text-gray-900 dark:text-white">
+                          <span className="text-xs font-bold text-text-primary">
                             {t("sudoMode")}
                           </span>
                         </div>
-                        <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
+                        <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-status-active-bg text-status-active-fg">
                           {t("recommendedBadge")}
                         </span>
                       </div>
-                      <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-2 leading-relaxed pl-6">
+                      <p className="text-[11px] text-text-tertiary mt-2 leading-relaxed pl-6">
                         {t("sudoModeDesc")}
                       </p>
                     </div>
@@ -793,7 +791,7 @@ export function TwoFactorSettings() {
                       className={`relative rounded-xl border p-3.5 cursor-pointer transition-all ${
                         setupPolicy === "login"
                           ? "bg-accent-50/20 dark:bg-accent-950/20 border-accent-500 ring-2 ring-accent-500/20 shadow-subtle"
-                          : "bg-white dark:bg-gray-800/60 border-gray-200 dark:border-gray-700 hover:border-gray-300"
+                          : "bg-surface-card border-border-subtle hover:border-gray-300"
                       }`}
                     >
                       <div className="flex items-center justify-between">
@@ -802,19 +800,19 @@ export function TwoFactorSettings() {
                             className={`w-4 h-4 rounded-full border flex items-center justify-center ${
                               setupPolicy === "login"
                                 ? "border-accent-600 bg-accent-600 text-white"
-                                : "border-gray-300 dark:border-gray-600"
+                                : "border-border-default"
                             }`}
                           >
                             {setupPolicy === "login" && (
                               <div className="w-1.5 h-1.5 rounded-full bg-white" />
                             )}
                           </div>
-                          <span className="text-xs font-bold text-gray-900 dark:text-white">
+                          <span className="text-xs font-bold text-text-primary">
                             {t("loginMode")}
                           </span>
                         </div>
                       </div>
-                      <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-2 leading-relaxed pl-6">
+                      <p className="text-[11px] text-text-tertiary mt-2 leading-relaxed pl-6">
                         {t("loginModeDesc")}
                       </p>
                     </div>
@@ -822,11 +820,11 @@ export function TwoFactorSettings() {
                 </div>
 
                 {/* 2. Emergency Backup Codes Card */}
-                <div className="rounded-xl border border-gray-200 dark:border-gray-700/80 bg-gray-50/80 dark:bg-gray-900/40 p-4 space-y-3">
+                <div className="rounded-xl border border-border-subtle bg-surface-ground p-4 space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Lock className="w-4 h-4 text-accent-600 dark:text-accent-400" />
-                      <h5 className="text-xs font-bold text-gray-900 dark:text-white">
+                      <h5 className="text-xs font-bold text-text-primary">
                         {t("backupCodesSectionTitle")}
                       </h5>
                     </div>
@@ -841,9 +839,7 @@ export function TwoFactorSettings() {
                         {copiedBackup ? (
                           <>
                             <Check className="w-3.5 h-3.5 text-emerald-500" />
-                            <span className="text-emerald-600 dark:text-emerald-400">
-                              {t("copied")}
-                            </span>
+                            <span className="text-status-active-fg">{t("copied")}</span>
                           </>
                         ) : (
                           <>
@@ -865,34 +861,32 @@ export function TwoFactorSettings() {
                     </div>
                   </div>
 
-                  <p className="text-[11px] text-gray-500 dark:text-gray-400 leading-relaxed">
-                    {t("step3Desc")}
-                  </p>
+                  <p className="text-[11px] text-text-tertiary leading-relaxed">{t("step3Desc")}</p>
 
                   {/* 8 Codes Grid */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
                     {setupData.backup_codes.map((code, idx) => (
                       <div
                         key={idx}
-                        className="text-center font-mono text-xs font-bold tracking-wider text-gray-800 dark:text-gray-200 bg-white dark:bg-gray-800 py-1.5 px-2.5 rounded-lg border border-gray-200/80 dark:border-gray-700 shadow-subtle select-all"
+                        className="text-center font-mono text-xs font-bold tracking-wider text-text-primary bg-surface-card py-1.5 px-2.5 rounded-lg border border-border-subtle shadow-subtle select-all"
                       >
                         {code}
                       </div>
                     ))}
                   </div>
 
-                  <div className="p-2.5 rounded-lg bg-amber-50/80 dark:bg-amber-950/20 border border-amber-200/60 dark:border-amber-900/40 flex items-start gap-2 text-[11px] text-amber-800 dark:text-amber-300">
+                  <div className="p-2.5 rounded-lg bg-status-pending-bg border border-status-pending-border flex items-start gap-2 text-[11px] text-status-pending-fg">
                     <ShieldAlert className="w-3.5 h-3.5 mt-0.5 shrink-0" />
                     <span>{t("backupCodesWarning")}</span>
                   </div>
                 </div>
 
                 {/* Step 2 Actions */}
-                <div className="pt-4 mt-2 flex items-center justify-between gap-3 border-t border-gray-100 dark:border-gray-800">
+                <div className="pt-4 mt-2 flex items-center justify-between gap-3 border-t border-border-subtle">
                   <button
                     type="button"
                     onClick={() => setSetupStep(1)}
-                    className="h-10 px-4 rounded-xl text-xs font-semibold text-gray-700 dark:text-gray-300 bg-gray-100/90 hover:bg-gray-200/90 dark:bg-gray-800 dark:hover:bg-gray-750 border border-gray-200/80 dark:border-gray-700 transition-all active:scale-[0.98] cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap shadow-subtle"
+                    className="h-10 px-4 rounded-xl text-xs font-semibold text-text-secondary bg-surface-hover hover:bg-surface-active border border-border-subtle transition-all active:scale-[0.98] cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap shadow-subtle"
                   >
                     <ArrowLeft className="w-3.5 h-3.5 opacity-70" />
                     <span>{t("prevStep")}</span>
@@ -903,7 +897,7 @@ export function TwoFactorSettings() {
                       setSetupError("");
                       setSetupStep(3);
                     }}
-                    className="group relative h-10 px-5 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-accent-600 via-indigo-600 to-accent-600 bg-[length:200%_auto] hover:bg-right transition-all duration-300 shadow-md shadow-accent-600/20 hover:shadow-lg hover:shadow-accent-600/30 active:scale-[0.98] cursor-pointer whitespace-nowrap inline-flex items-center gap-2 border border-white/10"
+                    className="group relative h-10 px-5 rounded-xl text-xs font-semibold text-white bg-accent-600 hover:bg-accent-700 transition-colors shadow-subtle active:scale-[0.98] cursor-pointer whitespace-nowrap inline-flex items-center gap-2 border border-white/10"
                   >
                     <span>{t("nextStepVerify")}</span>
                     <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 opacity-80" />
@@ -918,13 +912,13 @@ export function TwoFactorSettings() {
             {setupStep === 3 && (
               <div className="space-y-6 py-2 animate-fade-in text-center">
                 <div className="space-y-2 max-w-md mx-auto">
-                  <div className="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-tr from-accent-600 to-indigo-600 text-white flex items-center justify-center shadow-md ring-4 ring-accent-500/10">
+                  <div className="w-12 h-12 mx-auto rounded-2xl bg-accent-600 text-white flex items-center justify-center shadow-md ring-4 ring-accent-500/10">
                     <KeyRound className="w-6 h-6" />
                   </div>
-                  <h4 className="text-base font-bold text-gray-900 dark:text-white">
+                  <h4 className="text-base font-bold text-text-primary">
                     {t("verifyActivationTitle")}
                   </h4>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
+                  <p className="text-xs text-text-tertiary leading-relaxed">
                     {t("verifyActivationSubtitle")}
                   </p>
                 </div>
@@ -932,7 +926,7 @@ export function TwoFactorSettings() {
                 {/* Account password step-up (audit-run1): binding the factor
                     requires proving account ownership */}
                 <div className="max-w-md mx-auto space-y-1.5 text-left">
-                  <label className="text-[11px] font-semibold text-gray-700 dark:text-gray-300">
+                  <label className="text-[11px] font-semibold text-text-secondary">
                     {t("setupPasswordLabel")}
                   </label>
                   <Input
@@ -957,17 +951,15 @@ export function TwoFactorSettings() {
                   />
                 </div>
 
-                <div className="text-[11px] text-text-tertiary dark:text-gray-500">
-                  {t("verifyDynamicTip")}
-                </div>
+                <div className="text-[11px] text-text-tertiary">{t("verifyDynamicTip")}</div>
 
                 {/* Step 3 Actions */}
-                <div className="pt-4 mt-2 flex items-center justify-between gap-3 border-t border-gray-100 dark:border-gray-800">
+                <div className="pt-4 mt-2 flex items-center justify-between gap-3 border-t border-border-subtle">
                   <button
                     type="button"
                     onClick={() => setSetupStep(2)}
                     disabled={setupLoading}
-                    className="h-10 px-4 rounded-xl text-xs font-semibold text-gray-700 dark:text-gray-300 bg-gray-100/90 hover:bg-gray-200/90 dark:bg-gray-800 dark:hover:bg-gray-750 border border-gray-200/80 dark:border-gray-700 transition-all active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap shadow-subtle"
+                    className="h-10 px-4 rounded-xl text-xs font-semibold text-text-secondary bg-surface-hover hover:bg-surface-active border border-border-subtle transition-all active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap shadow-subtle"
                   >
                     <ArrowLeft className="w-3.5 h-3.5 opacity-70" />
                     <span>{t("prevStep")}</span>
@@ -976,7 +968,7 @@ export function TwoFactorSettings() {
                     type="button"
                     onClick={() => handleEnable2FA()}
                     disabled={setupLoading || setupCode.length !== 6 || !setupPassword}
-                    className="group relative h-10 px-6 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-accent-600 via-indigo-600 to-accent-600 bg-[length:200%_auto] hover:bg-right transition-all duration-300 shadow-md shadow-accent-600/20 hover:shadow-lg hover:shadow-accent-600/30 active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none cursor-pointer whitespace-nowrap inline-flex items-center justify-center gap-2 border border-white/10 min-w-[140px]"
+                    className="group relative h-10 px-6 rounded-xl text-xs font-semibold text-white bg-accent-600 hover:bg-accent-700 transition-colors shadow-subtle active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none cursor-pointer whitespace-nowrap inline-flex items-center justify-center gap-2 border border-white/10 min-w-[140px]"
                   >
                     {setupLoading ? (
                       <>
@@ -1019,21 +1011,19 @@ export function TwoFactorSettings() {
             </div>
           )}
 
-          <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
+          <p className="text-xs text-text-secondary leading-relaxed">
             {t("switchPolicyModalDesc")}
           </p>
 
-          <div className="p-3.5 rounded-xl bg-gray-50 dark:bg-gray-900/40 border border-gray-200 dark:border-gray-700 text-xs flex items-center justify-between">
-            <span className="font-medium text-gray-700 dark:text-gray-300">
-              {t("targetPolicyLabel")}
-            </span>
+          <div className="p-3.5 rounded-xl bg-surface-ground border border-border-subtle text-xs flex items-center justify-between">
+            <span className="font-medium text-text-secondary">{t("targetPolicyLabel")}</span>
             <span className="font-bold text-accent-600 dark:text-accent-400 px-2 py-0.5 bg-accent-50 dark:bg-accent-950/40 rounded-full border border-accent-200 dark:border-accent-800">
               {targetPolicy === "sudo" ? t("sudoMode") : t("loginMode")}
             </span>
           </div>
 
           <div className="space-y-2 pt-1">
-            <label className="block text-xs font-semibold text-center text-gray-700 dark:text-gray-300">
+            <label className="block text-xs font-semibold text-center text-text-secondary">
               {t("confirmSwitchOtpDesc")}
             </label>
             <OtpInput
@@ -1046,12 +1036,12 @@ export function TwoFactorSettings() {
             />
           </div>
 
-          <div className="pt-4 mt-2 flex items-center justify-end gap-3 border-t border-gray-200 dark:border-gray-700">
+          <div className="pt-4 mt-2 flex items-center justify-end gap-3 border-t border-border-subtle">
             <button
               type="button"
               onClick={() => setShowPolicyModal(false)}
               disabled={policyLoading}
-              className="h-10 px-4 rounded-xl text-xs font-semibold text-gray-700 dark:text-gray-300 bg-gray-100/90 hover:bg-gray-200/90 dark:bg-gray-800 dark:hover:bg-gray-750 border border-gray-200/80 dark:border-gray-700 transition-all active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap shadow-subtle"
+              className="h-10 px-4 rounded-xl text-xs font-semibold text-text-secondary bg-surface-hover hover:bg-surface-active border border-border-subtle transition-all active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap shadow-subtle"
             >
               <span>{t("cancel")}</span>
             </button>
@@ -1059,7 +1049,7 @@ export function TwoFactorSettings() {
               type="button"
               onClick={() => handleConfirmPolicySwitch()}
               disabled={policyLoading || policyCode.length !== 6}
-              className="group relative h-10 px-5 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-accent-600 via-indigo-600 to-accent-600 bg-[length:200%_auto] hover:bg-right transition-all duration-300 shadow-md shadow-accent-600/20 hover:shadow-lg hover:shadow-accent-600/30 active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none cursor-pointer whitespace-nowrap inline-flex items-center justify-center gap-2 border border-white/10"
+              className="group relative h-10 px-5 rounded-xl text-xs font-semibold text-white bg-accent-600 hover:bg-accent-700 transition-colors shadow-subtle active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none cursor-pointer whitespace-nowrap inline-flex items-center justify-center gap-2 border border-white/10"
             >
               {policyLoading ? (
                 <>
@@ -1081,7 +1071,7 @@ export function TwoFactorSettings() {
         open={showDisableModal}
         onClose={() => setShowDisableModal(false)}
         title={
-          <div className="flex items-center gap-2 text-red-600 dark:text-red-400">
+          <div className="flex items-center gap-2 text-severity-critical-fg">
             <ShieldAlert className="w-5 h-5" />
             <span>{t("disableModalTitle")}</span>
           </div>
@@ -1096,12 +1086,12 @@ export function TwoFactorSettings() {
             </div>
           )}
 
-          <div className="p-3 rounded-xl bg-red-50/80 dark:bg-red-950/20 border border-red-200/60 dark:border-red-900/40 text-xs text-red-700 dark:text-red-300 leading-relaxed">
+          <div className="p-3 rounded-xl bg-severity-critical-bg border border-severity-critical-border text-xs text-severity-critical-fg leading-relaxed">
             {t("disableModalDesc")}
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+            <label className="block text-xs font-medium text-text-secondary mb-1.5">
               {t("passwordLabel")}
             </label>
             <Input
@@ -1118,7 +1108,7 @@ export function TwoFactorSettings() {
           </div>
 
           <div className="space-y-2 pt-1">
-            <label className="block text-xs font-semibold text-center text-gray-700 dark:text-gray-300">
+            <label className="block text-xs font-semibold text-center text-text-secondary">
               {t("confirmDisableOtpDesc")}
             </label>
             <OtpInput
@@ -1129,19 +1119,19 @@ export function TwoFactorSettings() {
             />
           </div>
 
-          <div className="pt-4 mt-2 flex items-center justify-end gap-3 border-t border-gray-200 dark:border-gray-700">
+          <div className="pt-4 mt-2 flex items-center justify-end gap-3 border-t border-border-subtle">
             <button
               type="button"
               onClick={() => setShowDisableModal(false)}
               disabled={disableLoading}
-              className="h-10 px-4 rounded-xl text-xs font-semibold text-gray-700 dark:text-gray-300 bg-gray-100/90 hover:bg-gray-200/90 dark:bg-gray-800 dark:hover:bg-gray-750 border border-gray-200/80 dark:border-gray-700 transition-all active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap shadow-subtle"
+              className="h-10 px-4 rounded-xl text-xs font-semibold text-text-secondary bg-surface-hover hover:bg-surface-active border border-border-subtle transition-all active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap shadow-subtle"
             >
               <span>{t("cancel")}</span>
             </button>
             <button
               type="submit"
               disabled={disableLoading || !disablePassword || disableCode.length !== 6}
-              className="group relative h-10 px-5 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-red-600 via-rose-600 to-red-600 bg-[length:200%_auto] hover:bg-right transition-all duration-300 shadow-md shadow-red-600/20 hover:shadow-lg hover:shadow-red-600/30 active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none cursor-pointer whitespace-nowrap inline-flex items-center justify-center gap-2 border border-white/10"
+              className="group relative h-10 px-5 rounded-xl text-xs font-semibold text-white bg-severity-critical hover:opacity-90 transition-opacity shadow-subtle active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none cursor-pointer whitespace-nowrap inline-flex items-center justify-center gap-2 border border-white/10"
             >
               {disableLoading ? (
                 <>

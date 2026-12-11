@@ -3,32 +3,41 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Callable
 
-from fastapi import Request, Response
-from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from middleware.tenant_middleware import resolve_tenant_id
+from middleware.tenant_middleware import resolve_tenant_id_from_scope
 from observability.metrics import observe_api_request
 
 
-class ObservabilityMiddleware(BaseHTTPMiddleware):
-    """Record API request metrics for all routes."""
+class ObservabilityMiddleware:
+    """Pure ASGI middleware recording API request metrics for all HTTP routes."""
 
-    async def dispatch(self, request: Request, call_next: Callable) -> Response:
+    def __init__(self, app: ASGIApp):
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
         start = time.perf_counter()
-        path = request.url.path
-        method = request.method
-        tenant_id = resolve_tenant_id(request)
+        path = scope.get("path", "")
+        method = scope.get("method", "GET")
+        tenant_id = resolve_tenant_id_from_scope(scope)
+        status_code = 500
+
+        async def send_wrapper(message: Message) -> None:
+            nonlocal status_code
+            if message["type"] == "http.response.start":
+                status_code = int(message["status"])
+            await send(message)
 
         try:
-            response = await call_next(request)
-            status_code = response.status_code
+            await self.app(scope, receive, send_wrapper)
         except Exception:
             status_code = 500
             raise
         finally:
             elapsed = time.perf_counter() - start
             observe_api_request(method, path, status_code, tenant_id, elapsed)
-
-        return response

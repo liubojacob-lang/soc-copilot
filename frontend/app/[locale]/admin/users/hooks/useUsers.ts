@@ -63,7 +63,8 @@ export function useUsers() {
           totalPages: Math.ceil(data.total / prev.limit),
         }));
       } catch (err: unknown) {
-        setError(err instanceof Error ? err.message : "Failed to load users");
+        const { getErrorMessage } = await import("@/lib/errors");
+        setError(getErrorMessage(err));
       } finally {
         setLoading(false);
       }

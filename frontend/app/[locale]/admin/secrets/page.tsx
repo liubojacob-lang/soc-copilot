@@ -65,7 +65,8 @@ export default function SecretsPage() {
       const data = await authFetchJSON<{ items: Secret[]; total: number }>("/api/secrets");
       setSecrets(data.items);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to load secrets");
+      const { getErrorMessage } = await import("@/lib/errors");
+      setError(getErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -90,7 +91,7 @@ export default function SecretsPage() {
       await fetchSecrets();
       showToast(t("createdSuccess"), "success");
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to create secret");
+      setError(err instanceof Error ? err.message : t("failedToCreate"));
       showToast(err instanceof Error ? err.message : t("failedToCreate"), "error");
     } finally {
       setCreating(false);
@@ -113,7 +114,7 @@ export default function SecretsPage() {
       await fetchSecrets();
       showToast(t("deletedSuccess"), "success");
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to delete secret");
+      setError(err instanceof Error ? err.message : t("failedToDelete"));
       showToast(err instanceof Error ? err.message : t("failedToDelete"), "error");
     } finally {
       setDeleting(false);

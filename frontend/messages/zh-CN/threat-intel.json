@@ -126,7 +126,8 @@
       "stable": "平稳",
       "increasing": "上升",
       "decreasing": "下降"
-    }
+    },
+    "cacheIsolationNotice": "缓存有效期：168 小时 · 合规隔离存储"
   },
   "iocHunt": {
     "button": "开始 IOC 狩猎",

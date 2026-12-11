@@ -61,7 +61,7 @@ def test_compliance_mappings(sample_report_data):
     gdpr_articles = ReportExportService._map_gdpr_articles(sample_report_data)
     assert len(gdpr_articles) > 0
     articles = [g["article"] for g in gdpr_articles]
-    assert any("Art. 33" in a for a in articles)
+    assert any("Art. 33" in a or "第 33 条" in a for a in articles)
 
     # NIST CSF mapping
     nist_controls = ReportExportService._map_nist_csf(sample_report_data)

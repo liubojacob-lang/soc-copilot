@@ -23,6 +23,7 @@ interface NavItem {
   /** Match the path exactly instead of prefix-matching child routes. */
   exact?: boolean;
   showTwoFactorBadge?: boolean;
+  adminOnly?: boolean;
 }
 
 interface NavGroup {
@@ -55,9 +56,21 @@ const GROUPS: NavGroup[] = [
     zh: "系统集成",
     en: "Integrations",
     items: [
-      { href: "/settings/ai-models", zh: "AI 模型与引擎", en: "AI models", icon: Brain },
+      {
+        href: "/settings/ai-models",
+        zh: "AI 模型与引擎",
+        en: "AI models",
+        icon: Brain,
+        adminOnly: true,
+      },
       { href: "/settings/api-keys", zh: "API 密钥", en: "API keys", icon: Key },
-      { href: "/settings/notifications", zh: "通知偏好", en: "Notifications", icon: Bell },
+      {
+        href: "/settings/notifications",
+        zh: "通知偏好",
+        en: "Notifications",
+        icon: Bell,
+        adminOnly: true,
+      },
     ],
   },
   {
@@ -109,7 +122,12 @@ export function SettingsNav() {
     };
   }, []);
 
-  const groups = GROUPS.filter((group) => !group.adminOnly || isAdminUser);
+  const groups = GROUPS.filter((group) => !group.adminOnly || isAdminUser)
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => !item.adminOnly || isAdminUser),
+    }))
+    .filter((group) => group.items.length > 0);
   const flatItems = groups.flatMap((group) => group.items);
 
   const isActive = (item: NavItem) =>

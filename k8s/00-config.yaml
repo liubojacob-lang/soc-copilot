@@ -7,7 +7,9 @@ type: Opaque
 stringData:
   DB_PASSWORD: "CHANGE_ME_use_openssl_rand_base64_32"
   REDIS_PASSWORD: "CHANGE_ME_use_openssl_rand_base64_32"
-  SECRET_KEY: "CHANGE_ME_use_openssl_rand_base64_64"
+  JWT_SECRET: "CHANGE_ME_use_secrets_token_urlsafe_48"
+  SECRET_ENCRYPTION_KEY: "CHANGE_ME_use_fernet_generate_key"
+  BOOTSTRAP_ADMIN_PASSWORD: "CHANGE_ME_min_12_chars"
 ---
 apiVersion: v1
 kind: ConfigMap
@@ -23,5 +25,5 @@ data:
   REDIS_PORT: "6379"
   REDIS_DB: "0"
   ENVIRONMENT: "production"
-  DIFY_API_URL: ""
+  BOOTSTRAP_ADMIN_USERNAME: "admin"
   NEXT_PUBLIC_API_URL: "http://backend:8000"

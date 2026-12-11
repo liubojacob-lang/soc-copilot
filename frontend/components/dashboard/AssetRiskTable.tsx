@@ -5,9 +5,9 @@
  */
 
 import { useMemo } from "react";
+import { useTranslations } from "next-intl";
 import { ShieldAlert, Server } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Badge } from "@/components/ui/Badge";
 import { DataTable, type ColumnDef } from "@/components/ui/DataTable";
 import type { AssetRiskItem } from "@/lib/api/dashboard";
 
@@ -18,28 +18,15 @@ interface AssetRiskTableProps {
   title?: string;
 }
 
-function getRiskBadge(score: number): {
-  severity: "critical" | "high" | "medium" | "low" | "info";
-  label: string;
-} {
-  if (score >= 80) return { severity: "critical", label: "Critical" };
-  if (score >= 60) return { severity: "high", label: "High" };
-  if (score >= 40) return { severity: "medium", label: "Medium" };
-  if (score >= 20) return { severity: "low", label: "Low" };
-  return { severity: "info", label: "Info" };
-}
+export function AssetRiskTable({ data, isLoading = false, className, title }: AssetRiskTableProps) {
+  const t = useTranslations("monitor");
+  const resolvedTitle = title ?? t("assetRiskTop10");
 
-export function AssetRiskTable({
-  data,
-  isLoading = false,
-  className,
-  title = "Asset Risk Top 10",
-}: AssetRiskTableProps) {
   const columns = useMemo<ColumnDef<AssetRiskItem>[]>(
     () => [
       {
         key: "asset_name",
-        header: "Asset Name",
+        header: t("assetName"),
         width: "2fr",
         cell: (row) => (
           <div className="flex items-center gap-2">
@@ -55,11 +42,10 @@ export function AssetRiskTable({
       },
       {
         key: "risk_score",
-        header: "Risk Score",
+        header: t("riskScore"),
         width: "110px",
         align: "center",
         cell: (row) => {
-          const { severity, label } = getRiskBadge(row.risk_score);
           return (
             <div className="flex items-center gap-2 justify-center">
               <div
@@ -90,7 +76,7 @@ export function AssetRiskTable({
       },
       {
         key: "ip_address",
-        header: "IP",
+        header: t("ip"),
         width: "130px",
         cell: (row) => (
           <span className="text-sm font-mono text-gray-600 dark:text-gray-400">
@@ -100,7 +86,7 @@ export function AssetRiskTable({
       },
       {
         key: "alert_count",
-        header: "Alerts",
+        header: t("alerts"),
         width: "90px",
         align: "center",
         cell: (row) => {
@@ -132,7 +118,7 @@ export function AssetRiskTable({
         },
       },
     ],
-    []
+    [t]
   );
 
   if (isLoading) {
@@ -165,7 +151,7 @@ export function AssetRiskTable({
       <div className="px-5 pt-5 pb-0">
         <h3 className="text-sm font-semibold text-gray-900 dark:text-white flex items-center gap-2">
           <ShieldAlert className="w-4 h-4 text-amber-500" />
-          {title}
+          {resolvedTitle}
         </h3>
       </div>
       <DataTable
@@ -173,8 +159,8 @@ export function AssetRiskTable({
         columns={columns}
         emptyState={{
           icon: <Server className="w-8 h-8" />,
-          title: "No assets",
-          description: "No asset risk data available.",
+          title: t("noAssets"),
+          description: t("noAssetRiskData"),
         }}
         showPagination={false}
       />

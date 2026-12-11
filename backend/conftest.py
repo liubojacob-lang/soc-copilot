@@ -4,6 +4,7 @@ This file is loaded by pytest before tests/conftest.py.
 """
 
 import os
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -13,8 +14,9 @@ import pytest
 os.environ["ENVIRONMENT"] = "test"
 os.environ["EXPOSE_TOKENS_IN_BODY"] = "true"
 
-# Use a separate test database
-os.environ["TEST_DB_PATH"] = "/tmp/soc_copilot_test.db"  # nosec B108 - test-only path
+# Use a cross-platform temp path for the isolated test database
+_DEFAULT_TEST_DB_PATH = (Path(tempfile.gettempdir()) / "soc_copilot_test.db").as_posix()
+os.environ.setdefault("TEST_DB_PATH", _DEFAULT_TEST_DB_PATH)
 
 # Ignore archived test files
 collect_ignore_glob = ["tests/_archived/*"]
@@ -23,7 +25,7 @@ collect_ignore_glob = ["tests/_archived/*"]
 @pytest.fixture(scope="session", autouse=True)
 def setup_test_database():
     """Setup test database before all tests and cleanup after."""
-    db_path = Path("/tmp/soc_copilot_test.db")  # nosec B108 - test-only path
+    db_path = Path(os.environ["TEST_DB_PATH"])
 
     # Remove old test database if exists
     if db_path.exists():

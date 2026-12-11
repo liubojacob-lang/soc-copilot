@@ -35,7 +35,9 @@ export default function RouteError({ error, reset }: ErrorProps) {
                 {error.name}: {error.message}
               </p>
               {error.digest && (
-                <p className="text-xs text-gray-500 font-mono mb-2">Error ID: {error.digest}</p>
+                <p className="text-xs text-gray-500 font-mono mb-2">
+                  {t("errorId")}: {error.digest}
+                </p>
               )}
               {error.stack && (
                 <pre className="text-xs text-red-500 dark:text-red-400 bg-white dark:bg-gray-800 p-3 rounded border border-red-200 dark:border-red-800 overflow-auto max-h-48 whitespace-pre-wrap break-words">

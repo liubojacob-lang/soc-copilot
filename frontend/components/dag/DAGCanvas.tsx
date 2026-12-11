@@ -482,7 +482,7 @@ export function DAGCanvas({
         maxZoom={2}
         defaultEdgeOptions={defaultEdgeOptions}
       >
-        <Background color="#94a3b8" gap={16} />
+        <Background color="var(--color-border-strong)" gap={20} size={1.25} />
         <Controls showZoom={true} showFitView={true} showInteractive={!readonly} />
         {/* MiniMap 的底色与蒙版不走 props —— reactflow 默认写死白底，
             在深色主题下会是一块纯白方块。统一由 app/globals.css 的

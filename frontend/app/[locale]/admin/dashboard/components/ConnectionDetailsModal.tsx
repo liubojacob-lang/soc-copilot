@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { Modal } from "@/components/common/Modal";
 import { TabList, TabButton } from "@/components/ui/Tabs";
 import { DataTable, ColumnDef } from "@/components/ui/DataTable";
-import { Badge } from "@/components/ui/Badge";
+import { Badge, StatusBadge, toStatusState } from "@/components/ui/Badge";
 import { Text, Caption } from "@/components/ui/Typography";
 import { apiClient } from "@/lib/api/client";
 import {
@@ -138,7 +138,8 @@ export function ConnectionDetailsModal({
       const res = await apiClient.get<ConnectionsDashboardResponse>("/api/v1/system/connections");
       setData(res);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load connection details");
+      const { getErrorMessage } = await import("@/lib/errors");
+      setError(getErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -207,20 +208,9 @@ export function ConnectionDetailsModal({
       {
         key: "state",
         header: t("state"),
-        cell: (row) => {
-          const isAct = row.state === "active";
-          const isIdleTx = row.state.includes("idle in transaction");
-          const sev: "low" | "critical" | "neutral" = isAct
-            ? "low"
-            : isIdleTx
-              ? "critical"
-              : "neutral";
-          return (
-            <Badge severity={sev} size="xs">
-              {row.state}
-            </Badge>
-          );
-        },
+        cell: (row) => (
+          <StatusBadge status={toStatusState(row.state)} label={row.state} size="xs" />
+        ),
         width: "14%",
       },
       {
@@ -617,9 +607,11 @@ export function ConnectionDetailsModal({
                       {t("wazuhStatus")}
                     </span>
                   </div>
-                  <Badge severity={data.integrations.wazuh.enabled ? "low" : "neutral"} size="xs">
-                    {data.integrations.wazuh.enabled ? "ENABLED" : "DISABLED"}
-                  </Badge>
+                  <StatusBadge
+                    status={data.integrations.wazuh.enabled ? "active" : "disabled"}
+                    label={data.integrations.wazuh.enabled ? "ENABLED" : "DISABLED"}
+                    size="xs"
+                  />
                 </div>
                 <Caption color="tertiary" className="truncate block font-mono text-xs">
                   {data.integrations.wazuh.api_url}
@@ -643,9 +635,11 @@ export function ConnectionDetailsModal({
                       <span className="text-xs font-mono uppercase text-text-primary dark:text-white">
                         {feed}
                       </span>
-                      <Badge severity={active ? "low" : "neutral"} size="xs">
-                        {active ? "READY" : "NO KEY"}
-                      </Badge>
+                      <StatusBadge
+                        status={active ? "active" : "disabled"}
+                        label={active ? "READY" : "NO KEY"}
+                        size="xs"
+                      />
                     </div>
                   ))}
                 </div>

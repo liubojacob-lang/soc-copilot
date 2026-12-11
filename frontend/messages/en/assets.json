@@ -40,7 +40,10 @@
     "active": "Active",
     "saveSuccess": "Asset saved successfully",
     "saveFailed": "Failed to save asset",
-    "unknown": "Unknown"
+    "unknown": "Unknown",
+    "loadFailed": "Failed to load assets",
+    "deleteTitle": "Delete Asset",
+    "deleteSuccess": "Asset deleted"
   },
   "manualImport": {
     "title": "Manual Import",

@@ -1134,7 +1134,7 @@ export default function ThreatIntelPage() {
             <span>{t("providerNotice")}</span>
           </div>
           <span className="hidden sm:inline-block text-[11px] text-text-muted font-mono">
-            Cache TTL: 168h · Compliant isolation
+            {t("cacheIsolationNotice")}
           </span>
         </Card>
 

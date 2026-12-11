@@ -51,14 +51,14 @@ export async function listPlaybookDefinitions(params?: {
   limit?: number;
   offset?: number;
 }): Promise<PlaybookDefinition[]> {
-  return client.get<PlaybookDefinition[]>("/api/playbook-definitions", { params } as RequestInit);
+  return client.get<PlaybookDefinition[]>("/api/v1/playbook-definitions", { params });
 }
 
 /**
  * Get playbook definition by ID
  */
 export async function getPlaybookDefinition(id: string): Promise<PlaybookDefinition> {
-  return client.get<PlaybookDefinition>(`/api/playbook-definitions/${id}`);
+  return client.get<PlaybookDefinition>(`/api/v1/playbook-definitions/${id}`);
 }
 
 /**
@@ -69,7 +69,7 @@ export async function createPlaybookDefinition(data: {
   description?: string;
   dag: PlaybookDefinition["dag"];
 }): Promise<PlaybookDefinition> {
-  return client.post<PlaybookDefinition>("/api/playbook-definitions", data);
+  return client.post<PlaybookDefinition>("/api/v1/playbook-definitions", data);
 }
 
 /**
@@ -79,14 +79,14 @@ export async function updatePlaybookDefinition(
   id: string,
   data: Partial<PlaybookDefinition>
 ): Promise<PlaybookDefinition> {
-  return client.put<PlaybookDefinition>(`/api/playbook-definitions/${id}`, data);
+  return client.patch<PlaybookDefinition>(`/api/v1/playbook-definitions/${id}`, data);
 }
 
 /**
  * Delete playbook definition
  */
 export async function deletePlaybookDefinition(id: string): Promise<void> {
-  return client.delete(`/api/playbook-definitions/${id}`);
+  return client.delete(`/api/v1/playbook-definitions/${id}`);
 }
 
 /**
@@ -96,7 +96,7 @@ export async function executePlaybook(
   id: string,
   mode: "manual" | "auto" = "manual"
 ): Promise<PlaybookRun> {
-  return client.post<PlaybookRun>(`/api/playbook-definitions/${id}/run`, { mode });
+  return client.post<PlaybookRun>(`/api/v1/playbook-definitions/${id}/run`, { mode });
 }
 
 /**
@@ -108,7 +108,7 @@ export async function listPlaybookRuns(params?: {
   limit?: number;
   offset?: number;
 }): Promise<PlaybookRun[]> {
-  return client.get<PlaybookRun[]>("/api/playbook/runs", { params } as RequestInit);
+  return client.get<PlaybookRun[]>("/api/v1/playbook/runs", { params });
 }
 
 /**
@@ -126,39 +126,42 @@ export async function getPlaybookRun(id: string): Promise<
     }>;
   }
 > {
-  return client.get(`/api/playbook/runs/${id}`);
+  return client.get(`/api/v1/playbook/runs/${id}`);
 }
 
 /**
  * Cancel playbook run
  */
 export async function cancelPlaybookRun(id: string): Promise<void> {
-  return client.post(`/api/playbook/runs/${id}/cancel`);
+  return client.post(`/api/v1/playbook-definitions/runs/${id}/cancel`);
 }
 
 /**
  * Get run queue status
  */
 export async function getRunQueueStatus(): Promise<RunQueueStatus> {
-  return client.get<RunQueueStatus>("/api/playbook/runs/queue/status");
+  return client.get<RunQueueStatus>("/api/v1/playbook-definitions/queue-stats");
 }
 
 /**
  * Resume paused playbook run
  */
 export async function resumePlaybookRun(runId: string, nodeId?: string): Promise<PlaybookRun> {
-  return client.post<PlaybookRun>(`/api/playbook/runs/${runId}/resume`, { nodeId });
+  return client.post<PlaybookRun>(`/api/v1/playbook/runs/${runId}/resume`, { nodeId });
 }
 
 /**
- * Approve playbook run step (manual approval)
+ * Approve or reject a pending playbook approval
  */
 export async function approvePlaybookStep(
-  runId: string,
-  nodeId: string,
-  approved: boolean
+  approvalId: string,
+  approved: boolean = true,
+  comment?: string
 ): Promise<void> {
-  return client.post(`/api/playbook/runs/${runId}/steps/${nodeId}/approve`, { approved });
+  const action = approved ? "approve" : "reject";
+  return client.post(`/api/v1/playbook/approvals/${approvalId}/${action}`, {
+    comment,
+  });
 }
 
 /**
@@ -169,7 +172,7 @@ export async function getPlaybookRunHistory(params?: {
   status?: string;
   days?: number;
 }): Promise<PlaybookRun[]> {
-  return client.get<PlaybookRun[]>("/api/playbook/runs/history", { params } as RequestInit);
+  return client.get<PlaybookRun[]>("/api/v1/playbook/history", { params });
 }
 
 // Export playbooks API object

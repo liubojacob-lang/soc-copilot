@@ -6,7 +6,7 @@
  */
 
 import React, { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   BarChart,
   Bar,
@@ -51,6 +51,7 @@ export const TopSources = React.memo(function TopSources({
   limit = 10,
   showDetails = true,
 }: TopSourcesProps) {
+  const locale = useLocale();
   const t = useTranslations("threatIntel.dashboard");
   const tSeverity = useTranslations("severity");
   const tCommon = useTranslations("common");
@@ -236,13 +237,13 @@ export const TopSources = React.memo(function TopSources({
                       <div>
                         <span className="text-gray-500 dark:text-gray-400">{t("firstSeen")}:</span>
                         <span className="ml-2 text-gray-900 dark:text-white">
-                          {new Date(source.first_seen).toLocaleDateString()}
+                          {new Date(source.first_seen).toLocaleDateString(locale)}
                         </span>
                       </div>
                       <div>
                         <span className="text-gray-500 dark:text-gray-400">{t("lastSeen")}:</span>
                         <span className="ml-2 text-gray-900 dark:text-white">
-                          {new Date(source.last_seen).toLocaleDateString()}
+                          {new Date(source.last_seen).toLocaleDateString(locale)}
                         </span>
                       </div>
                     </div>
@@ -292,6 +293,7 @@ interface BlockIPButtonProps {
 function BlockIPButton({ value, type, alertId, onSuccess }: BlockIPButtonProps) {
   const [loading, setLoading] = useState(false);
   const { showToast } = useToast();
+  const locale = useLocale();
   const t = useTranslations("threatIntel.dashboard");
 
   const handleBlock = async (e: React.MouseEvent) => {
@@ -348,6 +350,7 @@ export function SimpleTopSources({
   limit?: number;
   type?: "ip" | "domain" | "both";
 }) {
+  const locale = useLocale();
   const t = useTranslations("threatIntel.dashboard");
   const filteredSources = sources.filter((s) => type === "both" || s.type === type).slice(0, limit);
 

@@ -95,8 +95,8 @@ class ThreatHuntingEngine:
         default_hypotheses = [
             HuntHypothesis(
                 id="hunt_001",
-                name="Lateral Movement via SMB",
-                description="Detect potential lateral movement through unusual SMB connections",
+                name="基于 SMB 的横向移动检测",
+                description="检测内网中异常的高频 SMB（445 端口）连接行为，识别潜在横向移动风险",
                 mitre_techniques=["T1021.002"],
                 data_sources=["network_traffic", "windows_events"],
                 query_logic="""
@@ -114,8 +114,8 @@ class ThreatHuntingEngine:
             ),
             HuntHypothesis(
                 id="hunt_002",
-                name="PowerShell Obfuscation",
-                description="Detect obfuscated PowerShell commands",
+                name="PowerShell 混淆指令执行",
+                description="检测使用 Base64 编码或超长混淆参数的 PowerShell 恶意命令执行",
                 mitre_techniques=["T1059.001", "T1027"],
                 data_sources=["process_creation", "command_line"],
                 query_logic="""
@@ -135,8 +135,8 @@ class ThreatHuntingEngine:
             ),
             HuntHypothesis(
                 id="hunt_003",
-                name="Persistence via Scheduled Tasks",
-                description="Detect suspicious scheduled task creation",
+                name="计划任务持久化驻留",
+                description="检测调用脚本解释器（PowerShell/CMD/WScript）的可疑计划任务创建行为",
                 mitre_techniques=["T1053.005"],
                 data_sources=["windows_events", "file_events"],
                 query_logic="""
@@ -156,8 +156,8 @@ class ThreatHuntingEngine:
             ),
             HuntHypothesis(
                 id="hunt_004",
-                name="Data Exfiltration via DNS",
-                description="Detect potential data exfiltration over DNS",
+                name="基于 DNS 隧道的数据外泄",
+                description="检测单小时内高频且超长域名的异常 DNS 查询，排查隐蔽信道数据外泄",
                 mitre_techniques=["T1071.004"],
                 data_sources=["dns_logs", "network_traffic"],
                 query_logic="""
@@ -174,8 +174,8 @@ class ThreatHuntingEngine:
             ),
             HuntHypothesis(
                 id="hunt_005",
-                name="Kerberoasting Activity",
-                description="Detect potential Kerberoasting attacks",
+                name="Kerberoasting 票据窃取活动",
+                description="检测短时间内异常高频的 Kerberos TGS-REQ 票据请求，识别凭据离线爆破攻击",
                 mitre_techniques=["T1558.003"],
                 data_sources=["windows_events", "authentication_logs"],
                 query_logic="""

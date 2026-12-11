@@ -30,6 +30,34 @@
       "legendHigh": "高频命中",
       "alertCount": "{count} 条告警",
       "techniqueCount": "{count} 项技术"
+    },
+    "unresolved": "未处理告警",
+    "unresolvedSub": "等待分诊或响应",
+    "criticalHigh": "严重与高危",
+    "criticalHighSub": "严重或高危级别告警",
+    "openCasesSub": "{overdue} 个已逾期",
+    "iocToday": "今日新增 IOC",
+    "iocTodaySub": "今日剧本执行 {runs} 次",
+    "minutes": "分钟",
+    "trend7d": "近 7 天趋势",
+    "alerts": "告警",
+    "severityDist": "严重度分布",
+    "statusDist": "状态分布",
+    "sources": "主要来源",
+    "asset": "资产",
+    "topAssets": "重点资产",
+    "riskScore": "风险评分",
+    "noAssets": "暂无资产数据",
+    "quickLinks": "快捷入口",
+    "goAlerts": "查看告警",
+    "goCases": "查看案例",
+    "goPlaybooks": "查看剧本",
+    "goApprovals": "查看审批",
+    "fallbackUser": "分析师",
+    "greeting": {
+      "morning": "早上好",
+      "afternoon": "下午好",
+      "evening": "晚上好"
     }
   }
 }

@@ -24,9 +24,25 @@ export function useFocusTrap(
 ) {
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const internalRef = useRef<HTMLDivElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   // Resolve the container ref
   const resolvedRef = containerRef || internalRef;
+
+  const restoreFocus = useCallback(() => {
+    const prev = previousFocusRef.current;
+    if (prev) {
+      previousFocusRef.current = null;
+      try {
+        if (prev.isConnected) {
+          prev.focus();
+        }
+      } catch {
+        // Element may have been removed from DOM
+      }
+    }
+  }, []);
 
   /**
    * Get all focusable elements within the container
@@ -62,20 +78,12 @@ export function useFocusTrap(
 
   useEffect(() => {
     if (!isOpen) {
-      // Restore focus when closing
-      if (previousFocusRef.current) {
-        try {
-          previousFocusRef.current.focus();
-        } catch {
-          // Element may have been removed from DOM
-        }
-        previousFocusRef.current = null;
-      }
+      restoreFocus();
       return;
     }
 
     // Save current focus
-    previousFocusRef.current = document.activeElement as HTMLElement;
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
 
     // Move focus into the container on the next frame
     const timeout = requestAnimationFrame(() => {
@@ -86,12 +94,10 @@ export function useFocusTrap(
     });
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (!isOpen) return;
-
       // Escape to close
       if (e.key === "Escape") {
         e.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
 
@@ -127,8 +133,9 @@ export function useFocusTrap(
     return () => {
       cancelAnimationFrame(timeout);
       document.removeEventListener("keydown", handleKeyDown);
+      restoreFocus();
     };
-  }, [isOpen, onClose, getFocusableElements]);
+  }, [isOpen, getFocusableElements, restoreFocus]);
 
   return { ref: resolvedRef };
 }

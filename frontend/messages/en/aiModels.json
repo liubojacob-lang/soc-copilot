@@ -21,6 +21,8 @@
     "lastUsed": "Last used:",
     "emptyTitle": "No AI Models Configured",
     "emptyDescription": "Configure AI models in your settings to enable AI-powered features.",
-    "setDefaultFailed": "Failed to set default model"
+    "setDefaultFailed": "Failed to set default model",
+    "defaultUpdated": "Default model updated",
+    "refreshModels": "Refresh Models"
   }
 }

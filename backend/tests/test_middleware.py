@@ -316,3 +316,153 @@ class TestMetricsAuthMiddleware:
         response = await client.get("/metrics")
         assert response.status_code == 200
         assert "soc_copilot" in response.text or response.text.strip()
+
+
+class TestPureASGIMiddlewares:
+    """Regression guard ensuring hot-path middlewares stay pure ASGI (not BaseHTTPMiddleware)."""
+
+    def test_converted_middlewares_do_not_inherit_base_http_middleware(self):
+        from starlette.middleware.base import BaseHTTPMiddleware
+
+        from main import (
+            AddCredentialsMiddleware,
+            APIVersionAliasMiddleware,
+            SetUserStateMiddleware,
+        )
+        from middleware.csrf_middleware import CSRFMiddleware
+        from middleware.exception_middleware import ExceptionCaptureMiddleware
+        from middleware.metrics_auth_middleware import MetricsAuthMiddleware
+        from middleware.observability_middleware import ObservabilityMiddleware
+        from middleware.performance import PerformanceMiddleware
+        from middleware.request_context_middleware import RequestContextMiddleware
+        from middleware.security_headers import (
+            APISecurityHeadersMiddleware,
+            SecurityHeadersMiddleware,
+        )
+        from middleware.tenant_middleware import TenantMiddleware
+
+        pure_asgi_classes = [
+            TraceIDMiddleware,
+            TenantMiddleware,
+            RequestContextMiddleware,
+            ObservabilityMiddleware,
+            ExceptionCaptureMiddleware,
+            MetricsAuthMiddleware,
+            PerformanceMiddleware,
+            SecurityHeadersMiddleware,
+            APISecurityHeadersMiddleware,
+            CSRFMiddleware,
+            AddCredentialsMiddleware,
+            SetUserStateMiddleware,
+            APIVersionAliasMiddleware,
+        ]
+        for cls in pure_asgi_classes:
+            assert not issubclass(
+                cls, BaseHTTPMiddleware
+            ), f"{cls.__name__} regressed to BaseHTTPMiddleware"
+
+    @pytest.mark.asyncio
+    async def test_websocket_scope_passes_through_pure_asgi_chain(self):
+        from main import (
+            AddCredentialsMiddleware,
+            APIVersionAliasMiddleware,
+            SetUserStateMiddleware,
+        )
+        from middleware.csrf_middleware import CSRFMiddleware
+        from middleware.exception_middleware import ExceptionCaptureMiddleware
+        from middleware.metrics_auth_middleware import MetricsAuthMiddleware
+        from middleware.observability_middleware import ObservabilityMiddleware
+        from middleware.performance import PerformanceMiddleware
+        from middleware.request_context_middleware import RequestContextMiddleware
+        from middleware.security_headers import SecurityHeadersMiddleware
+        from middleware.tenant_middleware import TenantMiddleware
+
+        called = False
+
+        async def ws_app(scope: Scope, receive: Receive, send: Send) -> None:
+            nonlocal called
+            called = True
+
+        app: object = ws_app
+        for cls in [
+            TraceIDMiddleware,
+            TenantMiddleware,
+            RequestContextMiddleware,
+            ObservabilityMiddleware,
+            ExceptionCaptureMiddleware,
+            MetricsAuthMiddleware,
+            PerformanceMiddleware,
+            SecurityHeadersMiddleware,
+            CSRFMiddleware,
+            AddCredentialsMiddleware,
+            SetUserStateMiddleware,
+            APIVersionAliasMiddleware,
+        ]:
+            app = cls(app)
+
+        await app({"type": "websocket", "path": "/ws"}, AsyncMock(), AsyncMock())
+        assert called is True
+
+    @pytest.mark.asyncio
+    async def test_pure_asgi_chain_sets_headers_and_streams_without_buffering(self):
+        from main import AddCredentialsMiddleware, APIVersionAliasMiddleware
+        from middleware.performance import PerformanceMiddleware
+        from middleware.request_context_middleware import RequestContextMiddleware
+        from middleware.security_headers import SecurityHeadersMiddleware
+        from middleware.tenant_middleware import TenantMiddleware
+
+        seen_paths: list[str] = []
+
+        async def streaming_app(scope: Scope, receive: Receive, send: Send) -> None:
+            seen_paths.append(scope["path"])
+            await send({"type": "http.response.start", "status": 200, "headers": []})
+            await send(
+                {"type": "http.response.body", "body": b"chunk-1", "more_body": True}
+            )
+            await send(
+                {"type": "http.response.body", "body": b"chunk-2", "more_body": False}
+            )
+
+        app: object = streaming_app
+        app = PerformanceMiddleware(app)
+        app = SecurityHeadersMiddleware(app, enable_hsts=False)
+        app = AddCredentialsMiddleware(app)
+        app = RequestContextMiddleware(app)
+        app = TenantMiddleware(app)
+        app = TraceIDMiddleware(app)
+        app = APIVersionAliasMiddleware(app)
+
+        sent_messages: list[dict] = []
+
+        async def capture_send(message: dict) -> None:
+            sent_messages.append(message)
+
+        scope = {
+            "type": "http",
+            "scheme": "http",
+            "method": "GET",
+            "path": "/api/alerts",
+            "raw_path": b"/api/alerts",
+            "query_string": b"",
+            "headers": [(b"origin", b"http://localhost:13000")],
+            "client": ("127.0.0.1", 50000),
+            "state": {},
+        }
+        await app(scope, AsyncMock(), capture_send)
+
+        # Legacy /api/alerts rewritten in-place to /api/v1/alerts
+        assert seen_paths == ["/api/v1/alerts"]
+        # Streaming chunks delivered separately (not buffered into one body frame)
+        body_chunks = [
+            m["body"] for m in sent_messages if m["type"] == "http.response.body"
+        ]
+        assert body_chunks == [b"chunk-1", b"chunk-2"]
+
+        start_msg = next(m for m in sent_messages if m["type"] == "http.response.start")
+        hdrs = {k.decode().lower(): v.decode() for k, v in start_msg["headers"]}
+        assert hdrs.get("x-trace-id", "").startswith("tr_")
+        assert hdrs.get("x-request-id", "").startswith("req_")
+        assert "x-tenant-id" in hdrs
+        assert hdrs.get("x-response-time", "").endswith("ms")
+        assert hdrs.get("x-content-type-options") == "nosniff"
+        assert hdrs.get("access-control-allow-credentials") == "true"

@@ -141,6 +141,14 @@ for (const locale of ["en", "zh-CN"]) {
       failed = true;
     }
   }
+  const missingInNs = Object.keys(single).filter((k) => !(k in nsFlat));
+  if (missingInNs.length > 0) {
+    console.log(
+      `❌ [sync] ${locale}: ${missingInNs.length} key(s) in ${locale}.json missing from messages/${locale}/*.json (run node scripts/sync-i18n.mjs)`
+    );
+    drift += missingInNs.length;
+    failed = true;
+  }
 }
 if (drift === 0) console.log("✅ [sync] per-namespace files are in sync with single-file catalogs");
 

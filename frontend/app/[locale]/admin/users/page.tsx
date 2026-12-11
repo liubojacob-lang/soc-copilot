@@ -179,7 +179,7 @@ export default function UsersPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="min-h-screen bg-surface-ground">
       <PageHeader
         title={t("title")}
         badge={
@@ -202,14 +202,14 @@ export default function UsersPage() {
 
       <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         {error && (
-          <div className="mb-4 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg flex items-center gap-2">
-            <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400" />
+          <div className="mb-4 p-4 bg-severity-critical-bg border border-severity-critical-border rounded-lg flex items-center gap-2">
+            <AlertCircle className="w-5 h-5 text-severity-critical-fg" />
             <span className="text-red-700 dark:text-red-300">{error}</span>
           </div>
         )}
 
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700">
-          <div className="p-4 border-b border-gray-200 dark:border-gray-700">
+        <div className="bg-surface-card rounded-lg shadow-sm border border-border-subtle">
+          <div className="p-4 border-b border-border-subtle">
             <div className="flex flex-col sm:flex-row gap-4">
               <div className="flex-1 relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-tertiary" />
@@ -218,7 +218,7 @@ export default function UsersPage() {
                   placeholder={t("searchPlaceholder")}
                   value={filters.search}
                   onChange={(e) => handleSearchChange(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full pl-10 pr-4 py-2 border border-border-default rounded-lg bg-surface-card focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 />
               </div>
               <div className="flex gap-2">
@@ -226,7 +226,7 @@ export default function UsersPage() {
                   value={filters.role}
                   aria-label={t("allRoles")}
                   onChange={(e) => handleRoleChange(e.target.value)}
-                  className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500"
+                  className="px-3 py-2 border border-border-default rounded-lg bg-surface-card focus:ring-2 focus:ring-blue-500"
                 >
                   <option value="">{t("allRoles")}</option>
                   <option value="admin">{t("admin")}</option>
@@ -237,7 +237,7 @@ export default function UsersPage() {
                   value={filters.status}
                   aria-label={t("allStatus")}
                   onChange={(e) => handleStatusChange(e.target.value)}
-                  className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500"
+                  className="px-3 py-2 border border-border-default rounded-lg bg-surface-card focus:ring-2 focus:ring-blue-500"
                 >
                   <option value="">{t("allStatus")}</option>
                   <option value="active">{t("active")}</option>
@@ -247,7 +247,7 @@ export default function UsersPage() {
                   onClick={handleRefresh}
                   disabled={refreshing}
                   aria-label={tCommon("refresh")}
-                  className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2 disabled:opacity-50"
+                  className="px-3 py-2 border border-border-default rounded-lg hover:bg-surface-hover flex items-center gap-2 disabled:opacity-50"
                 >
                   <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} />
                 </button>
@@ -258,38 +258,33 @@ export default function UsersPage() {
           {loading ? (
             <div className="p-6">
               <div className="animate-pulse">
-                <div className="flex gap-4 mb-4 pb-2 border-b border-gray-200 dark:border-gray-700">
-                  <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded flex-1"></div>
-                  <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded flex-1"></div>
-                  <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-20"></div>
-                  <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-16"></div>
-                  <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-24"></div>
-                  <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-20"></div>
+                <div className="flex gap-4 mb-4 pb-2 border-b border-border-subtle">
+                  <div className="h-4 bg-surface-hover rounded flex-1"></div>
+                  <div className="h-4 bg-surface-hover rounded flex-1"></div>
+                  <div className="h-4 bg-surface-hover rounded w-20"></div>
+                  <div className="h-4 bg-surface-hover rounded w-16"></div>
+                  <div className="h-4 bg-surface-hover rounded w-24"></div>
+                  <div className="h-4 bg-surface-hover rounded w-20"></div>
                 </div>
                 {[...Array(5)].map((_, i) => (
-                  <div
-                    key={i}
-                    className="flex gap-4 py-3 border-b border-gray-100 dark:border-gray-800"
-                  >
-                    <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded flex-1"></div>
-                    <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded flex-1"></div>
-                    <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-20"></div>
-                    <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-16"></div>
-                    <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-24"></div>
-                    <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-20"></div>
+                  <div key={i} className="flex gap-4 py-3 border-b border-border-subtle">
+                    <div className="h-4 bg-surface-hover rounded flex-1"></div>
+                    <div className="h-4 bg-surface-hover rounded flex-1"></div>
+                    <div className="h-4 bg-surface-hover rounded w-20"></div>
+                    <div className="h-4 bg-surface-hover rounded w-16"></div>
+                    <div className="h-4 bg-surface-hover rounded w-24"></div>
+                    <div className="h-4 bg-surface-hover rounded w-20"></div>
                   </div>
                 ))}
               </div>
             </div>
           ) : users.length === 0 ? (
             <div className="p-12 text-center">
-              <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center">
+              <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-surface-hover flex items-center justify-center">
                 <UserPlus className="w-8 h-8 text-text-tertiary" />
               </div>
-              <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
-                {t("noUsers")}
-              </h3>
-              <p className="text-gray-500 dark:text-gray-400">
+              <h3 className="text-lg font-medium text-text-primary mb-2">{t("noUsers")}</h3>
+              <p className="text-text-tertiary">
                 {filters.search || filters.role || filters.status
                   ? t("noUsersFilter")
                   : t("noUsersEmpty")}
@@ -298,31 +293,31 @@ export default function UsersPage() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full">
-                <thead className="bg-gray-50 dark:bg-gray-700 border-b border-gray-200 dark:border-gray-600">
+                <thead className="bg-surface-ground border-b border-border-default">
                   <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-text-tertiary uppercase tracking-wider">
                       {t("username")}
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-text-tertiary uppercase tracking-wider">
                       {t("email")}
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-text-tertiary uppercase tracking-wider">
                       {t("role")}
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-text-tertiary uppercase tracking-wider">
                       {t("status")}
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-text-tertiary uppercase tracking-wider">
                       {t("lastLogin")}
                     </th>
-                    <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-right text-xs font-medium text-text-tertiary uppercase tracking-wider">
                       {tCommon("actions")}
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+                <tbody className="divide-y divide-border-subtle">
                   {users.map((user) => (
-                    <tr key={user.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                    <tr key={user.id} className="hover:bg-surface-hover">
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center gap-3">
                           <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-accent-600 via-indigo-600 to-purple-600 flex items-center justify-center shadow-sm ring-1 ring-black/5 dark:ring-white/10">
@@ -330,12 +325,10 @@ export default function UsersPage() {
                               {user.username.charAt(0).toUpperCase()}
                             </span>
                           </div>
-                          <span className="font-medium text-gray-900 dark:text-white">
-                            {user.username}
-                          </span>
+                          <span className="font-medium text-text-primary">{user.username}</span>
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-gray-600 dark:text-gray-300">
+                      <td className="px-6 py-4 whitespace-nowrap text-text-secondary">
                         {user.email}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
@@ -348,18 +341,18 @@ export default function UsersPage() {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         {user.is_active ? (
-                          <span className="inline-flex items-center gap-1 text-green-700 dark:text-green-400">
+                          <span className="inline-flex items-center gap-1 text-status-active-fg">
                             <CheckCircle className="w-4 h-4" />
                             {t("active")}
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-red-600 dark:text-red-400">
+                          <span className="inline-flex items-center gap-1 text-severity-critical-fg">
                             <XCircle className="w-4 h-4" />
                             {t("inactive")}
                           </span>
                         )}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-text-tertiary">
                         {user.last_login_at ? (
                           format.dateTime(new Date(user.last_login_at), {
                             dateStyle: "medium",
@@ -373,21 +366,21 @@ export default function UsersPage() {
                         <div className="flex items-center justify-end gap-2">
                           <button
                             onClick={() => openResetModal(user)}
-                            className="p-2 text-gray-500 hover:text-orange-600 dark:text-gray-400 dark:hover:text-orange-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg"
+                            className="p-2 text-gray-500 hover:text-orange-600 dark:text-gray-400 dark:hover:text-orange-400 hover:bg-surface-hover rounded-lg"
                             title={t("resetPassword")}
                           >
                             <Key className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => openEditModal(user)}
-                            className="p-2 text-gray-500 hover:text-blue-600 dark:text-gray-400 dark:hover:text-blue-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg"
+                            className="p-2 text-gray-500 hover:text-blue-600 dark:text-gray-400 dark:hover:text-blue-400 hover:bg-surface-hover rounded-lg"
                             title={t("edit")}
                           >
                             <Edit2 className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => openDeleteModal(user)}
-                            className="p-2 text-gray-500 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg"
+                            className="p-2 text-gray-500 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400 hover:bg-surface-hover rounded-lg"
                             title={t("delete")}
                           >
                             <Trash2 className="w-4 h-4" />
@@ -401,8 +394,8 @@ export default function UsersPage() {
 
               {/* Pagination */}
               {pagination.totalPages > 1 && (
-                <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200 dark:border-gray-700">
-                  <div className="text-sm text-gray-500 dark:text-gray-400">
+                <div className="flex items-center justify-between px-6 py-4 border-t border-border-subtle">
+                  <div className="text-sm text-text-tertiary">
                     {t("showingResults", {
                       from: (pagination.page - 1) * pagination.limit + 1,
                       to: Math.min(pagination.page * pagination.limit, pagination.total),
@@ -413,17 +406,17 @@ export default function UsersPage() {
                     <button
                       onClick={() => handlePageChange(pagination.page - 1)}
                       disabled={pagination.page === 1}
-                      className="p-2 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="p-2 border border-border-default rounded-lg hover:bg-surface-hover disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <ChevronLeft className="w-4 h-4" />
                     </button>
-                    <span className="text-sm text-gray-600 dark:text-gray-400">
+                    <span className="text-sm text-text-secondary">
                       {t("pageOf", { page: pagination.page, totalPages: pagination.totalPages })}
                     </span>
                     <button
                       onClick={() => handlePageChange(pagination.page + 1)}
                       disabled={pagination.page === pagination.totalPages}
-                      className="p-2 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="p-2 border border-border-default rounded-lg hover:bg-surface-hover disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <ChevronRight className="w-4 h-4" />
                     </button>
@@ -446,26 +439,24 @@ export default function UsersPage() {
             }}
           >
             <div
-              className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto"
+              className="bg-surface-card rounded-lg shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto"
               onMouseDown={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
-                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
-                  {t("createUser")}
-                </h2>
+              <div className="flex items-center justify-between p-4 border-b border-border-subtle">
+                <h2 className="text-lg font-semibold text-text-primary">{t("createUser")}</h2>
                 <button
                   onClick={() => {
                     setShowCreateModal(false);
                     resetForm();
                   }}
-                  className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded"
+                  className="p-1 hover:bg-surface-hover rounded"
                 >
                   <X className="w-5 h-5 text-gray-500" />
                 </button>
               </div>
               <form onSubmit={handleCreateUser} className="p-4 space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <label className="block text-sm font-medium text-text-secondary mb-1">
                     {t("username")}
                   </label>
                   <input
@@ -473,27 +464,23 @@ export default function UsersPage() {
                     onChange={(e) => {
                       setUsername(e.target.value);
                     }}
-                    className={`w-full px-3 py-2 border rounded-lg bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 ${
+                    className={`w-full px-3 py-2 border rounded-lg bg-surface-card focus:ring-2 focus:ring-blue-500 ${
                       formErrors.username
                         ? "border-red-500 focus:ring-red-500"
-                        : "border-gray-300 dark:border-gray-600"
+                        : "border-border-default"
                     }`}
                     minLength={3}
                     maxLength={50}
                     pattern="[a-zA-Z0-9_]+"
                   />
                   {formErrors.username ? (
-                    <p className="mt-1 text-xs text-red-600 dark:text-red-400">
-                      {formErrors.username}
-                    </p>
+                    <p className="mt-1 text-xs text-severity-critical-fg">{formErrors.username}</p>
                   ) : (
-                    <p className="mt-1 text-xs text-gray-500">
-                      3-50 characters, letters, numbers, underscores only
-                    </p>
+                    <p className="mt-1 text-xs text-gray-500">{t("usernameHint")}</p>
                   )}
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <label className="block text-sm font-medium text-text-secondary mb-1">
                     {t("email")}
                   </label>
                   <input
@@ -502,21 +489,19 @@ export default function UsersPage() {
                     onChange={(e) => {
                       setEmail(e.target.value);
                     }}
-                    className={`w-full px-3 py-2 border rounded-lg bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 ${
+                    className={`w-full px-3 py-2 border rounded-lg bg-surface-card focus:ring-2 focus:ring-blue-500 ${
                       formErrors.email
                         ? "border-red-500 focus:ring-red-500"
-                        : "border-gray-300 dark:border-gray-600"
+                        : "border-border-default"
                     }`}
                   />
                   {formErrors.email && (
-                    <p className="mt-1 text-xs text-red-600 dark:text-red-400">
-                      {formErrors.email}
-                    </p>
+                    <p className="mt-1 text-xs text-severity-critical-fg">{formErrors.email}</p>
                   )}
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                    Password
+                  <label className="block text-sm font-medium text-text-secondary mb-1">
+                    {t("password")}
                   </label>
                   <div className="flex gap-2">
                     <div className="flex-1 relative">
@@ -527,10 +512,10 @@ export default function UsersPage() {
                           setGeneratedPassword(e.target.value);
                         }}
                         placeholder={t("enterPassword")}
-                        className={`w-full px-3 py-2 pr-10 border rounded-lg bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500 ${
+                        className={`w-full px-3 py-2 pr-10 border rounded-lg bg-surface-card focus:ring-2 focus:ring-blue-500 ${
                           formErrors.password
                             ? "border-red-500 focus:ring-red-500"
-                            : "border-gray-300 dark:border-gray-600"
+                            : "border-border-default"
                         }`}
                       />
                       <button
@@ -548,25 +533,23 @@ export default function UsersPage() {
                     <button
                       type="button"
                       onClick={handleGeneratePassword}
-                      className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700"
+                      className="px-3 py-2 border border-border-default rounded-lg hover:bg-surface-hover"
                     >
                       {t("generate")}
                     </button>
                   </div>
                   {formErrors.password && (
-                    <p className="mt-1 text-xs text-red-600 dark:text-red-400">
-                      {formErrors.password}
-                    </p>
+                    <p className="mt-1 text-xs text-severity-critical-fg">{formErrors.password}</p>
                   )}
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <label className="block text-sm font-medium text-text-secondary mb-1">
                     {t("role")}
                   </label>
                   <select
                     value={role}
                     onChange={(e) => setRole(e.target.value as "admin" | "analyst" | "auditor")}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 border border-border-default rounded-lg bg-surface-card focus:ring-2 focus:ring-blue-500"
                   >
                     <option value="analyst">{t("analyst")}</option>
                     <option value="auditor">{t("auditor")}</option>
@@ -581,8 +564,8 @@ export default function UsersPage() {
                     onChange={(e) => setIsActive(e.target.checked)}
                     className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                   />
-                  <label htmlFor="isActive" className="text-sm text-gray-700 dark:text-gray-300">
-                    Active
+                  <label htmlFor="isActive" className="text-sm text-text-secondary">
+                    {t("activeLabel")}
                   </label>
                 </div>
                 <div className="flex gap-2 pt-2">
@@ -609,7 +592,7 @@ export default function UsersPage() {
                       setShowCreateModal(false);
                       resetForm();
                     }}
-                    className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700"
+                    className="px-4 py-2 border border-border-default rounded-lg hover:bg-surface-hover"
                   >
                     {t("cancel")}
                   </button>
@@ -631,52 +614,52 @@ export default function UsersPage() {
             }}
           >
             <div
-              className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full"
+              className="bg-surface-card rounded-lg shadow-xl max-w-md w-full"
               onMouseDown={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
-                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Edit User</h2>
+              <div className="flex items-center justify-between p-4 border-b border-border-subtle">
+                <h2 className="text-lg font-semibold text-text-primary">{t("editUser")}</h2>
                 <button
                   onClick={() => {
                     setShowEditModal(false);
                     setSelectedUser(null);
                   }}
-                  className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded"
+                  className="p-1 hover:bg-surface-hover rounded"
                 >
                   <X className="w-5 h-5 text-gray-500" />
                 </button>
               </div>
               <form onSubmit={handleEditUser} className="p-4 space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                    Username
+                  <label className="block text-sm font-medium text-text-secondary mb-1">
+                    {t("username")}
                   </label>
                   <input
                     value={selectedUser.username}
                     disabled
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-100 dark:bg-gray-600 cursor-not-allowed"
+                    className="w-full px-3 py-2 border border-border-default rounded-lg bg-gray-100 dark:bg-gray-600 cursor-not-allowed"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <label className="block text-sm font-medium text-text-secondary mb-1">
                     {t("email")}
                   </label>
                   <input
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 border border-border-default rounded-lg bg-surface-card focus:ring-2 focus:ring-blue-500"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <label className="block text-sm font-medium text-text-secondary mb-1">
                     {t("role")}
                   </label>
                   <select
                     value={role}
                     onChange={(e) => setRole(e.target.value as "admin" | "analyst" | "auditor")}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 border border-border-default rounded-lg bg-surface-card focus:ring-2 focus:ring-blue-500"
                   >
                     <option value="analyst">{t("analyst")}</option>
                     <option value="auditor">{t("auditor")}</option>
@@ -691,11 +674,8 @@ export default function UsersPage() {
                     onChange={(e) => setIsActive(e.target.checked)}
                     className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                   />
-                  <label
-                    htmlFor="editIsActive"
-                    className="text-sm text-gray-700 dark:text-gray-300"
-                  >
-                    Active
+                  <label htmlFor="editIsActive" className="text-sm text-text-secondary">
+                    {t("activeLabel")}
                   </label>
                 </div>
                 <div className="flex gap-2 pt-2">
@@ -722,7 +702,7 @@ export default function UsersPage() {
                       setShowEditModal(false);
                       setSelectedUser(null);
                     }}
-                    className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700"
+                    className="px-4 py-2 border border-border-default rounded-lg hover:bg-surface-hover"
                   >
                     {t("cancel")}
                   </button>
@@ -760,11 +740,11 @@ export default function UsersPage() {
             }}
           >
             <div
-              className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full"
+              className="bg-surface-card rounded-lg shadow-xl max-w-md w-full"
               onMouseDown={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
-                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+              <div className="flex items-center justify-between p-4 border-b border-border-subtle">
+                <h2 className="text-lg font-semibold text-text-primary">
                   {t("resetPasswordTitle")}
                 </h2>
                 <button
@@ -772,24 +752,24 @@ export default function UsersPage() {
                     setShowResetModal(false);
                     setSelectedUser(null);
                   }}
-                  className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded"
+                  className="p-1 hover:bg-surface-hover rounded"
                 >
                   <X className="w-5 h-5 text-gray-500" />
                 </button>
               </div>
               <form onSubmit={handleResetPassword} className="p-4 space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <label className="block text-sm font-medium text-text-secondary mb-1">
                     {t("username")}
                   </label>
                   <input
                     value={selectedUser.username}
                     disabled
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-100 dark:bg-gray-600 cursor-not-allowed"
+                    className="w-full px-3 py-2 border border-border-default rounded-lg bg-gray-100 dark:bg-gray-600 cursor-not-allowed"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <label className="block text-sm font-medium text-text-secondary mb-1">
                     {t("newPassword")}
                   </label>
                   <div className="flex gap-2">
@@ -798,7 +778,7 @@ export default function UsersPage() {
                         type={showResetNewPassword ? "text" : "password"}
                         value={resetNewPassword}
                         onChange={(e) => setResetNewPassword(e.target.value)}
-                        className="w-full px-3 py-2 pr-10 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500"
+                        className="w-full px-3 py-2 pr-10 border border-border-default rounded-lg bg-surface-card focus:ring-2 focus:ring-blue-500"
                         required
                         minLength={8}
                       />
@@ -817,7 +797,7 @@ export default function UsersPage() {
                     <button
                       type="button"
                       onClick={() => setResetNewPassword(generatePassword())}
-                      className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700"
+                      className="px-3 py-2 border border-border-default rounded-lg hover:bg-surface-hover"
                     >
                       {t("generate")}
                     </button>
@@ -847,7 +827,7 @@ export default function UsersPage() {
                       setShowResetModal(false);
                       setSelectedUser(null);
                     }}
-                    className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700"
+                    className="px-4 py-2 border border-border-default rounded-lg hover:bg-surface-hover"
                   >
                     {t("cancel")}
                   </button>
@@ -868,31 +848,25 @@ export default function UsersPage() {
             }}
           >
             <div
-              className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-sm w-full"
+              className="bg-surface-card rounded-lg shadow-xl max-w-sm w-full"
               onMouseDown={(e) => e.stopPropagation()}
             >
               <div className="p-6">
                 <div className="w-12 h-12 mx-auto mb-4 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
-                  <CheckCircle className="w-6 h-6 text-green-600 dark:text-green-400" />
+                  <CheckCircle className="w-6 h-6 text-status-active-fg" />
                 </div>
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white text-center mb-4">
+                <h3 className="text-lg font-semibold text-text-primary text-center mb-4">
                   {isResetPassword ? t("resetSuccess") : t("createSuccess")}
                 </h3>
-                <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 mb-4">
+                <div className="bg-surface-ground rounded-lg p-4 mb-4">
                   <div className="mb-2">
-                    <span className="text-sm text-gray-500 dark:text-gray-400">
-                      {t("username")}:
-                    </span>
-                    <p className="font-medium text-gray-900 dark:text-white">
-                      {successData.username}
-                    </p>
+                    <span className="text-sm text-text-tertiary">{t("username")}:</span>
+                    <p className="font-medium text-text-primary">{successData.username}</p>
                   </div>
                   <div>
-                    <span className="text-sm text-gray-500 dark:text-gray-400">
-                      {t("password")}:
-                    </span>
+                    <span className="text-sm text-text-tertiary">{t("password")}:</span>
                     <div className="flex items-center gap-2">
-                      <p className="font-mono text-gray-900 dark:text-white break-all">
+                      <p className="font-mono text-text-primary break-all">
                         {successData.password}
                       </p>
                       <button
@@ -925,7 +899,7 @@ export default function UsersPage() {
                   onClick={() => closeSuccess()}
                   className="w-full mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
                 >
-                  I Understand
+                  {t("iUnderstand")}
                 </button>
               </div>
             </div>

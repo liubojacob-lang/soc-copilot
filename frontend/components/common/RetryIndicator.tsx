@@ -7,7 +7,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { formatRetryMessage, type RetryState } from "@/lib/retryConfig";
+import { useTranslations } from "next-intl";
+import type { RetryState } from "@/lib/retryConfig";
 
 interface RetryIndicatorProps {
   retryState: RetryState;
@@ -15,6 +16,7 @@ interface RetryIndicatorProps {
 }
 
 export function RetryIndicator({ retryState, className = "" }: RetryIndicatorProps) {
+  const t = useTranslations("errors.retry");
   const [countdown, setCountdown] = useState(retryState.nextRetryIn || 0);
 
   useEffect(() => {
@@ -67,8 +69,9 @@ export function RetryIndicator({ retryState, className = "" }: RetryIndicatorPro
 
         {/* Message */}
         <span>
-          Retrying... ({remaining} {remaining === 1 ? "attempt" : "attempts"} left
-          {seconds > 0 && `, in ${seconds}s`})
+          {seconds > 0
+            ? t("retryingWithCountdown", { remaining, seconds })
+            : t("retryingWithDetail", { remaining })}
         </span>
       </div>
     </div>
@@ -78,7 +81,8 @@ export function RetryIndicator({ retryState, className = "" }: RetryIndicatorPro
 /**
  * Compact retry badge for inline use
  */
-export function RetryBadge({ retryState }: { retryState: RetryState }) {
+export function RetryBadge({ retryState: _retryState }: { retryState: RetryState }) {
+  const t = useTranslations("errors.retry");
   return (
     <span className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200">
       <svg
@@ -101,7 +105,7 @@ export function RetryBadge({ retryState }: { retryState: RetryState }) {
           d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
         />
       </svg>
-      Retrying...
+      {t("retrying")}
     </span>
   );
 }
@@ -111,13 +115,15 @@ export function RetryBadge({ retryState }: { retryState: RetryState }) {
  */
 export function RetryOverlay({
   retryState,
-  message = "Network error. Retrying...",
+  message,
   onCancel,
 }: {
   retryState: RetryState;
   message?: string;
   onCancel?: () => void;
 }) {
+  const t = useTranslations("errors.retry");
+  const tCommon = useTranslations("common");
   const [countdown, setCountdown] = useState(retryState.nextRetryIn || 0);
 
   useEffect(() => {
@@ -148,7 +154,7 @@ export function RetryOverlay({
         {/* Progress bar */}
         <div className="mb-4">
           <div className="flex justify-between text-sm mb-2">
-            <span className="text-muted-foreground">Retry Progress</span>
+            <span className="text-muted-foreground">{t("progress")}</span>
             <span className="text-muted-foreground">
               {retryState.attempt} / {retryState.maxRetries}
             </span>
@@ -193,11 +199,8 @@ export function RetryOverlay({
 
         {/* Message */}
         <div className="text-center mb-4">
-          <h3 className="text-lg font-semibold mb-2">{message}</h3>
-          <p className="text-muted-foreground">
-            Next retry in {seconds} second{seconds !== 1 ? "s" : ""} ({remaining}{" "}
-            {remaining === 1 ? "attempt" : "attempts"} remaining)
-          </p>
+          <h3 className="text-lg font-semibold mb-2">{message ?? t("defaultMessage")}</h3>
+          <p className="text-muted-foreground">{t("nextRetryIn", { seconds, remaining })}</p>
         </div>
 
         {/* Cancel button */}
@@ -207,7 +210,7 @@ export function RetryOverlay({
               onClick={onCancel}
               className="px-4 py-2 text-sm font-medium text-destructive hover:text-destructive/80 transition-colors"
             >
-              Cancel
+              {tCommon("cancel")}
             </button>
           </div>
         )}

@@ -63,7 +63,6 @@ services:
       - "JWT_SECRET=${JWT_SECRET:?JWT_SECRET is required}"
       - ENVIRONMENT=${ENVIRONMENT:-development}
       - DIFY_API_URL=${DIFY_API_URL:-}
-      - DIFY_API_KEY=${DIFY_API_KEY:-}
       - AI_PROVIDER=${AI_PROVIDER:-zhipu}
       - ZHIPU_API_KEY=${ZHIPU_API_KEY:-}
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}

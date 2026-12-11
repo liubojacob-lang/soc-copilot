@@ -13,8 +13,9 @@
  * - Responsive: card view on mobile, table on desktop
  */
 
-import { useState, useEffect, useMemo, useCallback, useRef } from "react";
-import { useRouter } from "@/i18n/navigation";
+import { Suspense, useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { useSearchParams } from "next/navigation";
+import { useRouter, usePathname, Link } from "@/i18n/navigation";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import {
   Shield,
@@ -34,27 +35,47 @@ import {
   Upload,
   Download,
   Sparkles,
+  PanelRightOpen,
+  Flame,
 } from "lucide-react";
 import ImportAlertModal from "./components/ImportAlertModal";
+import { AlertTriageDrawer } from "./components/AlertTriageDrawer";
 import { loadAuthState, authFetch } from "@/lib/auth";
 import { cn } from "@/lib/utils";
-import { Badge } from "@/components/ui/Badge";
+import { Badge, StatusBadge, toStatusState } from "@/components/ui/Badge";
 import { PageHeader } from "@/components/common/PageHeader";
 import { DataTable, type ColumnDef, type TableSeverity } from "@/components/ui/DataTable";
-import { SeverityBreakdown } from "@/components/ui/SeverityBreakdown";
+import { SeverityBreakdown, type SeverityLevel } from "@/components/ui/SeverityBreakdown";
+import {
+  ALERT_TRIAGE_PRESETS,
+  matchAlertPreset,
+  parseAlertFiltersFromSearchParams,
+  serializeAlertFiltersToQuery,
+  type AlertSortField,
+  type AlertSortDir,
+  type AlertTriagePreset,
+} from "@/lib/alertFiltersUrl";
 import { LoadingState } from "@/components/common/LoadingState";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { Button } from "@/components/common/Button";
 import { useToast } from "@/components/Toast";
-import { useAlerts, useBatchUpdateAlerts, useDeleteAlert, useAlertStats } from "@/hooks/useAlerts";
+import {
+  useAlerts,
+  useBatchUpdateAlerts,
+  useDeleteAlert,
+  useAlertStats,
+  useUpdateAlert,
+  useAddAlertNote,
+} from "@/hooks/useAlerts";
+import { createCase } from "@/lib/api/cases";
 import type { SecurityAlertItem, AlertListFilters, AlertStatus, AlertSeverity } from "@/lib/api";
 
 // ── Constants ──────────────────────────────────────────
 
 const PAGE_SIZE = 20;
 
-type SortField = "created_at" | "severity" | "status" | "title" | "source";
-type SortDir = "asc" | "desc";
+type SortField = AlertSortField;
+type SortDir = AlertSortDir;
 
 const SEVERITY_ORDER: Record<string, number> = {
   critical: 5,
@@ -81,19 +102,6 @@ function mapSeverity(s: string): TableSeverity {
     medium: "medium",
     low: "low",
     info: "info",
-  };
-  return m[s] || "neutral";
-}
-
-// ── Helper: map status to badge variant ─────────────────
-
-function mapStatusSeverity(s: string): TableSeverity {
-  const m: Record<string, TableSeverity> = {
-    new: "info",
-    investigating: "medium",
-    resolved: "low",
-    false_positive: "neutral",
-    escalated: "high",
   };
   return m[s] || "neutral";
 }
@@ -186,7 +194,7 @@ function StatusTag({ status }: { status: string }) {
     false_positive: t("falsePositive"),
     escalated: t("escalated"),
   };
-  return <Badge severity={mapStatusSeverity(status)}>{labels[status] || status}</Badge>;
+  return <StatusBadge status={toStatusState(status)} label={labels[status] || status} />;
 }
 
 // ── Filter Dropdown ────────────────────────────────────
@@ -199,6 +207,7 @@ interface FilterDropdownProps {
 }
 
 function FilterDropdown({ label, options, selected, onChange }: FilterDropdownProps) {
+  const t = useTranslations("alerts");
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -264,7 +273,7 @@ function FilterDropdown({ label, options, selected, onChange }: FilterDropdownPr
               onClick={() => onChange([])}
               className="w-full text-left px-3 py-2 text-xs text-text-muted hover:text-text-primary hover:bg-surface-ground border-t border-border-subtle transition-colors"
             >
-              Clear all
+              {t("clearAll")}
             </button>
           )}
         </div>
@@ -305,9 +314,13 @@ function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }
 function StatsBar({
   total,
   stats,
+  selectedSeverities,
+  onToggleSeverity,
 }: {
   total: number;
   stats?: { by_severity?: Record<string, number>; by_status?: Record<string, number> };
+  selectedSeverities: string[];
+  onToggleSeverity: (level: SeverityLevel) => void;
 }) {
   const t = useTranslations("alerts");
 
@@ -317,17 +330,27 @@ function StatsBar({
         <span className="text-sm font-medium text-text-secondary">
           {t("totalCount", { count: total })}
         </span>
+        <span className="text-[11px] text-text-muted hidden sm:inline">
+          {t("list.severityHint")}
+        </span>
       </div>
-      <SeverityBreakdown counts={stats?.by_severity} layout="grid" />
+      <SeverityBreakdown
+        counts={stats?.by_severity}
+        layout="grid"
+        selectedSeverities={selectedSeverities}
+        onSelectSeverity={onToggleSeverity}
+      />
     </div>
   );
 }
 
 // ── Page Component ──────────────────────────────────────
 
-export default function AlertsPage() {
+function AlertsPageContent() {
   const format = useFormatter();
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const locale = useLocale();
   const t = useTranslations("alerts");
   const tCommon = useTranslations("common");
@@ -343,23 +366,75 @@ export default function AlertsPage() {
     }
   }, [router]);
 
-  // ── Filter State ────────────────────────────────────
-  const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string[]>([]);
-  const [severityFilter, setSeverityFilter] = useState<string[]>([]);
-  const [sourceFilter, setSourceFilter] = useState("");
-  const [page, setPage] = useState(1);
-  const [sortField, setSortField] = useState<SortField>("created_at");
-  const [sortDir, setSortDir] = useState<SortDir>("desc");
+  // ── Filter State (URL-Synced) ────────────────────────
+  const initialUrlState = useMemo(
+    () => parseAlertFiltersFromSearchParams(searchParams),
+    // Only capture initial URL snapshot for useState initializers
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
+  const [search, setSearch] = useState(initialUrlState.search);
+  const [debouncedSearch, setDebouncedSearch] = useState(initialUrlState.search);
+  const [statusFilter, setStatusFilter] = useState<string[]>(initialUrlState.status);
+  const [severityFilter, setSeverityFilter] = useState<string[]>(initialUrlState.severity);
+  const [sourceFilter, setSourceFilter] = useState(initialUrlState.source);
+  const [page, setPage] = useState(initialUrlState.page);
+  const [sortField, setSortField] = useState<SortField>(initialUrlState.sortField);
+  const [sortDir, setSortDir] = useState<SortDir>(initialUrlState.sortDir);
+  const lastSyncedQueryRef = useRef<string>(serializeAlertFiltersToQuery(initialUrlState));
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [showBatchPanel, setShowBatchPanel] = useState(false);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
+  const [inspectedAlertId, setInspectedAlertId] = useState<number | null>(null);
+  const [isEscalatingCase, setIsEscalatingCase] = useState(false);
 
-  // Debounce search
+  // Sync external URL navigation (e.g., Home deep-links or browser Back/Forward) into state
+  useEffect(() => {
+    const parsed = parseAlertFiltersFromSearchParams(searchParams);
+    const incomingQuery = serializeAlertFiltersToQuery(parsed);
+    if (incomingQuery === lastSyncedQueryRef.current) return;
+    lastSyncedQueryRef.current = incomingQuery;
+    setSearch(parsed.search);
+    setDebouncedSearch(parsed.search);
+    setStatusFilter(parsed.status);
+    setSeverityFilter(parsed.severity);
+    setSourceFilter(parsed.source);
+    setPage(parsed.page);
+    setSortField(parsed.sortField);
+    setSortDir(parsed.sortDir);
+  }, [searchParams]);
+
+  // Sync local filter/pagination/sort changes back to URL without adding history noise
+  useEffect(() => {
+    const nextQuery = serializeAlertFiltersToQuery({
+      search: debouncedSearch,
+      status: statusFilter,
+      severity: severityFilter,
+      source: sourceFilter,
+      page,
+      sortField,
+      sortDir,
+    });
+    if (nextQuery === lastSyncedQueryRef.current) return;
+    lastSyncedQueryRef.current = nextQuery;
+    router.replace(nextQuery ? `${pathname}?${nextQuery}` : pathname, { scroll: false });
+  }, [
+    debouncedSearch,
+    statusFilter,
+    severityFilter,
+    sourceFilter,
+    page,
+    sortField,
+    sortDir,
+    pathname,
+    router,
+  ]);
+
+  // Debounce search (only reset page when search text genuinely changes)
   const debounceRef = useRef<NodeJS.Timeout>(undefined);
   useEffect(() => {
+    if (search === debouncedSearch) return;
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
       setDebouncedSearch(search);
@@ -368,7 +443,34 @@ export default function AlertsPage() {
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
-  }, [search]);
+  }, [search, debouncedSearch]);
+
+  const activePreset = useMemo(
+    () =>
+      matchAlertPreset({
+        search: debouncedSearch,
+        source: sourceFilter,
+        status: statusFilter,
+        severity: severityFilter,
+      }),
+    [debouncedSearch, sourceFilter, statusFilter, severityFilter]
+  );
+
+  const applyPreset = useCallback((preset: AlertTriagePreset) => {
+    setSearch("");
+    setDebouncedSearch("");
+    setSourceFilter("");
+    setStatusFilter([...preset.status]);
+    setSeverityFilter([...preset.severity]);
+    setPage(1);
+  }, []);
+
+  const toggleSeverityFilter = useCallback((level: SeverityLevel) => {
+    setSeverityFilter((prev) =>
+      prev.includes(level) ? prev.filter((item) => item !== level) : [...prev, level]
+    );
+    setPage(1);
+  }, []);
 
   // ── 筛选回显 ─────────────────────────────────────────
   // 当前生效条件的数量与标签。用于工具栏徽标、"清除全部"入口与条件 chip。
@@ -446,6 +548,8 @@ export default function AlertsPage() {
   const { data: statsData } = useAlertStats();
   const batchUpdate = useBatchUpdateAlerts();
   const deleteAlert = useDeleteAlert();
+  const updateAlert = useUpdateAlert();
+  const addNote = useAddAlertNote();
 
   const total = data?.total ?? 0;
   const alerts: SecurityAlertItem[] = data?.alerts ?? [];
@@ -544,8 +648,8 @@ export default function AlertsPage() {
     try {
       const params = new URLSearchParams();
       params.append("format", formatType);
-      if (severityFilter.length === 1) params.append("severity", severityFilter[0]);
-      if (statusFilter.length === 1) params.append("status", statusFilter[0]);
+      if (severityFilter.length > 0) params.append("severity", severityFilter.join(","));
+      if (statusFilter.length > 0) params.append("status", statusFilter.join(","));
       const res = await authFetch(`/api/v1/export/alerts?${params.toString()}`);
       if (res.ok) {
         const blob = await res.blob();
@@ -568,8 +672,125 @@ export default function AlertsPage() {
     }
   };
 
-  // Reset page on filter change
-  useEffect(() => setPage(1), [debouncedSearch, statusFilter, severityFilter, sourceFilter]);
+  // Note: page resets to 1 in each filter-change handler so deep-links like ?severity=high&page=2 keep page=2 on load.
+
+  // ── Split-Pane Triage Inspector State & Actions ──────
+  const inspectedIndex = useMemo(
+    () =>
+      inspectedAlertId === null
+        ? -1
+        : sortedAlerts.findIndex((item) => item.id === inspectedAlertId),
+    [inspectedAlertId, sortedAlerts]
+  );
+
+  const inspectedAlert = inspectedIndex >= 0 ? sortedAlerts[inspectedIndex] : null;
+
+  const handleQuickStatusChange = useCallback(
+    async (alertId: number, status: string) => {
+      try {
+        await updateAlert.mutateAsync({ id: alertId, payload: { status } });
+        showToast(
+          t("triage.statusUpdated", { status: statusFilterLabels[status] || status }),
+          "success"
+        );
+      } catch {
+        showToast(t("triage.statusUpdateFailed"), "error");
+      }
+    },
+    [updateAlert, showToast, t, statusFilterLabels]
+  );
+
+  const handleQuickEscalateToCase = useCallback(
+    async (alert: SecurityAlertItem) => {
+      setIsEscalatingCase(true);
+      try {
+        const sev = ["critical", "high", "medium", "low"].includes(
+          (alert.severity || "").toLowerCase()
+        )
+          ? (alert.severity.toLowerCase() as "critical" | "high" | "medium" | "low")
+          : "medium";
+        const created = await createCase({
+          title: `[Alert #${alert.id}] ${alert.title}`,
+          description: alert.description || undefined,
+          severity: sev,
+          alert_ids: [alert.id],
+        });
+        showToast(t("triage.caseCreated"), "success");
+        router.push(`/cases/${created.id}`);
+      } catch {
+        showToast(t("triage.caseCreateFailed"), "error");
+      } finally {
+        setIsEscalatingCase(false);
+      }
+    },
+    [showToast, t, router]
+  );
+
+  const handleQuickAddNote = useCallback(
+    async (alertId: number, content: string) => {
+      try {
+        await addNote.mutateAsync({ alertId, content });
+        showToast(t("triage.noteAdded"), "success");
+      } catch {
+        showToast(t("triage.noteAddFailed"), "error");
+      }
+    },
+    [addNote, showToast, t]
+  );
+
+  // Analyst keyboard shortcuts: J/K navigate queue, I investigate, R resolve, Esc close drawer
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (showImportModal || deleteTargetId !== null) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target?.tagName === "INPUT" ||
+        target?.tagName === "TEXTAREA" ||
+        target?.tagName === "SELECT" ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+
+      if (e.key === "j" || e.key === "J") {
+        if (sortedAlerts.length === 0) return;
+        e.preventDefault();
+        const nextIdx =
+          inspectedIndex < 0 ? 0 : Math.min(sortedAlerts.length - 1, inspectedIndex + 1);
+        setInspectedAlertId(sortedAlerts[nextIdx].id);
+      } else if (e.key === "k" || e.key === "K") {
+        if (sortedAlerts.length === 0) return;
+        e.preventDefault();
+        const prevIdx = inspectedIndex <= 0 ? 0 : inspectedIndex - 1;
+        setInspectedAlertId(sortedAlerts[prevIdx].id);
+      } else if (e.key === "Escape" && inspectedAlertId !== null) {
+        e.preventDefault();
+        setInspectedAlertId(null);
+      } else if ((e.key === "i" || e.key === "I") && inspectedAlert) {
+        if (inspectedAlert.status !== "investigating") {
+          e.preventDefault();
+          void handleQuickStatusChange(inspectedAlert.id, "investigating");
+        }
+      } else if ((e.key === "r" || e.key === "R") && inspectedAlert) {
+        if (inspectedAlert.status !== "resolved") {
+          e.preventDefault();
+          void handleQuickStatusChange(inspectedAlert.id, "resolved");
+        }
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [
+    sortedAlerts,
+    inspectedIndex,
+    inspectedAlertId,
+    inspectedAlert,
+    showImportModal,
+    deleteTargetId,
+    handleQuickStatusChange,
+  ]);
 
   // ── Columns ──────────────────────────────────────────
 
@@ -584,7 +805,7 @@ export default function AlertsPage() {
             onChange={toggleSelectAll}
             // 无名称的复选框读屏只念「复选框」，批量操作时无法区分全选与单行选择
             aria-label={t("selectAll")}
-            className="rounded border-gray-300 text-accent-600 focus:ring-accent-500"
+            className="rounded border-border-default text-accent-600 focus:ring-accent-500"
           />
         ),
         cell: (row) => (
@@ -593,7 +814,7 @@ export default function AlertsPage() {
             checked={selectedIds.has(row.id)}
             onChange={() => toggleSelect(row.id)}
             aria-label={t("selectRow")}
-            className="rounded border-gray-300 text-accent-600 focus:ring-accent-500"
+            className="rounded border-border-default text-accent-600 focus:ring-accent-500"
           />
         ),
         width: "40px",
@@ -616,40 +837,68 @@ export default function AlertsPage() {
             onSort={handleSort}
           />
         ),
-        cell: (row) => (
-          <div className="min-w-0">
-            {/* 标题是告警队列里唯一的识别依据，被截断后相似告警无法区分，
-                因此必须把完整文本挂在 title 属性上供悬停查看。
-                宽度用 max-w-full 而不是具体像素：<button> 在本布局下按 max-content
-                定宽，原先的 max-w-[600px] 会在 925px 的列里留下 300px 死区
-                （正是审查里"标题列留出大片空白"那条）；而完全不设上限又会让
-                超长标题撑破单元格。max-w-full 等于"最多占满本列"，
-                省略号由 truncate 按真实可用宽度触发。 */}
-            <div className="flex items-center gap-2 max-w-full">
-              <button
-                onClick={() => router.push(`/alerts/${row.id}`)}
-                title={row.title}
-                className="text-sm font-medium text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300 hover:underline truncate block text-left transition-colors"
-              >
-                {row.title}
-              </button>
-              {(row.raw_data as any)?.pipeline?.ai_triage && (
-                <span
-                  title={`AI 预分诊: ${(row.raw_data as any).pipeline.ai_triage.summary || ""}`}
-                  className="inline-flex shrink-0 items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300 border border-purple-200 dark:border-purple-800/50"
-                >
-                  <Sparkles className="w-2.5 h-2.5" />
-                  AI 已分诊
-                </span>
-              )}
+        cell: (row) => {
+          const sevBar =
+            row.severity === "critical"
+              ? "bg-severity-critical"
+              : row.severity === "high"
+                ? "bg-severity-high"
+                : row.severity === "medium"
+                  ? "bg-severity-medium"
+                  : row.severity === "low"
+                    ? "bg-severity-low"
+                    : "bg-severity-info";
+          return (
+            <div className="flex items-stretch gap-2.5 min-w-0">
+              <span
+                aria-hidden="true"
+                className={cn("w-0.5 rounded-full shrink-0 self-stretch my-0.5", sevBar)}
+              />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 max-w-full">
+                  <Link
+                    href={`/alerts/${row.id}`}
+                    title={row.title}
+                    className="text-sm font-medium text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300 hover:underline truncate block text-left transition-colors"
+                  >
+                    {row.title}
+                  </Link>
+                  {(row.raw_data as any)?.pipeline?.ai_triage && (
+                    <span
+                      title={
+                        (row.raw_data as any).pipeline.ai_triage.summary || t("triage.aiTriaged")
+                      }
+                      className="inline-flex shrink-0 items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-ai-bg text-ai-fg border border-ai-border"
+                    >
+                      <Sparkles className="w-2.5 h-2.5" />
+                      {t("triage.aiTriaged")}
+                    </span>
+                  )}
+                </div>
+                {(row.description || row.source_ip || row.agent_name) && (
+                  <div className="flex items-center gap-2 mt-0.5 min-w-0 text-xs text-text-tertiary">
+                    <span className="font-mono text-[11px] shrink-0 tabular-nums">#{row.id}</span>
+                    {row.agent_name && (
+                      <span className="font-mono text-[11px] truncate max-w-[140px]">
+                        {row.agent_name}
+                      </span>
+                    )}
+                    {row.source_ip && (
+                      <span className="font-mono text-[11px] shrink-0 tabular-nums">
+                        {row.source_ip}
+                      </span>
+                    )}
+                    {row.description && (
+                      <p title={row.description} className="truncate min-w-0 flex-1">
+                        {row.description}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
-            {row.description && (
-              <p title={row.description} className="text-xs text-text-tertiary line-clamp-1 mt-0.5">
-                {row.description}
-              </p>
-            )}
-          </div>
-        ),
+          );
+        },
       },
       {
         key: "severity",
@@ -724,18 +973,32 @@ export default function AlertsPage() {
         header: "",
         cell: (row) => (
           <div className="flex items-center gap-1 justify-end">
-            {/* 删除常驻但视觉极弱，既容易误点也容易被忽略 —— 已有二次确认弹窗兜底 */}
             <button
+              type="button"
+              onClick={() => setInspectedAlertId((prev) => (prev === row.id ? null : row.id))}
+              className={cn(
+                "flex h-7 w-7 items-center justify-center rounded-md transition-colors",
+                inspectedAlertId === row.id
+                  ? "bg-surface-active text-accent-600 dark:text-accent-400"
+                  : "text-text-tertiary hover:text-text-primary hover:bg-surface-hover"
+              )}
+              title={t("triage.inspect")}
+              aria-label={t("triage.inspect")}
+            >
+              <PanelRightOpen className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
               onClick={() => handleDelete(row.id)}
-              className="flex h-8 w-8 items-center justify-center text-text-muted hover:text-danger-600 dark:hover:text-danger-400 rounded-md hover:bg-danger-500/10 active:bg-danger-500/10 transition-colors"
+              className="flex h-7 w-7 items-center justify-center text-text-muted hover:text-danger-600 dark:hover:text-danger-400 rounded-md hover:bg-danger-500/10 active:bg-danger-500/10 transition-colors"
               title={tCommon("delete")}
               aria-label={tCommon("delete")}
             >
-              <Trash2 className="w-4 h-4" />
+              <Trash2 className="w-3.5 h-3.5" />
             </button>
           </div>
         ),
-        width: "56px",
+        width: "84px",
         align: "right",
       },
     ],
@@ -743,7 +1006,6 @@ export default function AlertsPage() {
       t,
       tCommon,
       locale,
-      router,
       selectedIds,
       sortedAlerts,
       toggleSelectAll,
@@ -751,6 +1013,7 @@ export default function AlertsPage() {
       sortField,
       sortDir,
       handleSort,
+      inspectedAlertId,
     ]
   );
 
@@ -776,33 +1039,45 @@ export default function AlertsPage() {
           className="mt-1 rounded border-border-default text-accent-600 focus:ring-accent-500"
         />
         <div className="flex-1 min-w-0">
-          <button
-            onClick={() => router.push(`/alerts/${alert.id}`)}
-            className="text-sm font-semibold text-text-primary hover:text-accent-600 dark:hover:text-accent-400 text-left line-clamp-2 transition-colors"
+          <Link
+            href={`/alerts/${alert.id}`}
+            className="text-sm font-semibold text-text-primary hover:text-accent-600 dark:hover:text-accent-400 text-left line-clamp-2 block transition-colors"
           >
             {alert.title}
-          </button>
+          </Link>
           <div className="flex flex-wrap items-center gap-2 mt-2">
             <SeverityTag severity={alert.severity} />
             <StatusTag status={alert.status} />
             {(alert.raw_data as any)?.pipeline?.ai_triage && (
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300 border border-purple-200 dark:border-purple-800/50">
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-ai-bg text-ai-fg border border-ai-border">
                 <Sparkles className="w-2.5 h-2.5" />
-                AI 已分诊
+                {t("triage.aiTriaged")}
               </span>
             )}
             <span className="text-xs text-text-muted">{alert.source}</span>
           </div>
-          <div className="flex items-center gap-2 mt-2 text-xs text-text-muted">
-            <Clock className="w-3.5 h-3.5" />
-            {formatTime(alert.event_timestamp || alert.created_at, format)}
-            {alert.source_ip && (
-              <>
-                <span className="text-border-default">·</span>
-                <Server className="w-3.5 h-3.5" />
-                <code className="text-xs">{alert.source_ip}</code>
-              </>
-            )}
+          <div className="flex items-center justify-between gap-2 mt-2 text-xs text-text-muted">
+            <div className="flex items-center gap-2 min-w-0">
+              <Clock className="w-3.5 h-3.5 shrink-0" />
+              <span className="font-mono tabular-nums truncate">
+                {formatTime(alert.event_timestamp || alert.created_at, format)}
+              </span>
+              {alert.source_ip && (
+                <>
+                  <span className="text-border-default">·</span>
+                  <Server className="w-3.5 h-3.5 shrink-0" />
+                  <code className="text-xs font-mono tabular-nums">{alert.source_ip}</code>
+                </>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setInspectedAlertId(alert.id)}
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-border-subtle bg-surface-hover text-text-secondary hover:text-text-primary text-[11px] font-medium shrink-0"
+            >
+              <PanelRightOpen className="w-3 h-3" />
+              {t("triage.inspect")}
+            </button>
           </div>
         </div>
       </div>
@@ -827,7 +1102,66 @@ export default function AlertsPage() {
   const content = (
     <>
       {/* Stats Bar */}
-      {statsData && <StatsBar total={total} stats={statsData} />}
+      {statsData && (
+        <StatsBar
+          total={total}
+          stats={statsData}
+          selectedSeverities={severityFilter}
+          onToggleSeverity={toggleSeverityFilter}
+        />
+      )}
+
+      {/* Quick Triage Preset Views */}
+      <div
+        className="mb-3 flex items-center gap-1.5 overflow-x-auto pb-1"
+        role="tablist"
+        aria-label={t("filter")}
+      >
+        {ALERT_TRIAGE_PRESETS.map((preset) => {
+          const isActive = activePreset === preset.id;
+          const statusCount =
+            preset.id === "new" || preset.id === "investigating" || preset.id === "escalated"
+              ? statsData?.by_status?.[preset.id]
+              : undefined;
+          return (
+            <button
+              key={preset.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => applyPreset(preset)}
+              className={cn(
+                "inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-all duration-150",
+                isActive
+                  ? "border-accent-500/45 bg-accent-500/10 text-accent-700 dark:text-accent-300 shadow-subtle"
+                  : "border-border-subtle bg-surface-card text-text-secondary hover:border-border-default hover:text-text-primary"
+              )}
+            >
+              {preset.id === "highPriorityOpen" && (
+                <Flame
+                  className={cn(
+                    "w-3.5 h-3.5",
+                    isActive ? "text-severity-high" : "text-text-tertiary"
+                  )}
+                />
+              )}
+              <span>{t(`presets.${preset.id}` as never)}</span>
+              {typeof statusCount === "number" && (
+                <span
+                  className={cn(
+                    "rounded-full px-1.5 py-0.2 font-mono text-[10px] tabular-nums",
+                    isActive
+                      ? "bg-accent-600/15 text-accent-700 dark:text-accent-300"
+                      : "bg-surface-hover text-text-muted"
+                  )}
+                >
+                  {statusCount}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
 
       {/* Toolbar —— 左边"查询区"、右边"数据管理区"，两组之间用分隔线隔开。
           之前"导入"是本行唯一的实心主按钮，抢走了本该属于查询的注意力，
@@ -948,24 +1282,42 @@ export default function AlertsPage() {
           {debouncedSearch && (
             <FilterChip
               label={`${t("list.search")}: ${debouncedSearch}`}
-              onRemove={() => setSearch("")}
+              onRemove={() => {
+                setSearch("");
+                setDebouncedSearch("");
+                setPage(1);
+              }}
             />
           )}
           {statusFilter.map((s) => (
             <FilterChip
               key={`st-${s}`}
               label={statusFilterLabels[s] || s}
-              onRemove={() => setStatusFilter(statusFilter.filter((v) => v !== s))}
+              onRemove={() => {
+                setStatusFilter(statusFilter.filter((v) => v !== s));
+                setPage(1);
+              }}
             />
           ))}
           {severityFilter.map((s) => (
             <FilterChip
               key={`sev-${s}`}
               label={severityFilterLabels[s] || s}
-              onRemove={() => setSeverityFilter(severityFilter.filter((v) => v !== s))}
+              onRemove={() => {
+                setSeverityFilter(severityFilter.filter((v) => v !== s));
+                setPage(1);
+              }}
             />
           ))}
-          {sourceFilter && <FilterChip label={sourceFilter} onRemove={() => setSourceFilter("")} />}
+          {sourceFilter && (
+            <FilterChip
+              label={sourceFilter}
+              onRemove={() => {
+                setSourceFilter("");
+                setPage(1);
+              }}
+            />
+          )}
           <button
             type="button"
             onClick={clearAllFilters}
@@ -978,8 +1330,8 @@ export default function AlertsPage() {
 
       {/* Mobile Filters Panel */}
       {showMobileFilters && (
-        <div className="sm:hidden bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4 mb-4 space-y-3">
-          <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">{t("status")}</h3>
+        <div className="sm:hidden bg-surface-card border border-border-subtle rounded-lg p-4 mb-4 space-y-3">
+          <h3 className="text-sm font-semibold text-text-secondary">{t("status")}</h3>
           <div className="flex flex-wrap gap-2">
             {[
               { value: "new", label: t("statusNew") },
@@ -1002,16 +1354,14 @@ export default function AlertsPage() {
                   "px-2.5 py-1 text-xs rounded-full border transition-colors",
                   statusFilter.includes(opt.value)
                     ? "border-accent-500 bg-accent-50 text-accent-700 dark:border-accent-400 dark:bg-accent-900/30 dark:text-accent-300"
-                    : "border-gray-200 text-gray-500 dark:border-gray-600 dark:text-gray-400"
+                    : "border-border-subtle text-text-tertiary"
                 )}
               >
                 {opt.label}
               </button>
             ))}
           </div>
-          <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-            {tCommon("severity")}
-          </h3>
+          <h3 className="text-sm font-semibold text-text-secondary">{tCommon("severity")}</h3>
           <div className="flex flex-wrap gap-2">
             {[
               { value: "critical", label: t("severityCritical") },
@@ -1034,7 +1384,7 @@ export default function AlertsPage() {
                   "px-2.5 py-1 text-xs rounded-full border transition-colors",
                   severityFilter.includes(opt.value)
                     ? "border-accent-500 bg-accent-50 text-accent-700 dark:border-accent-400 dark:bg-accent-900/30 dark:text-accent-300"
-                    : "border-gray-200 text-gray-500 dark:border-gray-600 dark:text-gray-400"
+                    : "border-border-subtle text-text-tertiary"
                 )}
               >
                 {opt.label}
@@ -1080,58 +1430,87 @@ export default function AlertsPage() {
         </div>
       )}
 
-      {/* Desktop Table */}
-      <div className="hidden sm:block bg-surface-card rounded-xl border border-border-subtle overflow-hidden shadow-subtle">
-        <DataTable
-          data={sortedAlerts}
-          columns={columns}
-          currentPage={page}
-          pageSize={PAGE_SIZE}
-          total={total}
-          onPageChange={setPage}
-          emptyState={{
-            title: t("list.emptyTitle"),
-            description: t("list.emptyDescription"),
+      {/* Split-Pane Workbench: Queue (Desktop Table / Mobile Cards) + Triage Inspector */}
+      <div className="flex items-start gap-4">
+        <div className="min-w-0 flex-1">
+          {/* Desktop Table */}
+          <div className="hidden sm:block bg-surface-card rounded-xl border border-border-subtle overflow-hidden">
+            <DataTable
+              data={sortedAlerts}
+              columns={columns}
+              rowKey={(row) => String(row.id)}
+              activeRowKey={inspectedAlertId !== null ? String(inspectedAlertId) : null}
+              onRowClick={(row) => setInspectedAlertId(row.id)}
+              currentPage={page}
+              pageSize={PAGE_SIZE}
+              total={total}
+              onPageChange={setPage}
+              emptyState={{
+                title: t("list.emptyTitle"),
+                description: t("list.emptyDescription"),
+              }}
+              showPagination={total > PAGE_SIZE}
+            />
+          </div>
+
+          {/* Mobile Cards */}
+          <div className="sm:hidden space-y-3">
+            {sortedAlerts.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-12 text-center bg-surface-card rounded-xl border border-border-subtle p-6">
+                <AlertTriangle className="w-10 h-10 text-text-muted mb-2.5 opacity-60" />
+                <p className="text-sm text-text-muted">{t("list.emptyTitle")}</p>
+              </div>
+            ) : (
+              sortedAlerts.map(renderMobileCard)
+            )}
+
+            {/* Mobile Pagination */}
+            {total > PAGE_SIZE && (
+              <div className="flex items-center justify-between gap-2 pt-4 px-1">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  disabled={page <= 1}
+                >
+                  {t("pagination.prev")}
+                </Button>
+                <span className="text-xs font-medium text-text-muted tabular-nums">
+                  {page} / {Math.ceil(total / PAGE_SIZE)}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPage((p) => Math.min(Math.ceil(total / PAGE_SIZE), p + 1))}
+                  disabled={page >= Math.ceil(total / PAGE_SIZE)}
+                >
+                  {t("pagination.next")}
+                </Button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <AlertTriageDrawer
+          alert={inspectedAlert}
+          currentIndex={inspectedIndex}
+          queueLength={sortedAlerts.length}
+          onClose={() => setInspectedAlertId(null)}
+          onPrev={() => {
+            if (inspectedIndex > 0) setInspectedAlertId(sortedAlerts[inspectedIndex - 1].id);
           }}
-          showPagination={total > PAGE_SIZE}
+          onNext={() => {
+            if (inspectedIndex >= 0 && inspectedIndex < sortedAlerts.length - 1) {
+              setInspectedAlertId(sortedAlerts[inspectedIndex + 1].id);
+            }
+          }}
+          onStatusChange={handleQuickStatusChange}
+          onEscalateToCase={handleQuickEscalateToCase}
+          onAddNote={handleQuickAddNote}
+          isUpdatingStatus={updateAlert.isPending}
+          isEscalating={isEscalatingCase}
+          isAddingNote={addNote.isPending}
         />
-      </div>
-
-      {/* Mobile Cards */}
-      <div className="sm:hidden space-y-3">
-        {sortedAlerts.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-12 text-center bg-surface-card rounded-xl border border-border-subtle p-6">
-            <AlertTriangle className="w-10 h-10 text-text-muted mb-2.5 opacity-60" />
-            <p className="text-sm text-text-muted">{t("list.emptyTitle")}</p>
-          </div>
-        ) : (
-          sortedAlerts.map(renderMobileCard)
-        )}
-
-        {/* Mobile Pagination */}
-        {total > PAGE_SIZE && (
-          <div className="flex items-center justify-between gap-2 pt-4 px-1">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={page <= 1}
-            >
-              {t("pagination.prev")}
-            </Button>
-            <span className="text-xs font-medium text-text-muted tabular-nums">
-              {page} / {Math.ceil(total / PAGE_SIZE)}
-            </span>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPage((p) => Math.min(Math.ceil(total / PAGE_SIZE), p + 1))}
-              disabled={page >= Math.ceil(total / PAGE_SIZE)}
-            >
-              {t("pagination.next")}
-            </Button>
-          </div>
-        )}
       </div>
     </>
   );
@@ -1191,5 +1570,13 @@ export default function AlertsPage() {
         cancelText={tCommon("cancel")}
       />
     </div>
+  );
+}
+
+export default function AlertsPage() {
+  return (
+    <Suspense fallback={null}>
+      <AlertsPageContent />
+    </Suspense>
   );
 }

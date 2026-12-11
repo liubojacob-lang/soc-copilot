@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <title>{{ title or "Incident Report" }}</title>
+    <title>{{ title or "安全事件报告" }}</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
-            font-family: 'Helvetica Neue', Arial, sans-serif;
+            font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', 'Helvetica Neue', Arial, sans-serif;
             font-size: 12pt;
             line-height: 1.6;
             color: #333;
@@ -75,150 +75,149 @@
             color: #fff;
             padding: 4px 12px;
             font-size: 8pt;
-            text-transform: uppercase;
             letter-spacing: 1px;
             margin-bottom: 10px;
         }
     </style>
 </head>
 <body>
-    <div class="confidential">CONFIDENTIAL — FOR AUTHORIZED PERSONNEL ONLY</div>
+    <div class="confidential">机密文档 — 仅限授权安全人员查阅</div>
 
     <div class="header">
-        <h1>{{ title or "Security Incident Report" }}</h1>
+        <h1>{{ title or "安全事件响应报告" }}</h1>
         <div class="meta-grid">
-            <div><span class="label">Report ID:</span> {{ report_id or "N/A" }}</div>
-            <div><span class="label">Generated:</span> {{ generated_at }}</div>
-            <div><span class="label">Severity:</span> <span class="severity-badge">{{ severity or "N/A" }}</span></div>
-            <div><span class="label">Status:</span> {{ status or "N/A" }}</div>
-            <div><span class="label">Incident Type:</span> {{ incident_type or "N/A" }}</div>
-            <div><span class="label">Version:</span> {{ version }}</div>
+            <div><span class="label">报告编号：</span> {{ report_id or "无" }}</div>
+            <div><span class="label">生成时间：</span> {{ generated_at }}</div>
+            <div><span class="label">严重级别：</span> <span class="severity-badge">{{ severity or "无" }}</span></div>
+            <div><span class="label">当前状态：</span> {{ status or "无" }}</div>
+            <div><span class="label">事件类型：</span> {{ incident_type or "无" }}</div>
+            <div><span class="label">模板版本：</span> {{ version }}</div>
         </div>
     </div>
 
-    <!-- Executive Summary -->
-    <h2>1. Executive Summary</h2>
-    <p>{{ summary or "No summary provided." }}</p>
-    <p>The incident was classified as <strong>{{ severity or "N/A" }}</strong> severity with <strong>{{ status or "open" }}</strong> status.</p>
+    <!-- 执行摘要 -->
+    <h2>1. 执行摘要</h2>
+    <p>{{ summary or "暂无事件摘要。" }}</p>
+    <p>本安全事件定级为 <strong>{{ severity or "未知" }}</strong>，当前处置状态为 <strong>{{ status or "待处理" }}</strong>。</p>
 
-    <!-- Event Overview -->
-    <h2>2. Event Overview</h2>
-    <h3>2.1 Description</h3>
-    <p>{{ description or "No description provided." }}</p>
+    <!-- 事件概况 -->
+    <h2>2. 事件概况</h2>
+    <h3>2.1 事件描述</h3>
+    <p>{{ description or "暂无详细描述。" }}</p>
 
     {% if alert_data %}
-    <h3>2.2 Alert Details</h3>
+    <h3>2.2 告警明细</h3>
     <table>
-        <tr><th>Field</th><th>Value</th></tr>
+        <tr><th>字段</th><th>数值</th></tr>
         {% for key, value in alert_data.items() %}
         <tr><td>{{ key }}</td><td>{{ value }}</td></tr>
         {% endfor %}
     </table>
     {% endif %}
 
-    <!-- Impact Analysis -->
-    <h2>3. Impact Analysis</h2>
+    <!-- 影响评估 -->
+    <h2>3. 影响评估</h2>
     {% if affected_assets %}
-    <h3>3.1 Affected Assets</h3>
+    <h3>3.1 受影响资产</h3>
     <table>
-        <tr><th>Asset</th><th>IP</th><th>Criticality</th><th>Status</th></tr>
+        <tr><th>资产名称</th><th>IP 地址</th><th>重要程度</th><th>状态</th></tr>
         {% for asset in affected_assets %}
         <tr>
-            <td>{{ asset.hostname or asset.name or "N/A" }}</td>
-            <td>{{ asset.ip or "N/A" }}</td>
-            <td>{{ asset.criticality or "N/A" }}</td>
-            <td>{{ asset.status or "N/A" }}</td>
+            <td>{{ asset.hostname or asset.name or "无" }}</td>
+            <td>{{ asset.ip or "无" }}</td>
+            <td>{{ asset.criticality or "无" }}</td>
+            <td>{{ asset.status or "无" }}</td>
         </tr>
         {% endfor %}
     </table>
     {% else %}
-    <p>No specific assets identified as affected.</p>
+    <p>暂未识别到具体受影响资产。</p>
     {% endif %}
 
     {% if affected_users %}
-    <h3>3.2 Affected Users</h3>
+    <h3>3.2 受影响用户</h3>
     <table>
-        <tr><th>User</th><th>Role</th><th>Impact</th></tr>
+        <tr><th>用户</th><th>角色</th><th>影响范围</th></tr>
         {% for user in affected_users %}
-        <tr><td>{{ user.name or user.id }}</td><td>{{ user.role or "N/A" }}</td><td>{{ user.impact or "N/A" }}</td></tr>
+        <tr><td>{{ user.name or user.id }}</td><td>{{ user.role or "无" }}</td><td>{{ user.impact or "无" }}</td></tr>
         {% endfor %}
     </table>
     {% endif %}
 
-    <!-- Timeline -->
-    <h2>4. Incident Timeline</h2>
+    <!-- 事件时间线 -->
+    <h2>4. 事件时间线</h2>
     {% if timeline %}
     {% for event in timeline %}
     <div class="timeline-item">
-        <div class="timeline-time">{{ event.time or event.timestamp or "N/A" }}</div>
-        <div>{{ event.description or event.event or "N/A" }}</div>
+        <div class="timeline-time">{{ event.time or event.timestamp or "未知时间" }}</div>
+        <div>{{ event.description or event.event or "无描述" }}</div>
     </div>
     {% endfor %}
     {% else %}
-    <p>No timeline events recorded.</p>
+    <p>暂无时间线记录。</p>
     {% endif %}
 
-    <!-- IOCs -->
-    <h2>5. Indicators of Compromise (IOCs)</h2>
+    <!-- 失陷指标 -->
+    <h2>5. 失陷指标（IOC）</h2>
     {% if iocs %}
     <div class="ioc-list">
         <table>
-            <tr><th>Type</th><th>Value</th><th>Severity</th></tr>
+            <tr><th>类型</th><th>指标值</th><th>严重级别</th></tr>
             {% for ioc in iocs %}
             <tr>
-                <td>{{ ioc.type or "N/A" }}</td>
-                <td>{{ ioc.value or "N/A" }}</td>
-                <td>{{ ioc.severity or "N/A" }}</td>
+                <td>{{ ioc.type or "无" }}</td>
+                <td>{{ ioc.value or "无" }}</td>
+                <td>{{ ioc.severity or "无" }}</td>
             </tr>
             {% endfor %}
         </table>
     </div>
     {% else %}
-    <p>No IOCs identified.</p>
+    <p>暂未识别到失陷指标。</p>
     {% endif %}
 
-    <!-- Response Measures -->
-    <h2>6. Response Measures</h2>
+    <!-- 响应处置措施 -->
+    <h2>6. 响应处置措施</h2>
     {% if response_measures %}
     <div class="action-list">
         <ul>
         {% for action in response_measures %}
-            <li><strong>{{ action.type or "Action" }}:</strong> {{ action.description or action }}</li>
+            <li><strong>{{ action.type or "处置动作" }}：</strong> {{ action.description or action }}</li>
         {% endfor %}
         </ul>
     </div>
     {% endif %}
 
-    <h3>6.1 Containment</h3>
-    <p>{{ containment or "Standard containment procedures initiated." }}</p>
+    <h3>6.1 遏制措施</h3>
+    <p>{{ containment or "已启动标准安全遏制流程。" }}</p>
 
-    <h3>6.2 Eradication</h3>
-    <p>{{ eradication or "Root cause analysis in progress." }}</p>
+    <h3>6.2 根除措施</h3>
+    <p>{{ eradication or "根因分析与威胁根除进行中。" }}</p>
 
-    <h3>6.3 Recovery</h3>
-    <p>{{ recovery or "Recovery procedures pending." }}</p>
+    <h3>6.3 业务恢复</h3>
+    <p>{{ recovery or "恢复流程待执行。" }}</p>
 
-    <!-- Compliance Mapping -->
+    <!-- 合规映射 -->
     {% if compliance_map %}
-    <h2>7. Compliance Mapping</h2>
+    <h2>7. 合规控制映射</h2>
     <table>
-        <tr><th>Framework</th><th>Control</th><th>Status</th></tr>
+        <tr><th>合规框架</th><th>控制项</th><th>状态</th></tr>
         {% for item in compliance_map %}
         <tr>
-            <td>{{ item.framework or "N/A" }}</td>
-            <td>{{ item.control or "N/A" }}</td>
-            <td>{{ item.status or "N/A" }}</td>
+            <td>{{ item.framework or "无" }}</td>
+            <td>{{ item.control or "无" }}</td>
+            <td>{{ item.status or "无" }}</td>
         </tr>
         {% endfor %}
     </table>
     {% endif %}
 
-    <!-- Lessons Learned -->
-    <h2>8. Lessons Learned</h2>
-    <p>{{ lessons_learned or "Post-incident review pending." }}</p>
+    <!-- 复盘总结 -->
+    <h2>8. 经验教训与复盘</h2>
+    <p>{{ lessons_learned or "事后复盘待补充。" }}</p>
 
-    <!-- Recommendations -->
-    <h2>9. Recommendations</h2>
+    <!-- 改进建议 -->
+    <h2>9. 加固与改进建议</h2>
     {% if recommendations %}
     <ul>
     {% for rec in recommendations %}
@@ -227,17 +226,17 @@
     </ul>
     {% else %}
     <ul>
-        <li>Conduct a post-incident review within 7 days</li>
-        <li>Update incident response playbooks based on findings</li>
-        <li>Review and enhance monitoring rules</li>
-        <li>Verify all IOCs are blocked across infrastructure</li>
+        <li>在 7 天内组织完成安全事件复盘评审</li>
+        <li>根据本次调查发现更新应急响应编排剧本</li>
+        <li>复核并优化相关安全检测与关联分析规则</li>
+        <li>确认全网边界与终端已同步封禁全部已识别 IOC</li>
     </ul>
     {% endif %}
 
     <div class="footer">
-        <p>SOC Copilot — Automated Incident Report</p>
-        <p>Generated: {{ generated_at }} | Version: {{ version }}</p>
-        <p>This document is confidential and intended for authorized security personnel only.</p>
+        <p>SOC Copilot — 自动化安全事件报告</p>
+        <p>生成时间：{{ generated_at }} | 版本：{{ version }}</p>
+        <p>本文档属于机密信息，仅限授权安全运营人员内部查阅。</p>
     </div>
 </body>
 </html>

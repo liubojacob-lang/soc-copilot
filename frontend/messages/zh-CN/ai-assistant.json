@@ -101,7 +101,14 @@
       "testing": "测试中...",
       "testConnection": "测试连接",
       "isDefault": "已设为默认",
-      "setDefault": "设为默认"
+      "setDefault": "设为默认",
+      "panelTitle": "研判模型",
+      "autoRoute": "自动分配",
+      "recommended": "推荐",
+      "testSpeed": "测速",
+      "testSpeedTitle": "测试当前模型网络延迟",
+      "testError": "异常",
+      "switchTitle": "切换 AI 研判模型"
     },
     "providers": {
       "openai": "OpenAI",
@@ -130,6 +137,57 @@
       "copy": "复制",
       "copyCode": "复制代码",
       "copied": "已复制"
+    },
+    "newSession": "新研判会话",
+    "context": {
+      "loadFailed": "无法加载引用的告警，上下文已移除，你可以正常继续提问。",
+      "dismiss": "移除告警上下文",
+      "suggestions": "关于该告警",
+      "promptAnalyze": "分析告警 #{id}：{title}",
+      "promptActions": "针对告警 #{id}，你建议采取哪些遏制措施？",
+      "promptInvestigate": "调查告警 #{id} 时，下一步应该检查什么？",
+      "attachAlert": "关联告警",
+      "attachAlertTitle": "从近期真实告警中勾选一条注入分析上下文",
+      "pickerTitle": "近期安全告警",
+      "loadingAlerts": "正在加载告警...",
+      "noAlerts": "暂无可关联的安全告警",
+      "alertAttached": "告警 #{id}"
+    },
+    "hero": {
+      "title": "SOC Copilot · 安全研判工作台",
+      "subtitleWithModel": "当前模型：{model} · 支持告警研判、载荷分析、ATT&CK 映射与剧本编排",
+      "subtitleDefault": "安全运营智能研判工作台 · 覆盖告警排查、载荷还原与应急响应",
+      "scenarios": {
+        "alert": {
+          "tag": "告警研判",
+          "title": "高危网络告警排查",
+          "desc": "针对异常外部连接与暴力破解提供处置建议",
+          "prompt": "发现内网主机向可疑外部IP发生高频异常连接，请帮我分析潜在威胁等级，并给出阻断与排查排障建议。"
+        },
+        "reverse": {
+          "tag": "反混淆分析",
+          "title": "混淆命令与代码逆向",
+          "desc": "反编译还原 PowerShell、Bash 或 Base64 载荷",
+          "prompt": "请帮我分析这段可疑的命令载荷，还原其真实执行意图并提取潜在的恶意域名/C2地址：powershell -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBjAHQA..."
+        },
+        "attack": {
+          "tag": "攻击链推演",
+          "title": "ATT&CK 攻击链与报告",
+          "desc": "对标 MITRE 矩阵梳理横向移动并生成事件报告",
+          "prompt": "根据近期勒索攻击相关的告警日志，按 MITRE ATT&CK 战术阶段梳理攻击链拓扑，并撰写标准应急响应总结报告。"
+        },
+        "playbook": {
+          "tag": "安全剧本",
+          "title": "应急响应自动化剧本",
+          "desc": "针对 SQL 注入或 WebShell 推荐防御编排",
+          "prompt": "针对大量探测的 SQL 注入攻击行为，推荐自动化事件响应剧本（Playbook），包括防火墙封禁、WAF联动与通知流程。"
+        }
+      }
+    },
+    "composer": {
+      "hint": "↵ 发送 · Shift+↵ 换行",
+      "analyzing": "研判中...",
+      "disclaimer": "AI 分析结论由大模型生成，涉及网络阻断等高危处置前请经 SOC 专家复核确认。"
     }
   },
   "ai": {
@@ -141,7 +199,22 @@
     "quickActions": "快速操作",
     "analyzeAlert": "分析告警",
     "extractIOCs": "提取IOC",
-    "suggestPlaybooks": "推荐剧本"
+    "suggestPlaybooks": "推荐剧本",
+    "analysis": "AI 分析",
+    "evidence": "证据",
+    "reasoning": "推理过程",
+    "recommendation": "处置建议",
+    "confidence": "置信度",
+    "confidenceUnavailable": "置信度不可用",
+    "suggested": "AI 建议",
+    "running": "AI 运行中",
+    "completed": "AI 已完成",
+    "failed": "AI 失败",
+    "approvalRequired": "需人工批准",
+    "approvedBy": "批准人",
+    "humanApproved": "人工已批准",
+    "manualOverride": "人工覆盖",
+    "systemEvent": "系统事件"
   },
   "quickActions": {
     "analyzeAlert": {

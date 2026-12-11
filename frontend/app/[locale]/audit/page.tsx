@@ -44,7 +44,7 @@ export default function AuditLogsPage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-surface-page overflow-x-hidden">
-        <PageHeader title="Audit Logs" />
+        <PageHeader title={t("title")} />
         <div className="p-6">
           <div className="animate-pulse">
             <div className="h-8 bg-border-subtle rounded w-1/4 mb-4"></div>

@@ -7,17 +7,22 @@ v0.8.5: Performance monitoring with slow request detection and Prometheus metric
 - Adds X-Response-Time header for debugging
 """
 
+import re
 import time
-from collections.abc import Callable
 
-from fastapi import Request, Response
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.types import ASGIApp
+from starlette.datastructures import Headers, MutableHeaders
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from core.config import settings
 from core.logger import get_logger
 
 logger = get_logger(__name__)
+
+_UUID_RE = re.compile(
+    r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+    flags=re.IGNORECASE,
+)
+_NUMERIC_ID_RE = re.compile(r"/\d+(?=/|$)")
 
 # Default slow request threshold in seconds
 DEFAULT_SLOW_REQUEST_THRESHOLD = 0.2  # 200ms
@@ -35,11 +40,11 @@ EXCLUDED_PATHS = {
 }
 
 
-class PerformanceMiddleware(BaseHTTPMiddleware):
-    """Middleware to track API response times and log slow requests.
+class PerformanceMiddleware:
+    """Pure ASGI middleware to track API response times and log slow requests.
 
     Features:
-    - Records request duration for all API calls
+    - Records request duration for all API calls without buffering streaming bodies
     - Logs warnings for requests exceeding threshold
     - Adds X-Response-Time header to responses
     - Integrates with Prometheus metrics (if available)
@@ -51,7 +56,7 @@ class PerformanceMiddleware(BaseHTTPMiddleware):
         slow_request_threshold: float = DEFAULT_SLOW_REQUEST_THRESHOLD,
         exclude_paths: set | None = None,
     ):
-        super().__init__(app)
+        self.app = app
         self.slow_request_threshold = slow_request_threshold
         self.exclude_paths = exclude_paths or EXCLUDED_PATHS
         self._prometheus_available = False
@@ -66,33 +71,39 @@ class PerformanceMiddleware(BaseHTTPMiddleware):
             self._histogram = None
             self._prometheus_available = False
 
-    async def dispatch(self, request: Request, call_next: Callable) -> Response:
-        """Process request and track performance metrics."""
-        # Skip monitoring for excluded paths
-        path = request.url.path
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        path = scope.get("path", "")
         if path in self.exclude_paths or path.startswith("/static/"):
-            return await call_next(request)
+            await self.app(scope, receive, send)
+            return
 
-        # Record start time
         start_time = time.perf_counter()
+        method = scope.get("method", "GET")
+        client_ip = self._get_client_ip(scope)
+        state = scope.get("state")
+        user_id = (
+            state.get("user_id") if isinstance(state, dict) else None
+        ) or "anonymous"
+        status_code = 500
 
-        # Get request info for logging
-        method = request.method
-        client_ip = self._get_client_ip(request)
-        user_id = getattr(request.state, "user_id", None) or "anonymous"
+        async def send_with_timing(message: Message) -> None:
+            nonlocal status_code
+            if message["type"] == "http.response.start":
+                status_code = int(message["status"])
+                duration_ms = (time.perf_counter() - start_time) * 1000
+                response_headers = MutableHeaders(scope=message)
+                response_headers["X-Response-Time"] = f"{duration_ms:.2f}ms"
+            await send(message)
 
-        # Process request
         try:
-            response = await call_next(request)
-
-            # Calculate duration
+            await self.app(scope, receive, send_with_timing)
             duration = time.perf_counter() - start_time
             duration_ms = duration * 1000
 
-            # Add response time header
-            response.headers["X-Response-Time"] = f"{duration_ms:.2f}ms"
-
-            # Log slow requests
             if duration > self.slow_request_threshold:
                 logger.warning(
                     f"Slow request: {method} {path} "
@@ -104,19 +115,15 @@ class PerformanceMiddleware(BaseHTTPMiddleware):
                     f"Request: {method} {path} completed in {duration_ms:.2f}ms"
                 )
 
-            # Record Prometheus metrics
             if self._prometheus_available and self._histogram:
                 self._record_prometheus_metrics(
                     method=method,
                     path=self._normalize_path(path),
-                    status=response.status_code,
+                    status=status_code,
                     duration=duration,
                 )
 
-            return response
-
         except Exception as e:
-            # Calculate duration even for failed requests
             duration = time.perf_counter() - start_time
             duration_ms = duration * 1000
 
@@ -128,33 +135,22 @@ class PerformanceMiddleware(BaseHTTPMiddleware):
             )
             raise
 
-    def _get_client_ip(self, request: Request) -> str:
-        """Extract client IP from request, handling proxies."""
-        # Check X-Forwarded-For header first (for reverse proxies)
-        forwarded = request.headers.get("X-Forwarded-For")
+    def _get_client_ip(self, scope: Scope) -> str:
+        """Extract client IP from ASGI scope, handling proxies."""
+        headers = Headers(scope=scope)
+        forwarded = headers.get("X-Forwarded-For")
         if forwarded:
             return forwarded.split(",")[0].strip()
 
-        # Fall back to direct client IP
-        if request.client:
-            return request.client.host
+        client = scope.get("client")
+        if client and client[0]:
+            return str(client[0])
         return "unknown"
 
     def _normalize_path(self, path: str) -> str:
         """Normalize path for Prometheus labels (replace IDs with placeholders)."""
-        import re
-
-        # Replace UUID patterns
-        path = re.sub(
-            r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
-            "{uuid}",
-            path,
-            flags=re.IGNORECASE,
-        )
-
-        # Replace numeric IDs
-        path = re.sub(r"/\d+(?=/|$)", "/{id}", path)
-
+        path = _UUID_RE.sub("{uuid}", path)
+        path = _NUMERIC_ID_RE.sub("/{id}", path)
         return path
 
     def _record_prometheus_metrics(

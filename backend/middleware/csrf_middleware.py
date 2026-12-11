@@ -4,9 +4,10 @@ Validates CSRF tokens for mutating requests (POST, PUT, DELETE, PATCH).
 Uses double-submit cookie pattern for protection.
 """
 
-from fastapi import Request, Response
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.types import ASGIApp
+from fastapi import Request
+from fastapi.responses import JSONResponse
+from starlette.datastructures import Headers
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from core.config import settings
 from core.logger import get_logger
@@ -33,8 +34,8 @@ CSRF_EXEMPT_PATHS = {
 CSRF_SAFE_METHODS = {"GET", "HEAD", "OPTIONS", "TRACE"}
 
 
-class CSRFMiddleware(BaseHTTPMiddleware):
-    """Middleware for CSRF protection using double-submit cookie pattern.
+class CSRFMiddleware:
+    """Pure ASGI middleware for CSRF protection using double-submit cookie pattern.
 
     For mutating requests (POST, PUT, DELETE, PATCH):
     1. Reads CSRF token from cookie
@@ -57,85 +58,82 @@ class CSRFMiddleware(BaseHTTPMiddleware):
             exempt_paths: Paths that don't require CSRF validation
             safe_methods: HTTP methods that don't require CSRF validation
         """
-        super().__init__(app)
+        self.app = app
         self.exempt_paths = exempt_paths or CSRF_EXEMPT_PATHS
         self.safe_methods = safe_methods or CSRF_SAFE_METHODS
 
-    async def dispatch(self, request: Request, call_next) -> Response:
-        """Process request through CSRF validation.
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
 
-        Args:
-            request: FastAPI request
-            call_next: Next middleware/handler
-
-        Returns:
-            Response from handler or 403 if CSRF validation fails
-        """
-        # Skip CSRF for safe methods
-        if request.method in self.safe_methods:
-            return await call_next(request)
+        method = scope.get("method", "GET")
+        if method in self.safe_methods:
+            await self.app(scope, receive, send)
+            return
 
         # Skip CSRF for exempt paths (exact match only — never prefix-match:
         # a startswith here let legacy alias paths cover live /api/v1 routes)
-        path = request.url.path
+        path = scope.get("path", "")
         if path in self.exempt_paths:
-            return await call_next(request)
+            await self.app(scope, receive, send)
+            return
 
-        # Skip CSRF for webhook endpoints (they have their own validation)
-        # Covers both the legacy alias (/api/webhooks/*) and the canonical
-        # HMAC-authenticated invocation endpoint (/api/v1/webhooks/{id}) —
-        # the X-Webhook-Secret HMAC is the in-band authentication there.
-        if path.startswith("/api/webhooks/") or path.startswith(
-            "/api/v1/webhooks/"
-        ):
-            return await call_next(request)
+        # Skip CSRF for webhook endpoints (they have their own HMAC validation)
+        if path.startswith("/api/webhooks/") or path.startswith("/api/v1/webhooks/"):
+            await self.app(scope, receive, send)
+            return
 
-        # Skip CSRF for API key authenticated requests
-        # API keys are sent via header, not cookie
-        if request.headers.get("X-API-Key"):
-            return await call_next(request)
+        headers = Headers(scope=scope)
 
-        # Skip CSRF for Bearer token authenticated requests
-        # CSRF protection is only needed for cookie-based auth
-        auth_header = request.headers.get("Authorization", "")
+        # Skip CSRF for API key or Bearer token authenticated requests
+        if headers.get("X-API-Key"):
+            await self.app(scope, receive, send)
+            return
+
+        auth_header = headers.get("Authorization", "")
         if auth_header.startswith("Bearer "):
-            return await call_next(request)
+            await self.app(scope, receive, send)
+            return
 
-        # Validate CSRF token
+        # Validate CSRF token (cookie-based auth path)
+        request = Request(scope, receive)
         if not await validate_csrf_token(request):
-            # Development grace: if running locally, allow request with a warning
-            # so local multi-port development isn't blocked by browser cookie quirks
+            client = scope.get("client")
+            client_ip = client[0] if client else None
+
             if settings.environment == "development":
                 logger.warning(
-                    f"CSRF validation failed in development for {request.method} {path} - bypassing with dev grace",
+                    f"CSRF validation failed in development for {method} {path} - bypassing with dev grace",
                     extra={
                         "path": path,
-                        "method": request.method,
-                        "client_ip": request.client.host if request.client else None,
+                        "method": method,
+                        "client_ip": client_ip,
                     },
                 )
-                return await call_next(request)
+                await self.app(scope, receive, send)
+                return
 
             logger.warning(
                 "CSRF validation failed",
                 extra={
                     "path": path,
-                    "method": request.method,
-                    "client_ip": request.client.host if request.client else None,
+                    "method": method,
+                    "client_ip": client_ip,
                 },
             )
 
-            from fastapi.responses import JSONResponse
-
-            return JSONResponse(
+            response = JSONResponse(
                 status_code=403,
                 content={
                     "error": "csrf_validation_failed",
                     "message": "CSRF token validation failed. Please refresh the page and try again.",
                 },
             )
+            await response(scope, receive, send)
+            return
 
-        return await call_next(request)
+        await self.app(scope, receive, send)
 
 
 def setup_csrf_middleware(app, exempt_paths: set = None):

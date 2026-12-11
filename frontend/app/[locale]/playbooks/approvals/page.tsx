@@ -89,11 +89,13 @@ export default function PlaybookApprovalsPage() {
         router.push("/login");
         return;
       } else {
-        setError(`Failed to load approvals: ${response.statusText}`);
+        const { localizeApiError } = await import("@/lib/errors");
+        setError(localizeApiError(`Request failed (${response.status})`, response.status));
       }
     } catch (e) {
       console.error("Failed to load approvals:", e);
-      setError((e as Error)?.message ?? "Error loading approvals");
+      const { getErrorMessage } = await import("@/lib/errors");
+      setError(getErrorMessage(e));
     } finally {
       setLoading(false);
     }
@@ -123,11 +125,13 @@ export default function PlaybookApprovalsPage() {
       if (response.ok) {
         await loadApprovals(pagination.currentPage);
       } else {
-        const data = await response.json();
-        setError(data.detail || "Failed to approve");
+        const { localizeApiError } = await import("@/lib/errors");
+        const data = await response.json().catch(() => ({}));
+        setError(localizeApiError(data.detail || "", response.status));
       }
     } catch (e) {
-      setError((e as Error)?.message ?? "Error approving");
+      const { getErrorMessage } = await import("@/lib/errors");
+      setError(getErrorMessage(e));
     } finally {
       setActionLoading(null);
     }
@@ -147,11 +151,13 @@ export default function PlaybookApprovalsPage() {
       if (response.ok) {
         await loadApprovals(pagination.currentPage);
       } else {
-        const data = await response.json();
-        setError(data.detail || "Failed to reject");
+        const { localizeApiError } = await import("@/lib/errors");
+        const data = await response.json().catch(() => ({}));
+        setError(localizeApiError(data.detail || "", response.status));
       }
     } catch (e) {
-      setError((e as Error)?.message ?? "Error rejecting");
+      const { getErrorMessage } = await import("@/lib/errors");
+      setError(getErrorMessage(e));
     } finally {
       setActionLoading(null);
     }
@@ -356,8 +362,10 @@ export default function PlaybookApprovalsPage() {
                           </div>
                         ) : (
                           <div className="text-sm text-text-muted">
-                            {approval.approved_by && `Approved by ${approval.approved_by}`}
-                            {approval.rejected_by && `Rejected by ${approval.rejected_by}`}
+                            {approval.approved_by &&
+                              t("approvals.approvedBy", { user: approval.approved_by })}
+                            {approval.rejected_by &&
+                              t("approvals.rejectedBy", { user: approval.rejected_by })}
                           </div>
                         )}
                       </td>
@@ -370,9 +378,11 @@ export default function PlaybookApprovalsPage() {
               {totalPages > 1 && (
                 <div className="flex items-center justify-between px-6 py-4 border-t border-border-subtle text-sm text-text-tertiary">
                   <div>
-                    Showing {(pagination.currentPage - 1) * pagination.pageSize + 1} to{" "}
-                    {Math.min(pagination.currentPage * pagination.pageSize, pagination.total)} of{" "}
-                    {pagination.total} results
+                    {t("pagination.showing", {
+                      from: (pagination.currentPage - 1) * pagination.pageSize + 1,
+                      to: Math.min(pagination.currentPage * pagination.pageSize, pagination.total),
+                      total: pagination.total,
+                    })}
                   </div>
                   <div className="flex items-center gap-2">
                     <button
@@ -383,7 +393,10 @@ export default function PlaybookApprovalsPage() {
                       <ChevronLeft className="w-4 h-4" />
                     </button>
                     <span className="text-sm text-text-secondary">
-                      Page {pagination.currentPage} of {totalPages}
+                      {t("pagination.pageOf", {
+                        current: pagination.currentPage,
+                        total: totalPages,
+                      })}
                     </span>
                     <button
                       onClick={() => handlePageChange(pagination.currentPage + 1)}

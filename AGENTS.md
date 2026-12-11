@@ -134,7 +134,7 @@ graph TD
 
 1. 在 `backend/models/` 定义数据模型
 2. 在 `backend/services/` 创建业务逻辑
-3. 在 `backend/api/v1/` 创建路由
+3. 在 `backend/routers/` 创建路由
 4. 在 `backend/schemas/` 定义请求/响应模型
 5. 添加测试用例
 6. 更新 API 文档
