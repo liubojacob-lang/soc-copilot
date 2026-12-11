@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<title>GDPR Compliance Report — {{ title or "Personal Data Breach" }}</title>
+<title>GDPR 合规评估报告 — {{ title or "个人数据泄露事件" }}</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
-  body { font-family:'Helvetica Neue',Arial,sans-serif; font-size:11pt; line-height:1.6; color:#333; margin:40px; }
+  body { font-family:'PingFang SC','Microsoft YaHei','Noto Sans SC','Helvetica Neue',Arial,sans-serif; font-size:11pt; line-height:1.6; color:#333; margin:40px; }
   .header { border-bottom:3px solid #0056b3; padding-bottom:20px; margin-bottom:30px; }
   .header h1 { font-size:22pt; color:#0056b3; }
   .meta { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:12px; font-size:9pt; color:#666; }
@@ -24,115 +24,115 @@
   ul { padding-left:20px; }
   li { margin-bottom:4px; }
   .footer { margin-top:40px; padding-top:15px; border-top:1px solid #ddd; font-size:9pt; color:#999; text-align:center; }
-  .confidential { background:#dc3545; color:#fff; padding:4px 12px; font-size:8pt; text-transform:uppercase; letter-spacing:1px; margin-bottom:10px; }
+  .confidential { background:#dc3545; color:#fff; padding:4px 12px; font-size:8pt; letter-spacing:1px; margin-bottom:10px; }
 </style>
 </head>
 <body>
-<div class="confidential">CONFIDENTIAL — GDPR DATA BREACH DOCUMENTATION</div>
+<div class="confidential">机密文档 — GDPR 个人数据泄露合规存档</div>
 
 <div class="header">
-  <h1>GDPR Data Breach Compliance Report</h1>
+  <h1>GDPR 个人数据泄露合规报告</h1>
   <div class="meta">
-    <div><span class="lbl">Report ID:</span> {{ report_id or "N/A" }}</div>
-    <div><span class="lbl">Generated:</span> {{ generated_at }}</div>
-    <div><span class="lbl">Incident ID:</span> {{ incident_id or "N/A" }}</div>
-    <div><span class="lbl">Breach Detected:</span> {{ breach_detected_at or "N/A" }}</div>
-    <div><span class="lbl">Severity:</span> {{ severity or "N/A" }}</div>
-    <div><span class="lbl">Data Types:</span> {{ data_categories or "Under investigation" }}</div>
+    <div><span class="lbl">报告编号：</span> {{ report_id or "无" }}</div>
+    <div><span class="lbl">生成时间：</span> {{ generated_at }}</div>
+    <div><span class="lbl">事件编号：</span> {{ incident_id or "无" }}</div>
+    <div><span class="lbl">发现泄露时间：</span> {{ breach_detected_at or "无" }}</div>
+    <div><span class="lbl">严重级别：</span> {{ severity or "无" }}</div>
+    <div><span class="lbl">涉及数据类型：</span> {{ data_categories or "调查评估中" }}</div>
   </div>
 </div>
 
-<!-- 72-hour warning -->
+<!-- 72小时通报提醒 -->
 <div class="gdpr-critical">
-  <strong>⚠️ ART. 33 OBLIGATION:</strong> Under GDPR Article 33, the supervisory authority must be notified within <strong>72 hours</strong> of becoming aware of a personal data breach. Time of awareness: {{ breach_detected_at or generated_at }}.
+  <strong>⚠️ GDPR 第 33 条法定义务提醒：</strong> 根据《通用数据保护条例》（GDPR）第 33 条，数据控制者须在知悉个人数据泄露后的 <strong>72 小时内</strong>向监管机构通报。知悉时间：{{ breach_detected_at or generated_at }}。
 </div>
 
-<!-- 1. Breach Summary -->
-<h2>1. Breach Summary</h2>
-<p>{{ summary or description or "No summary provided." }}</p>
+<!-- 1. 泄露摘要 -->
+<h2>1. 数据泄露事件摘要</h2>
+<p>{{ summary or description or "暂无事件摘要。" }}</p>
 
 <div class="gdpr-info">
-  <strong>Key Considerations:</strong>
+  <strong>关键合规评估要点：</strong>
   <ul>
-    <li>Does the breach involve personal data? — {{ "Yes" if data_categories else "To be determined" }}</li>
-    <li>Is there risk to rights and freedoms? — {{ "High" if severity in ('high', 'critical') else "To be assessed" }}</li>
-    <li>Have data subjects been notified? — {{ "Pending" if not notification_status else notification_status }}</li>
+    <li>是否涉及个人数据？ — {{ "是" if data_categories else "待确认" }}</li>
+    <li>是否对数据主体权利和自由造成风险？ — {{ "高风险" if severity in ('high', 'critical') else "待评估" }}</li>
+    <li>是否已通知受影响数据主体？ — {{ "待通知" if not notification_status else notification_status }}</li>
   </ul>
 </div>
 
-<!-- 2. Data Categories Affected -->
-<h2>2. Nature of the Personal Data Breach</h2>
+<!-- 2. 受影响数据类别 -->
+<h2>2. 个人数据泄露性质评估</h2>
 
-<h3>2.1 Categories of Data</h3>
+<h3>2.1 受影响数据分类</h3>
 <table>
-  <tr><th>Data Category</th><th>Description</th><th>Records Affected</th><th>Risk Level</th></tr>
+  <tr><th>数据类别</th><th>说明</th><th>受影响记录数</th><th>风险等级</th></tr>
   <tr>
-    <td>Personal Identifiers</td>
-    <td>Names, IDs, contact info</td>
-    <td>{{ affected_records or "TBD" }}</td>
-    <td>Medium</td>
+    <td>个人身份标识信息</td>
+    <td>姓名、证件号、联系方式等</td>
+    <td>{{ affected_records or "待统计" }}</td>
+    <td>中</td>
   </tr>
   <tr>
-    <td>Special Categories (Art. 9)</td>
-    <td>Health, biometric, political, etc.</td>
-    <td>{% if data_categories and 'special' in data_categories|lower %}{{ affected_records or "TBD" }}{% else %}N/A{% endif %}</td>
-    <td>{% if data_categories and 'special' in data_categories|lower %}High{% else %}N/A{% endif %}</td>
+    <td>特殊类别敏感数据（第 9 条）</td>
+    <td>健康医疗、生物特征、政治观点等</td>
+    <td>{% if data_categories and 'special' in data_categories|lower %}{{ affected_records or "待统计" }}{% else %}不适用{% endif %}</td>
+    <td>{% if data_categories and 'special' in data_categories|lower %}高{% else %}不适用{% endif %}</td>
   </tr>
   <tr>
-    <td>Financial Data</td>
-    <td>Payment, banking information</td>
-    <td>{% if data_categories and 'financial' in data_categories|lower %}{{ affected_records or "TBD" }}{% else %}N/A{% endif %}</td>
-    <td>{% if data_categories and 'financial' in data_categories|lower %}High{% else %}N/A{% endif %}</td>
+    <td>金融与支付数据</td>
+    <td>银行账户、支付卡及交易记录</td>
+    <td>{% if data_categories and 'financial' in data_categories|lower %}{{ affected_records or "待统计" }}{% else %}不适用{% endif %}</td>
+    <td>{% if data_categories and 'financial' in data_categories|lower %}高{% else %}不适用{% endif %}</td>
   </tr>
   <tr>
-    <td>Credentials</td>
-    <td>Passwords, tokens</td>
-    <td>{% if data_categories and 'credential' in data_categories|lower %}{{ affected_records or "TBD" }}{% else %}N/A{% endif %}</td>
-    <td>{% if data_categories and 'credential' in data_categories|lower %}Critical{% else %}N/A{% endif %}</td>
+    <td>身份认证凭据</td>
+    <td>账号口令、会话令牌、密钥等</td>
+    <td>{% if data_categories and 'credential' in data_categories|lower %}{{ affected_records or "待统计" }}{% else %}不适用{% endif %}</td>
+    <td>{% if data_categories and 'credential' in data_categories|lower %}严重{% else %}不适用{% endif %}</td>
   </tr>
 </table>
 
-<h3>2.2 Number of Data Subjects Affected</h3>
-<p>{{ affected_subjects or "To be determined" }}</p>
+<h3>2.2 受影响数据主体数量</h3>
+<p>{{ affected_subjects or "待统计确认" }}</p>
 
-<!-- 3. Breach Timeline -->
-<h2>3. Breach Timeline & 72-Hour Notification Tracking</h2>
+<!-- 3. 72小时通报跟踪 -->
+<h2>3. 泄露时间线与 72 小时通报跟踪</h2>
 <table class="breach-timeline">
-  <tr><th>Event</th><th>Timestamp</th><th>Status</th></tr>
-  <tr><td>Breach Detected</td><td>{{ breach_detected_at or "N/A" }}</td><td>✅ Recorded</td></tr>
-  <tr><td>DPO Notified</td><td>{{ dpo_notified_at or "Pending" }}</td><td>{{ "✅ Complete" if dpo_notified_at else "⚠️ Pending" }}</td></tr>
-  <tr><td>Internal Investigation Started</td><td>{{ investigation_started_at or "Pending" }}</td><td>{{ "✅ Complete" if investigation_started_at else "⚠️ Pending" }}</td></tr>
-  <tr><td class="deadline">72-Hour Deadline</td><td>{{ notification_deadline or "TBD (72h from awareness)" }}</td><td>⏳ Counting</td></tr>
-  <tr><td>Supervisory Authority Notified</td><td>{{ authority_notified_at or "Pending" }}</td><td>{{ "✅ Complete" if authority_notified_at else "⚠️ Pending" }}</td></tr>
-  <tr><td>Data Subjects Notified</td><td>{{ subjects_notified_at or "Pending" }}</td><td>{{ "✅ Complete" if subjects_notified_at else "⚠️ Pending" }}</td></tr>
+  <tr><th>关键节点</th><th>时间戳</th><th>完成状态</th></tr>
+  <tr><td>发现数据泄露</td><td>{{ breach_detected_at or "无" }}</td><td>✅ 已记录</td></tr>
+  <tr><td>通知数据保护官（DPO）</td><td>{{ dpo_notified_at or "待完成" }}</td><td>{{ "✅ 已完成" if dpo_notified_at else "⚠️ 待完成" }}</td></tr>
+  <tr><td>启动内部安全调查</td><td>{{ investigation_started_at or "待完成" }}</td><td>{{ "✅ 已完成" if investigation_started_at else "⚠️ 待完成" }}</td></tr>
+  <tr><td class="deadline">72 小时监管通报截止时间</td><td>{{ notification_deadline or "待计算（自知悉起 72 小时）" }}</td><td>⏳ 计时中</td></tr>
+  <tr><td>向监管机构正式通报</td><td>{{ authority_notified_at or "待完成" }}</td><td>{{ "✅ 已完成" if authority_notified_at else "⚠️ 待完成" }}</td></tr>
+  <tr><td>通知受影响数据主体</td><td>{{ subjects_notified_at or "待完成" }}</td><td>{{ "✅ 已完成" if subjects_notified_at else "⚠️ 待完成" }}</td></tr>
 </table>
 
-<!-- 4. GDPR Article Mapping -->
-<h2>4. GDPR Article Compliance Mapping</h2>
+<!-- 4. GDPR 条款映射 -->
+<h2>4. GDPR 合规条款映射</h2>
 <table>
-  <tr><th>Article</th><th>Title</th><th>Description</th><th>Applicable</th><th>Action Required</th></tr>
+  <tr><th>条款</th><th>标题</th><th>要求说明</th><th>是否适用</th><th>所需行动</th></tr>
   {% for article in gdpr_articles %}
   <tr style="{% if article.applicable %}background:#fff3cd;{% endif %}">
     <td><strong>{{ article.article }}</strong></td>
     <td>{{ article.title }}</td>
     <td>{{ article.description }}</td>
-    <td>{% if article.applicable %}✅ Yes{% else %}❌ No{% endif %}</td>
+    <td>{% if article.applicable %}✅ 适用{% else %}❌ 不适用{% endif %}</td>
     <td>{{ article.action_required }}</td>
   </tr>
   {% endfor %}
 </table>
 
-<!-- 5. Response Measures -->
-<h2>5. Measures Taken (Art. 33(3)(d))</h2>
+<!-- 5. 处置措施 -->
+<h2>5. 已采取的应急措施（第 33(3)(d) 条）</h2>
 
-<h3>5.1 Immediate Containment</h3>
-<p>{{ containment or "Standard containment initiated." }}</p>
+<h3>5.1 紧急遏制</h3>
+<p>{{ containment or "已启动标准应急遏制措施。" }}</p>
 
-<h3>5.2 Mitigation of Adverse Effects</h3>
-<p>{{ mitigation or "Under assessment." }}</p>
+<h3>5.2 降低不利影响</h3>
+<p>{{ mitigation or "缓解方案评估中。" }}</p>
 
 {% if response_measures %}
-<h3>5.3 Detailed Actions</h3>
+<h3>5.3 详细处置记录</h3>
 <ul>
 {% for action in response_measures %}
   <li>{{ action.description or action }}</li>
@@ -140,47 +140,47 @@
 </ul>
 {% endif %}
 
-<!-- 6. DPO Assessment -->
-<h2>6. Data Protection Officer Assessment</h2>
+<!-- 6. DPO 评估 -->
+<h2>6. 数据保护官（DPO）合规评估</h2>
 <table>
-  <tr><th>Assessment Criteria</th><th>Finding</th><th>Recommendation</th></tr>
+  <tr><th>评估维度</th><th>评估结论</th><th>合规建议</th></tr>
   <tr>
-    <td>Risk to Rights & Freedoms</td>
-    <td>{% if severity in ('high', 'critical') %}High Risk{% else %}Medium/Low Risk{% endif %}</td>
-    <td>{% if severity in ('high', 'critical') %}Immediate notification required{% else %}Document and monitor{% endif %}</td>
+    <td>对数据主体权利与自由的风险</td>
+    <td>{% if severity in ('high', 'critical') %}高风险{% else %}中/低风险{% endif %}</td>
+    <td>{% if severity in ('high', 'critical') %}须立即向监管机构及受影响主体通报{% else %}完善内部留档并持续监控{% endif %}</td>
   </tr>
   <tr>
-    <td>Data Minimization Compliance</td>
-    <td>Under Review</td>
-    <td>Audit data collection policies</td>
+    <td>数据最小化原则合规性</td>
+    <td>审查中</td>
+    <td>审计个人数据采集与留存策略</td>
   </tr>
   <tr>
-    <td>Technical Measures Adequacy</td>
-    <td>Under Review</td>
-    <td>Enhance encryption and access controls</td>
+    <td>技术防护措施充分性</td>
+    <td>审查中</td>
+    <td>强化数据加密存储与细粒度访问控制</td>
   </tr>
   <tr>
-    <td>DPIA Required</td>
-    <td>{% if severity in ('high', 'critical') %}Yes{% else %}No{% endif %}</td>
-    <td>{% if severity in ('high', 'critical') %}Initiate Data Protection Impact Assessment{% endif %}</td>
+    <td>是否需要开展 DPIA 评估</td>
+    <td>{% if severity in ('high', 'critical') %}是{% else %}否{% endif %}</td>
+    <td>{% if severity in ('high', 'critical') %}立即启动数据保护影响评估（DPIA）{% else %}按例行周期复核{% endif %}</td>
   </tr>
 </table>
 
-<!-- 7. IOCs -->
-<h2>7. Indicators of Compromise</h2>
+<!-- 7. IOC -->
+<h2>7. 相关失陷指标（IOC）</h2>
 {% if iocs %}
 <table>
-  <tr><th>Type</th><th>Value</th><th>Severity</th></tr>
+  <tr><th>类型</th><th>指标值</th><th>严重级别</th></tr>
   {% for ioc in iocs %}
   <tr><td>{{ ioc.type }}</td><td><code>{{ ioc.value }}</code></td><td>{{ ioc.severity }}</td></tr>
   {% endfor %}
 </table>
 {% else %}
-<p>No IOCs identified relevant to personal data.</p>
+<p>暂未识别到与个人数据泄露直接相关的 IOC。</p>
 {% endif %}
 
-<!-- 8. Remediation -->
-<h2>8. Remediation Plan</h2>
+<!-- 8. 整改计划 -->
+<h2>8. 整改与加固计划</h2>
 {% if recommendations %}
 <ul>
 {% for rec in recommendations %}
@@ -189,31 +189,31 @@
 </ul>
 {% else %}
 <ul>
-  <li>Conduct full Data Protection Impact Assessment (DPIA)</li>
-  <li>Review and enhance data encryption at rest and in transit</li>
-  <li>Update data breach response procedures</li>
-  <li>Provide GDPR refresher training to all staff</li>
-  <li>Implement enhanced logging for personal data access</li>
+  <li>全面开展数据保护影响评估（DPIA）</li>
+  <li>复核并强化个人数据静态加密与传输加密机制</li>
+  <li>修订完善数据泄露应急通报与处置预案</li>
+  <li>面向全员开展 GDPR 数据合规专项培训</li>
+  <li>针对个人数据访问实施精细化审计日志留存</li>
 </ul>
 {% endif %}
 
-<!-- 9. Declaration -->
-<h2>9. Declaration</h2>
+<!-- 9. 合规声明 -->
+<h2>9. 合规声明与签批</h2>
 <div class="gdpr-info">
-  <p>This report documents the organization's response to a personal data breach in accordance with Regulation (EU) 2016/679 (GDPR). All required notifications shall be made within the statutory timeframe.</p>
+  <p>本报告依据欧盟《通用数据保护条例》（EU 2016/679, GDPR）编制，完整记录组织对本次个人数据泄露事件的调查与响应过程。所有法定通报义务将在规定时限内履行完毕。</p>
 </div>
 
 <table>
-  <tr><th>Role</th><th>Name</th><th>Signature</th><th>Date</th></tr>
-  <tr><td>DPO</td><td>_________________</td><td>_________________</td><td>_________________</td></tr>
-  <tr><td>CISO</td><td>_________________</td><td>_________________</td><td>_________________</td></tr>
-  <tr><td>Legal Counsel</td><td>_________________</td><td>_________________</td><td>_________________</td></tr>
+  <tr><th>角色</th><th>姓名</th><th>签名</th><th>日期</th></tr>
+  <tr><td>数据保护官（DPO）</td><td>_________________</td><td>_________________</td><td>_________________</td></tr>
+  <tr><td>首席信息安全官（CISO）</td><td>_________________</td><td>_________________</td><td>_________________</td></tr>
+  <tr><td>法务合规负责人</td><td>_________________</td><td>_________________</td><td>_________________</td></tr>
 </table>
 
 <div class="footer">
-  <p>SOC Copilot — GDPR (EU 2016/679) Data Breach Compliance Report</p>
-  <p>Generated: {{ generated_at }} | Version: {{ version }}</p>
-  <p>This document constitutes a record of processing activities under Art. 30 GDPR.</p>
+  <p>SOC Copilot — GDPR（EU 2016/679）数据泄露合规报告</p>
+  <p>生成时间：{{ generated_at }} | 版本：{{ version }}</p>
+  <p>本文档构成 GDPR 第 30 条规定的数据处理活动合规记录。</p>
 </div>
 </body>
 </html>

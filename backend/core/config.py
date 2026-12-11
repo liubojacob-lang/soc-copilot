@@ -102,6 +102,18 @@ class Settings(BaseSettings):
 
     # v0.7.1: API Settings for webhook URL generation
     base_url: str = "http://localhost:8000"  # Base URL for webhook URLs
+    frontend_url: str = "http://127.0.0.1:13000"  # Web console URL for API portal links
+    # Interactive API docs (/docs, /redoc, /openapi.json):
+    # None = auto (enabled in development, disabled in production for security hardening).
+    # Set ENABLE_API_DOCS=true in local-sim or controlled environments to expose interactive docs.
+    enable_api_docs: bool | None = None
+
+    @property
+    def api_docs_enabled(self) -> bool:
+        """Whether interactive OpenAPI docs (/docs, /redoc, /openapi.json) are enabled."""
+        if self.enable_api_docs is not None:
+            return self.enable_api_docs
+        return self.environment != "production"
 
     # Deployment tenant. Server-configured on purpose: there is no tenant model
     # yet, so the tenant must never be taken from a client-supplied header.

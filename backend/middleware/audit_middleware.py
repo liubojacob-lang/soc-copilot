@@ -1,11 +1,11 @@
 """Audit middleware for automatic request logging with sensitive data redaction."""
 
 import time
-from collections.abc import Callable
+from urllib.parse import parse_qsl
 
-from fastapi import Request, Response
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.types import ASGIApp
+from fastapi import Request
+from starlette.datastructures import Headers
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from core.logger import get_logger
 from core.sensitive_data import redact_dict, redact_headers, redact_request_body
@@ -60,73 +60,141 @@ MAX_BODY_SIZE = 100000
 METHODS_WITH_BODY = {"POST", "PUT", "PATCH", "DELETE"}
 
 
-class AuditMiddleware(BaseHTTPMiddleware):
-    """Middleware to automatically log all API requests with sensitive data redaction."""
+class AuditMiddleware:
+    """Pure ASGI middleware to automatically log all API requests with redaction."""
 
     def __init__(self, app: ASGIApp):
-        super().__init__(app)
+        self.app = app
         self.excluded_paths = EXCLUDED_PATHS
         self.body_excluded_paths = BODY_EXCLUDED_PATHS
 
-    async def dispatch(self, request: Request, call_next: Callable) -> Response:
-        """Process request and log to audit table."""
-        start_time = time.time()
-        path = request.url.path
-        method = request.method
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        path = scope.get("path", "")
+        method = scope.get("method", "GET")
 
         # Skip excluded paths
         if any(path.startswith(excluded) for excluded in self.excluded_paths):
-            return await call_next(request)
+            await self.app(scope, receive, send)
+            return
 
-        # Get request info
-        client_ip = self._get_client_ip(request)
-        user_agent = request.headers.get("user-agent", "")
-        user_id = getattr(request.state, "user_id", None)
-        trace_id = getattr(request.state, "trace_id", None)
+        start_time = time.time()
+        headers = Headers(scope=scope)
+        client_ip = self._get_client_ip(Request(scope))
+        user_agent = headers.get("user-agent", "")
+        content_type = headers.get("content-type", "")
 
-        # Get safe query params (exclude sensitive data)
-        query_params = self._sanitize_params(dict(request.query_params))
+        raw_query = scope.get("query_string", b"")
+        query_dict = dict(parse_qsl(raw_query.decode("latin-1"), keep_blank_values=True))
+        query_params = self._sanitize_params(query_dict)
 
-        # Capture request body for applicable methods
-        request_body = None
-        content_type = request.headers.get("content-type", "")
+        state = scope.setdefault("state", {})
+        pre_user_id = state.get("user_id")
+        pre_trace_id = state.get("trace_id")
 
-        if method in METHODS_WITH_BODY and not any(
+        should_capture_body = method in METHODS_WITH_BODY and not any(
             path.startswith(excluded) for excluded in self.body_excluded_paths
-        ):
-            request_body = await self._capture_request_body(request, content_type)
+        )
+
+        body_too_large_msg: str | None = None
+        if should_capture_body:
+            try:
+                content_length = int(headers.get("content-length", 0))
+            except ValueError:
+                content_length = 0
+            if content_length > MAX_BODY_SIZE:
+                body_too_large_msg = f"[body too large: {content_length} bytes]"
+                should_capture_body = False
+
+        body_chunks: list[bytes] = []
+        captured_bytes = 0
+        body_overflow = False
+
+        async def receive_with_capture() -> Message:
+            nonlocal captured_bytes, body_overflow
+            message = await receive()
+            if should_capture_body and isinstance(message, dict) and message.get("type") == "http.request":
+                chunk = message.get("body", b"")
+                if chunk:
+                    if captured_bytes + len(chunk) <= MAX_BODY_SIZE:
+                        body_chunks.append(chunk)
+                        captured_bytes += len(chunk)
+                    else:
+                        body_overflow = True
+            return message
+
+        response_status: int | None = None
+        response_headers: dict[str, str] | None = None
+
+        async def send_with_capture(message: Message) -> None:
+            nonlocal response_status, response_headers
+            if isinstance(message, dict) and message.get("type") == "http.response.start":
+                response_status = int(message.get("status", 200))
+                response_headers = {
+                    k.decode("latin-1"): v.decode("latin-1")
+                    for k, v in message.get("headers", [])
+                }
+            await send(message)
+
+        def _finalize_request_body() -> str | None:
+            if body_too_large_msg is not None:
+                return body_too_large_msg
+            if body_overflow:
+                return f"[body too large: >{MAX_BODY_SIZE} bytes]"
+            if not body_chunks:
+                return None
+            try:
+                return redact_request_body(
+                    b"".join(body_chunks), content_type, MAX_BODY_SIZE
+                )
+            except Exception as e:
+                logger.warning(f"Failed to capture request body: {e}")
+                return f"[body capture failed: {e!s}]"
 
         try:
-            response = await call_next(request)
+            await self.app(
+                scope,
+                receive_with_capture if should_capture_body else receive,
+                send_with_capture,
+            )
             duration_ms = int((time.time() - start_time) * 1000)
 
-            # Log the request
+            # Re-read state after downstream finishes so inner middlewares or
+            # auth dependencies that populate scope["state"] are also captured.
+            post_state = scope.get("state", {})
+            user_id = post_state.get("user_id") or pre_user_id
+            trace_id = post_state.get("trace_id") or pre_trace_id
+            request_body = _finalize_request_body()
+
             await self._log_audit(
-                request=request,
-                response=response,
                 user_id=user_id,
                 method=method,
                 path=path,
-                status_code=response.status_code,
+                status_code=response_status if response_status is not None else 200,
                 ip_address=client_ip,
                 user_agent=user_agent,
                 duration_ms=duration_ms,
                 query_params=query_params,
                 request_body=request_body,
+                response_headers=response_headers,
                 trace_id=trace_id,
             )
-
-            return response
 
         except Exception as e:
             duration_ms = int((time.time() - start_time) * 1000)
             logger.error(f"Request failed: {method} {path} - {e}")
 
+            post_state = scope.get("state", {})
+            user_id = post_state.get("user_id") or pre_user_id
+            trace_id = post_state.get("trace_id") or pre_trace_id
+            request_body = _finalize_request_body()
+
             # Log failed request - never block the request due to audit logging failures
             try:
                 await self._log_audit(
-                    request=request,
-                    response=None,
                     user_id=user_id,
                     method=method,
                     path=path,
@@ -136,6 +204,7 @@ class AuditMiddleware(BaseHTTPMiddleware):
                     duration_ms=duration_ms,
                     query_params=query_params,
                     request_body=request_body,
+                    response_headers=response_headers,
                     trace_id=trace_id,
                     error=str(e),
                 )
@@ -145,40 +214,6 @@ class AuditMiddleware(BaseHTTPMiddleware):
 
             # Re-raise the original exception to maintain error handling
             raise
-
-    async def _capture_request_body(
-        self, request: Request, content_type: str
-    ) -> str | None:
-        """
-        Capture and redact request body.
-
-        Args:
-            request: FastAPI request object
-            content_type: Content-Type header value
-
-        Returns:
-            Redacted request body string or None
-        """
-        try:
-            # Check content length
-            content_length = int(request.headers.get("content-length", 0))
-            if content_length > MAX_BODY_SIZE:
-                return f"[body too large: {content_length} bytes]"
-
-            if content_length == 0:
-                return None
-
-            # Read body
-            body = await request.body()
-            if not body:
-                return None
-
-            # Redact sensitive data
-            return redact_request_body(body, content_type, MAX_BODY_SIZE)
-
-        except Exception as e:
-            logger.warning(f"Failed to capture request body: {e}")
-            return f"[body capture failed: {e!s}]"
 
     def _get_client_ip(self, request: Request) -> str:
         """Get the real client IP (nginx-trusted resolution, rightmost XFF)."""
@@ -190,8 +225,6 @@ class AuditMiddleware(BaseHTTPMiddleware):
 
     async def _log_audit(
         self,
-        request: Request,
-        response: Response | None,
         user_id: str | None,
         method: str,
         path: str,
@@ -201,6 +234,7 @@ class AuditMiddleware(BaseHTTPMiddleware):
         duration_ms: int,
         query_params: dict,
         request_body: str | None = None,
+        response_headers: dict[str, str] | None = None,
         trace_id: str | None = None,
         error: str | None = None,
     ) -> None:
@@ -216,7 +250,7 @@ class AuditMiddleware(BaseHTTPMiddleware):
                 action = self._get_action(method, path)
 
                 # Build extra JSON with request details
-                extra_json = {
+                extra_json: dict = {
                     "query_params": query_params,
                     "trace_id": trace_id,
                 }
@@ -226,11 +260,8 @@ class AuditMiddleware(BaseHTTPMiddleware):
                     extra_json["request_body"] = request_body
 
                 # Add response info
-                if response:
+                if response_headers is not None:
                     extra_json["response_status"] = status_code
-
-                    # Capture response headers (redacted)
-                    response_headers = dict(response.headers)
                     extra_json["response_headers"] = redact_headers(response_headers)
 
                 if error:

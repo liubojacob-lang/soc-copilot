@@ -347,20 +347,20 @@ async def get_hunting_dashboard(
             "recent_hunts": [
                 {
                     "hunt_id": "hunt_001",
-                    "name": "Lateral Movement via SMB",
+                    "name": "基于 SMB 的横向移动检测",
                     "status": "completed",
                     "findings": 2,
                     "executed_at": "2024-01-15T10:00:00",
                 }
             ],
             "top_mitre_techniques": [
-                {"technique": "T1059.001", "name": "PowerShell", "count": 5},
+                {"technique": "T1059.001", "name": "PowerShell 脚本执行", "count": 5},
                 {
                     "technique": "T1021.002",
-                    "name": "SMB/Windows Admin Shares",
+                    "name": "SMB/Windows 管理共享",
                     "count": 3,
                 },
-                {"technique": "T1053.005", "name": "Scheduled Task", "count": 2},
+                {"technique": "T1053.005", "name": "计划任务持久化", "count": 2},
             ],
             "hunt_effectiveness": {
                 "total_executions": 45,

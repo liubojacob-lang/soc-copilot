@@ -9,7 +9,9 @@ incident-response playbooks to contain threats at the network edge.
 
 from __future__ import annotations
 
+import ipaddress
 import logging
+import re
 from typing import Any
 
 import httpx
@@ -20,6 +22,23 @@ from core.ssrf_protection import is_url_safe
 from ..base_node import BaseNodePlugin, NodeExecutionContext
 
 logger = logging.getLogger(__name__)
+
+# Strict whitelist for firewall address group names (blocks PAN-OS XPath
+# injection and FortiGate URL path traversal).
+_ADDRESS_GROUP_RE = re.compile(r"^[A-Za-z0-9._-]{1,63}$")
+
+
+def _validate_address_group(address_group: Any) -> str:
+    """Validate firewall address_group against a strict character whitelist."""
+    if not isinstance(address_group, str):
+        raise ValueError("address_group must be a string")
+    cleaned = address_group.strip()
+    if not cleaned or not _ADDRESS_GROUP_RE.fullmatch(cleaned):
+        raise ValueError(
+            f"Invalid address_group {address_group!r}: only alphanumeric characters, "
+            "'.', '_', and '-' (1-63 chars) are allowed"
+        )
+    return cleaned
 
 # ---------------------------------------------------------------------------
 # Audit helper
@@ -97,19 +116,22 @@ class FirewallBlockIPNode(BaseNodePlugin):
 
     def validate_input(self, input_json: dict[str, Any]) -> None:
         ip = input_json.get("ip")
-        if not ip:
+        if not ip or not isinstance(ip, str):
             raise ValueError("ip is required")
 
-        platform = input_json.get("platform", "").lower()
+        platform = str(input_json.get("platform", "")).lower()
         if platform not in ("paloalto", "palo_alto", "fortinet", "fortigate"):
             raise ValueError("platform must be 'paloalto' or 'fortinet'")
 
-        # Sanity: validate IPv4/IPv6 format
-        import re
-
+        # Strict IPv4/IPv6 validation
         ip_stripped = ip.strip()
-        if not re.match(r"^[\d.:a-fA-F]+$", ip_stripped):
-            raise ValueError(f"Invalid IP address format: {ip_stripped}")
+        try:
+            ipaddress.ip_address(ip_stripped)
+        except ValueError:
+            raise ValueError(f"Invalid IP address format: {ip_stripped}") from None
+
+        address_group = input_json.get("address_group", "blocked")
+        _validate_address_group(address_group)
 
     def get_required_secrets(self) -> list[str]:
         return [
@@ -129,7 +151,9 @@ class FirewallBlockIPNode(BaseNodePlugin):
 
         reason: str = context.input_json.get("reason", "SOC automated containment")
         duration_min: int = int(context.input_json.get("duration_min", 0))
-        address_group: str = context.input_json.get("address_group", "blocked")
+        address_group: str = _validate_address_group(
+            context.input_json.get("address_group", "blocked")
+        )
         dry_run: bool = context.mode == "dry_run"
 
         firewall_url: str = context.input_json.get(
@@ -195,14 +219,16 @@ class FirewallBlockIPNode(BaseNodePlugin):
                 "blocked": False,
             }
 
-        # Schedule auto-removal if duration specified
+        # Warn explicitly when duration_min > 0: this plugin does not schedule
+        # automatic unblocking on the firewall.
+        auto_unblock_warning: str | None = None
         if duration_min > 0:
-            logger.info(
-                "[%s] IP %s block will auto-expire in %d min",
-                context.run_id,
-                ip,
-                duration_min,
+            auto_unblock_warning = (
+                f"duration_min={duration_min} requested, but automatic firewall "
+                "unblocking is not implemented; IP remains blocked until removed manually "
+                "or by an external scheduler."
             )
+            logger.warning("[%s] %s (ip=%s)", context.run_id, auto_unblock_warning, ip)
 
         _audit(
             action="firewall_block_ip",
@@ -213,16 +239,20 @@ class FirewallBlockIPNode(BaseNodePlugin):
             detail=f"platform={platform} group={address_group} reason={reason} duration_min={duration_min}",
         )
 
-        return {
+        output: dict[str, Any] = {
             "status": "success",
             "ip": ip,
             "platform": platform,
             "blocked": True,
             "address_group": address_group,
             "duration_min": duration_min,
+            "auto_unblock_supported": False,
             "reason": reason,
             "response": result,
         }
+        if auto_unblock_warning:
+            output["warning"] = auto_unblock_warning
+        return output
 
     # ===================================================================
     # Palo Alto PAN-OS
@@ -251,6 +281,8 @@ class FirewallBlockIPNode(BaseNodePlugin):
         if not is_safe:
             raise ValueError(f"Firewall URL blocked by SSRF sandbox: {reason_block}")
 
+        address_group = _validate_address_group(address_group)
+
         # XPath to add member to the address group
         xpath = (
             f"/config/devices/entry[@name='localhost.localdomain']"
@@ -267,7 +299,7 @@ class FirewallBlockIPNode(BaseNodePlugin):
             "[%s] Palo Alto API: add %s to group %s", context.run_id, ip, address_group
         )
 
-        verify_ssl = bool(context.input_json.get("verify_ssl", False))
+        verify_ssl = bool(context.input_json.get("verify_ssl", True))
         async with httpx.AsyncClient(
             timeout=httpx.Timeout(timeout),
             verify=verify_ssl,
@@ -309,7 +341,7 @@ class FirewallBlockIPNode(BaseNodePlugin):
     ) -> None:
         """Issue a PAN-OS commit to activate pending config changes."""
         commit_url = firewall_url
-        verify_ssl = bool(context.input_json.get("verify_ssl", False))
+        verify_ssl = bool(context.input_json.get("verify_ssl", True))
 
         async with httpx.AsyncClient(
             timeout=httpx.Timeout(60.0),
@@ -360,6 +392,8 @@ class FirewallBlockIPNode(BaseNodePlugin):
         if not is_safe:
             raise ValueError(f"Firewall URL blocked by SSRF sandbox: {reason_block}")
 
+        address_group = _validate_address_group(address_group)
+
         base = firewall_url.rstrip("/")
         url = f"{base}/api/v2/cmdb/firewall/addrgrp/{address_group}/member"
 
@@ -377,7 +411,7 @@ class FirewallBlockIPNode(BaseNodePlugin):
             "[%s] FortiGate API: add %s to group %s", context.run_id, ip, address_group
         )
 
-        verify_ssl = bool(context.input_json.get("verify_ssl", False))
+        verify_ssl = bool(context.input_json.get("verify_ssl", True))
         async with httpx.AsyncClient(
             timeout=httpx.Timeout(30.0),
             verify=verify_ssl,

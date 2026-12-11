@@ -10,15 +10,109 @@ callable from any playbook that needs automated containment.
 
 from __future__ import annotations
 
+import base64
+import ipaddress
 import logging
+import os
+import re
 from datetime import UTC, datetime
 from typing import Any
+from urllib.parse import urlparse
 
 from core.config import settings
 
 from ..base_node import BaseNodePlugin, NodeExecutionContext
 
 logger = logging.getLogger(__name__)
+
+# Strict whitelists to prevent PowerShell/WinRM command injection and LDAP abuse.
+_USERNAME_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+_HOSTNAME_RE = re.compile(
+    r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
+    r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$"
+)
+
+# Static PowerShell scripts (zero string interpolation; all dynamic values are
+# passed via environment variables and typed ScriptBlock -ArgumentList params).
+_WINRM_DISABLE_PS_SCRIPT = (
+    "$ErrorActionPreference = 'Stop'; "
+    "$secure = ConvertTo-SecureString -String $env:SOC_AD_BIND_PASSWORD -AsPlainText -Force; "
+    "$cred = New-Object System.Management.Automation.PSCredential($env:SOC_AD_BIND_USER, $secure); "
+    "Invoke-Command -ComputerName $env:SOC_AD_TARGET_HOST -Credential $cred "
+    "-ArgumentList $env:SOC_AD_USERNAME, $env:SOC_AD_DESCRIPTION "
+    "-ScriptBlock { "
+    "param([string]$TargetUser, [string]$DisableDesc) "
+    "Import-Module ActiveDirectory -ErrorAction Stop; "
+    "$user = Get-ADUser -Identity $TargetUser -ErrorAction Stop; "
+    "Disable-ADAccount -Identity $user.DistinguishedName -Confirm:$false; "
+    "Set-ADUser -Identity $user.DistinguishedName -Description $DisableDesc; "
+    "Write-Output $user.DistinguishedName "
+    "}"
+)
+
+_WINRM_CHECK_USER_PS_SCRIPT = (
+    "$ErrorActionPreference = 'Stop'; "
+    "$u = $env:SOC_AD_USERNAME; "
+    "$s = [adsisearcher]\"(samaccountname=$u)\"; "
+    "$r = $s.FindOne(); "
+    "if ($r) { 'FOUND' } else { 'NOTFOUND' }"
+)
+
+
+def _encode_powershell_command(script: str) -> str:
+    """Encode a PowerShell script as UTF-16LE Base64 for -EncodedCommand."""
+    return base64.b64encode(script.encode("utf-16-le")).decode("ascii")
+
+
+def _validate_username(username: Any) -> str:
+    """Validate AD sAMAccountName against a strict character whitelist."""
+    if not isinstance(username, str):
+        raise ValueError("username (samAccountName) must be a string")
+    cleaned = username.strip()
+    if not cleaned or not _USERNAME_RE.fullmatch(cleaned):
+        raise ValueError(
+            "Invalid username: only alphanumeric characters, '.', '_', and '-' "
+            "(1-64 chars) are allowed"
+        )
+    return cleaned
+
+
+def _validate_target_host(target_host: Any) -> str:
+    """Validate WinRM target host (strict DNS hostname or IPv4/IPv6 address)."""
+    if not isinstance(target_host, str):
+        raise ValueError("target_host must be a string")
+    raw = target_host.strip()
+    if not raw:
+        raise ValueError("target_host is required")
+
+    candidate = raw
+    if "://" in raw:
+        parsed = urlparse(raw)
+        if parsed.path not in ("", "/") or parsed.query or parsed.fragment:
+            raise ValueError(f"Invalid target_host URL: {raw!r}")
+        candidate = parsed.hostname or ""
+
+    if not candidate or len(candidate) > 253:
+        raise ValueError(f"Invalid target_host: {target_host!r}")
+
+    try:
+        ipaddress.ip_address(candidate)
+        return candidate
+    except ValueError:
+        pass
+
+    if not _HOSTNAME_RE.fullmatch(candidate):
+        raise ValueError(
+            f"Invalid target_host {target_host!r}: must be a valid hostname or IP address"
+        )
+    return candidate
+
+
+def _sanitize_reason(reason: Any) -> str:
+    """Strip control characters and bound length for audit descriptions."""
+    text = str(reason or "SOC automated containment")
+    cleaned = re.sub(r"[\x00-\x1f\x7f]+", " ", text).strip()
+    return (cleaned or "SOC automated containment")[:256]
 
 # ---------------------------------------------------------------------------
 # Audit helper — every SOAR action must leave an audit trail
@@ -90,6 +184,11 @@ class ADDisableAccountNode(BaseNodePlugin):
         username = input_json.get("username")
         if not username:
             raise ValueError("username (samAccountName) is required")
+        _validate_username(username)
+
+        dc = input_json.get("domain_controller")
+        if dc:
+            _validate_target_host(dc)
 
     def get_required_secrets(self) -> list[str]:
         return [
@@ -312,30 +411,41 @@ class ADDisableAccountNode(BaseNodePlugin):
     ) -> dict[str, Any]:
         import asyncio
 
-        ps_script = (
-            f'$secure = ConvertTo-SecureString "{bind_password}" -AsPlainText -Force; '
-            f'$cred = New-Object System.Management.Automation.PSCredential("{bind_user}", $secure); '
-            f"Invoke-Command -ComputerName {target_host} -Credential $cred -ScriptBlock {{"
-            f"  Import-Module ActiveDirectory -ErrorAction Stop; "
-            f'  $user = Get-ADUser -Identity "{username}" -ErrorAction Stop; '
-            f"  Disable-ADAccount -Identity $user.DistinguishedName -Confirm:$false; "
-            f'  Set-ADUser -Identity $user.DistinguishedName -Description "SOC Copilot: disabled {datetime.now(UTC).isoformat()} — {reason}"; '
-            f"  Write-Output $user.DistinguishedName; "
-            f"}}"
+        safe_host = _validate_target_host(target_host)
+        safe_username = _validate_username(username)
+        safe_reason = _sanitize_reason(reason)
+        description = (
+            f"SOC Copilot: disabled {datetime.now(UTC).isoformat()} — {safe_reason}"
         )
 
-        cmd = ["pwsh", "-NoProfile", "-NonInteractive", "-Command", ps_script]
+        encoded_cmd = _encode_powershell_command(_WINRM_DISABLE_PS_SCRIPT)
+        cmd = [
+            "pwsh",
+            "-NoProfile",
+            "-NonInteractive",
+            "-EncodedCommand",
+            encoded_cmd,
+        ]
+        env = {
+            **os.environ,
+            "SOC_AD_BIND_USER": bind_user,
+            "SOC_AD_BIND_PASSWORD": bind_password,
+            "SOC_AD_TARGET_HOST": safe_host,
+            "SOC_AD_USERNAME": safe_username,
+            "SOC_AD_DESCRIPTION": description,
+        }
 
         logger.info(
             "[%s] Invoking PowerShell via WinRM for AD disable (host=%s)",
             context.run_id,
-            target_host,
+            safe_host,
         )
 
         proc = await asyncio.create_subprocess_exec(
             *cmd,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
+            env=env,
         )
 
         stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=60)
@@ -366,17 +476,18 @@ class ADDisableAccountNode(BaseNodePlugin):
             if transport == "winrm":
                 import asyncio
 
-                ps = (
-                    f'$s = [adsisearcher]"(samaccountname={username})"; '
-                    "$r = $s.FindOne(); if ($r) { 'FOUND' } else { 'NOTFOUND' }"
-                )
+                safe_username = _validate_username(username)
+                encoded_cmd = _encode_powershell_command(_WINRM_CHECK_USER_PS_SCRIPT)
+                env = {**os.environ, "SOC_AD_USERNAME": safe_username}
                 proc = await asyncio.create_subprocess_exec(
                     "pwsh",
                     "-NoProfile",
-                    "-Command",
-                    ps,
+                    "-NonInteractive",
+                    "-EncodedCommand",
+                    encoded_cmd,
                     stdout=asyncio.subprocess.PIPE,
                     stderr=asyncio.subprocess.PIPE,
+                    env=env,
                 )
                 stdout, _ = await asyncio.wait_for(proc.communicate(), timeout=30)
                 return b"FOUND" in stdout

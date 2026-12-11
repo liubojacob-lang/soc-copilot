@@ -436,9 +436,17 @@ async def export_alerts(
 
     # Apply filters
     if severity:
-        query = query.where(SecurityAlert.severity == severity)
+        severities = [s.strip().lower() for s in severity.split(",") if s.strip()]
+        if len(severities) == 1:
+            query = query.where(SecurityAlert.severity == severities[0])
+        elif len(severities) > 1:
+            query = query.where(SecurityAlert.severity.in_(severities))
     if status:
-        query = query.where(SecurityAlert.status == status)
+        statuses = [s.strip().lower() for s in status.split(",") if s.strip()]
+        if len(statuses) == 1:
+            query = query.where(SecurityAlert.status == statuses[0])
+        elif len(statuses) > 1:
+            query = query.where(SecurityAlert.status.in_(statuses))
     if date_from:
         query = query.where(SecurityAlert.created_at >= date_from)
     if date_to:

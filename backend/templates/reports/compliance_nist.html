@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<title>NIST CSF Compliance Report — {{ title or "Incident" }}</title>
+<title>NIST CSF 合规评估报告 — {{ title or "安全事件" }}</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
-  body { font-family:'Helvetica Neue',Arial,sans-serif; font-size:11pt; line-height:1.6; color:#333; margin:40px; }
+  body { font-family:'PingFang SC','Microsoft YaHei','Noto Sans SC','Helvetica Neue',Arial,sans-serif; font-size:11pt; line-height:1.6; color:#333; margin:40px; }
   .header { border-bottom:3px solid #006633; padding-bottom:20px; margin-bottom:30px; }
   .header h1 { font-size:22pt; color:#006633; }
   .meta { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:12px; font-size:9pt; color:#666; }
@@ -35,101 +35,101 @@
   ul { padding-left:20px; }
   li { margin-bottom:4px; }
   .footer { margin-top:40px; padding-top:15px; border-top:1px solid #ddd; font-size:9pt; color:#999; text-align:center; }
-  .confidential { background:#dc3545; color:#fff; padding:4px 12px; font-size:8pt; text-transform:uppercase; letter-spacing:1px; margin-bottom:10px; }
+  .confidential { background:#dc3545; color:#fff; padding:4px 12px; font-size:8pt; letter-spacing:1px; margin-bottom:10px; }
 </style>
 </head>
 <body>
-<div class="confidential">CONFIDENTIAL — NIST CSF COMPLIANCE DOCUMENT</div>
+<div class="confidential">机密文档 — NIST CSF 网络安全框架合规档案</div>
 
 <div class="header">
-  <h1>NIST Cybersecurity Framework (CSF) 2.0 — Incident Compliance Report</h1>
+  <h1>NIST 网络安全框架（CSF 2.0）— 安全事件合规报告</h1>
   <div class="meta">
-    <div><span class="lbl">Report ID:</span> {{ report_id or "N/A" }}</div>
-    <div><span class="lbl">Generated:</span> {{ generated_at }}</div>
-    <div><span class="lbl">Incident ID:</span> {{ incident_id or "N/A" }}</div>
-    <div><span class="lbl">Severity:</span> {{ severity or "N/A" }}</div>
-    <div><span class="lbl">Incident Type:</span> {{ incident_type or "N/A" }}</div>
-    <div><span class="lbl">Status:</span> {{ status or "N/A" }}</div>
+    <div><span class="lbl">报告编号：</span> {{ report_id or "无" }}</div>
+    <div><span class="lbl">生成时间：</span> {{ generated_at }}</div>
+    <div><span class="lbl">事件编号：</span> {{ incident_id or "无" }}</div>
+    <div><span class="lbl">严重级别：</span> {{ severity or "无" }}</div>
+    <div><span class="lbl">事件类型：</span> {{ incident_type or "无" }}</div>
+    <div><span class="lbl">当前状态：</span> {{ status or "无" }}</div>
   </div>
 </div>
 
-<!-- 1. Summary -->
-<h2>1. Incident Summary</h2>
-<p>{{ summary or description or "No summary provided." }}</p>
+<!-- 1. 摘要 -->
+<h2>1. 事件摘要</h2>
+<p>{{ summary or description or "暂无事件摘要。" }}</p>
 
 <div class="nist-box nist-detect">
-  <strong>NIST CSF Context:</strong> This incident triggered DETECT (DE) function controls, specifically DE.AE (Anomalies and Events) and DE.CM (Continuous Monitoring). The following sections document the incident through all five CSF Functions.
+  <strong>NIST CSF 映射背景：</strong> 本次安全事件触发了 <strong>检测（DETECT / DE）</strong>核心职能控制项，特别是 DE.AE（异常与事件分析）及 DE.CM（持续安全监测）。下文按 NIST CSF 五大核心职能完整呈现本次事件处置与成熟度评估。
 </div>
 
-<!-- 2. Current Profile Assessment -->
-<h2>2. NIST CSF Current Profile Assessment</h2>
-<p>The following summarizes the current maturity profile of the affected control areas:</p>
+<!-- 2. 当前成熟度画像 -->
+<h2>2. NIST CSF 当前成熟度画像评估</h2>
+<p>下表汇总受影响安全控制域当前的成熟度等级与差距分析：</p>
 
 <table>
-  <tr><th>CSF Function</th><th>Maturity Tier</th><th>Score</th><th>Gap Assessment</th></tr>
+  <tr><th>CSF 核心职能</th><th>成熟度等级</th><th>当前得分</th><th>差距评估</th></tr>
   <tr>
-    <td>IDENTIFY (ID)</td>
+    <td>识别（IDENTIFY / ID）</td>
     <td><span class="tier-badge tier-2">Tier 2</span></td>
     <td>
       65%
       <div class="score-bar"><div class="score-fill" style="width:65%"></div></div>
     </td>
-    <td>Asset inventory requires enhancement</td>
+    <td>资产清点与台账自动化能力仍需加强</td>
   </tr>
   <tr>
-    <td>PROTECT (PR)</td>
+    <td>防护（PROTECT / PR）</td>
     <td><span class="tier-badge tier-3">Tier 3</span></td>
     <td>
       75%
       <div class="score-bar"><div class="score-fill" style="width:75%"></div></div>
     </td>
-    <td>Access controls partially automated</td>
+    <td>访问控制已实现部分自动化管理</td>
   </tr>
   <tr>
-    <td>DETECT (DE)</td>
+    <td>检测（DETECT / DE）</td>
     <td><span class="tier-badge tier-3">Tier 3</span></td>
     <td>
       80%
       <div class="score-bar"><div class="score-fill" style="width:80%"></div></div>
     </td>
-    <td>Continuous monitoring active</td>
+    <td>持续监测与实时告警能力运行正常</td>
   </tr>
   <tr>
-    <td>RESPOND (RS)</td>
+    <td>响应（RESPOND / RS）</td>
     <td><span class="tier-badge tier-2">Tier 2</span></td>
     <td>
       60%
       <div class="score-bar"><div class="score-fill" style="width:60%"></div></div>
     </td>
-    <td>Response procedures partially documented</td>
+    <td>应急响应预案尚需进一步标准化与演练</td>
   </tr>
   <tr>
-    <td>RECOVER (RC)</td>
+    <td>恢复（RECOVER / RC）</td>
     <td><span class="tier-badge tier-2">Tier 2</span></td>
     <td>
       55%
       <div class="score-bar"><div class="score-fill" style="width:55%"></div></div>
     </td>
-    <td>Recovery plans need testing</td>
+    <td>灾备恢复计划需定期开展实操验证</td>
   </tr>
 </table>
 
-<!-- 3. FUNCTION: IDENTIFY -->
-<h2>3. IDENTIFY (ID) — {{ nist_controls | selectattr('function', 'equalto', 'IDENTIFY (ID)') | map(attribute='category') | join(', ') or "Asset Management" }}</h2>
+<!-- 3. 识别 IDENTIFY -->
+<h2>3. 识别（IDENTIFY / ID）— {{ nist_controls | selectattr('function', 'equalto', '识别（IDENTIFY / ID）') | map(attribute='category') | join('、') or "资产管理" }}</h2>
 
 <div class="nist-box nist-identify">
-  <h3>ID.AM — Asset Management</h3>
-  <p>Physical and software assets are inventoried and managed consistent with their relative importance to organizational objectives and the organization's risk strategy.</p>
-  
+  <h3>ID.AM — 资产管理</h3>
+  <p>根据业务重要性与风险管理策略，对物理资产与软件资产进行全面清点与分级管理。</p>
+
   {% if affected_assets %}
   <table>
-    <tr><th>Asset</th><th>IP</th><th>Criticality</th><th>Data Classification</th></tr>
+    <tr><th>资产名称</th><th>IP 地址</th><th>重要级别</th><th>数据密级</th></tr>
     {% for asset in affected_assets %}
     <tr>
-      <td>{{ asset.hostname or asset.name or "N/A" }}</td>
-      <td>{{ asset.ip or "N/A" }}</td>
-      <td>{{ asset.criticality or "medium" }}</td>
-      <td>{{ asset.data_classification or "Internal" }}</td>
+      <td>{{ asset.hostname or asset.name or "无" }}</td>
+      <td>{{ asset.ip or "无" }}</td>
+      <td>{{ asset.criticality or "中" }}</td>
+      <td>{{ asset.data_classification or "内部" }}</td>
     </tr>
     {% endfor %}
   </table>
@@ -137,80 +137,80 @@
 </div>
 
 <div class="nist-box nist-identify">
-  <h3>ID.RA — Risk Assessment</h3>
-  <p>Risk to organizational operations, assets, and individuals are identified and documented.</p>
+  <h3>ID.RA — 风险评估</h3>
+  <p>识别并记录可能影响组织业务运行、信息资产及个人权益的网络安全风险。</p>
   <ul>
-    <li><strong>Threat Source:</strong> {{ threat_source or "To be determined" }}</li>
-    <li><strong>Vulnerability Exploited:</strong> {{ vulnerability or "Under investigation" }}</li>
-    <li><strong>Business Impact:</strong> {{ business_impact or "Under assessment" }}</li>
-    <li><strong>Risk Score:</strong> {{ risk_score or "TBD" }}/100</li>
+    <li><strong>威胁来源：</strong> {{ threat_source or "待确认" }}</li>
+    <li><strong>被利用漏洞：</strong> {{ vulnerability or "调查分析中" }}</li>
+    <li><strong>业务影响：</strong> {{ business_impact or "评估中" }}</li>
+    <li><strong>综合风险评分：</strong> {{ risk_score or "待定" }}/100</li>
   </ul>
 </div>
 
-<!-- 4. FUNCTION: PROTECT -->
-<h2>4. PROTECT (PR)</h2>
+<!-- 4. 防护 PROTECT -->
+<h2>4. 防护（PROTECT / PR）</h2>
 
 <div class="nist-box nist-protect">
-  <h3>PR.AC — Identity Management, Authentication and Access Control</h3>
-  <p>Access to physical and logical assets is limited to authorized users, processes, and devices.</p>
+  <h3>PR.AC — 身份鉴别与访问控制</h3>
+  <p>严格限制物理与逻辑资产的访问权限，确保仅授权用户、进程及终端可访问。</p>
   <ul>
-    <li><strong>Unauthorized Access Detected:</strong> {{ "Yes" if incident_type and 'access' in incident_type|lower else "Under review" }}</li>
-    <li><strong>MFA Status:</strong> {{ mfa_status or "Not confirmed" }}</li>
-    <li><strong>Privileged Account Review:</strong> Triggered</li>
+    <li><strong>是否检测到未授权访问：</strong> {{ "是" if incident_type and 'access' in incident_type|lower else "核查中" }}</li>
+    <li><strong>多因素认证（MFA）状态：</strong> {{ mfa_status or "待确认" }}</li>
+    <li><strong>特权账号审计：</strong> 已触发复核</li>
   </ul>
 </div>
 
 <div class="nist-box nist-protect">
-  <h3>PR.DS — Data Security</h3>
-  <p>Information and records are managed consistent with risk strategy.</p>
+  <h3>PR.DS — 数据安全防护</h3>
+  <p>依据组织风险管理策略，保障核心信息与记录全生命周期的机密性、完整性与可用性。</p>
   <ul>
-    <li><strong>Data at Rest Encryption:</strong> {{ data_at_rest_encrypted or "Verified" }}</li>
-    <li><strong>Data in Transit Encryption:</strong> {{ data_in_transit_encrypted or "Verified" }}</li>
-    <li><strong>Data Loss Prevention:</strong> {{ dlp_status or "Monitored" }}</li>
+    <li><strong>静态存储加密：</strong> {{ data_at_rest_encrypted or "已验证" }}</li>
+    <li><strong>网络传输加密：</strong> {{ data_in_transit_encrypted or "已验证" }}</li>
+    <li><strong>数据防泄漏（DLP）：</strong> {{ dlp_status or "持续监控中" }}</li>
   </ul>
 </div>
 
-<!-- 5. FUNCTION: DETECT -->
-<h2>5. DETECT (DE)</h2>
+<!-- 5. 检测 DETECT -->
+<h2>5. 检测（DETECT / DE）</h2>
 
 <div class="nist-box nist-detect">
-  <h3>DE.AE — Anomalies and Events</h3>
-  <p>Anomalous activity is detected, and the potential impact of events is understood.</p>
+  <h3>DE.AE — 异常与安全事件分析</h3>
+  <p>及时发现异常行为，准确研判潜在安全事件的攻击路径与影响面。</p>
   <ul>
-    <li><strong>Detection Method:</strong> {{ detection_method or "Automated alert from security monitoring" }}</li>
-    <li><strong>Alert Source:</strong> {{ alert_source or "SOC Copilot" }}</li>
-    <li><strong>Detection Time:</strong> {{ detection_time or generated_at }}</li>
-    <li><strong>Time to Detect:</strong> {{ time_to_detect or "Under calculation" }}</li>
+    <li><strong>检测方式：</strong> {{ detection_method or "安全监控系统自动化告警检测" }}</li>
+    <li><strong>告警来源：</strong> {{ alert_source or "SOC Copilot" }}</li>
+    <li><strong>检测发现时间：</strong> {{ detection_time or generated_at }}</li>
+    <li><strong>平均检测时间（TTD）：</strong> {{ time_to_detect or "计算中" }}</li>
   </ul>
 </div>
 
 <div class="nist-box nist-detect">
-  <h3>DE.CM — Continuous Monitoring</h3>
-  <p>Information systems and assets are monitored to identify cybersecurity events and verify the effectiveness of protective measures.</p>
+  <h3>DE.CM — 持续安全监测</h3>
+  <p>对信息系统与关键资产开展 7×24 小时持续监测，及时发现异常并验证安全防护有效性。</p>
   <ul>
-    <li><strong>Monitoring Coverage:</strong> SIEM, endpoint, network</li>
-    <li><strong>Alert Correlation:</strong> {{ "Yes" if incident_type else "N/A" }}</li>
-    <li><strong>Baseline Comparison:</strong> Anomaly detected vs. baseline</li>
+    <li><strong>监测覆盖范围：</strong> SIEM 日志、终端安全（EDR）、网络流量</li>
+    <li><strong>多源关联分析：</strong> {{ "已启用" if incident_type else "不适用" }}</li>
+    <li><strong>基线偏离比对：</strong> 检测到显著偏离正常行为基线的异常</li>
   </ul>
 </div>
 
-<!-- 6. FUNCTION: RESPOND -->
-<h2>6. RESPOND (RS)</h2>
+<!-- 6. 响应 RESPOND -->
+<h2>6. 响应（RESPOND / RS）</h2>
 
 <div class="nist-box nist-respond">
-  <h3>RS.RP — Response Planning</h3>
-  <p>Response processes and procedures are executed and maintained to ensure timely response to detected cybersecurity incidents.</p>
+  <h3>RS.RP — 响应预案执行</h3>
+  <p>规范执行应急响应流程，确保安全事件发生后得到迅速、有序的遏制与处置。</p>
   <ul>
-    <li><strong>IR Plan Invoked:</strong> Yes</li>
-    <li><strong>IR Team Notified:</strong> {{ ir_team_notified_at or "Immediately upon detection" }}</li>
-    <li><strong>Response Classification:</strong> {{ severity or "N/A" }}</li>
+    <li><strong>应急预案启动：</strong> 已启动</li>
+    <li><strong>应急团队通知时间：</strong> {{ ir_team_notified_at or "发现后立即通知" }}</li>
+    <li><strong>事件响应级别：</strong> {{ severity or "无" }}</li>
   </ul>
 </div>
 
 <div class="nist-box nist-respond">
-  <h3>RS.AN — Analysis</h3>
-  <p>Analysis is conducted to ensure adequate response and support recovery activities.</p>
-  <h4>Timeline</h4>
+  <h3>RS.AN — 事件调查分析</h3>
+  <p>深入开展取证与溯源分析，为应急遏制与系统恢复提供决策支撑。</p>
+  <h4>事件时间线</h4>
   {% if timeline %}
   {% for evt in timeline %}
   <div style="margin-bottom:6px; padding-left:14px; border-left:2px solid #009933;">
@@ -218,16 +218,16 @@
   </div>
   {% endfor %}
   {% else %}
-  <p>No timeline recorded.</p>
+  <p>暂无时间线记录。</p>
   {% endif %}
 </div>
 
 <div class="nist-box nist-respond">
-  <h3>RS.MI — Mitigation</h3>
-  <p>Activities are performed to prevent expansion of an event, mitigate its effects, and eradicate the incident.</p>
+  <h3>RS.MI — 缓解与根除</h3>
+  <p>采取隔离、封禁与清理等举措，阻断攻击扩散并彻底根除安全隐患。</p>
   <ul>
-    <li><strong>Containment:</strong> {{ containment or "Executed" }}</li>
-    <li><strong>Eradication:</strong> {{ eradication or "In progress" }}</li>
+    <li><strong>遏制措施：</strong> {{ containment or "已执行" }}</li>
+    <li><strong>根除进度：</strong> {{ eradication or "进行中" }}</li>
     {% if response_measures %}
     {% for action in response_measures %}
     <li>{{ action.description or action }}</li>
@@ -236,86 +236,86 @@
   </ul>
 </div>
 
-<!-- 7. FUNCTION: RECOVER -->
-<h2>7. RECOVER (RC)</h2>
+<!-- 7. 恢复 RECOVER -->
+<h2>7. 恢复（RECOVER / RC）</h2>
 
 <div class="nist-box nist-recover">
-  <h3>RC.RP — Recovery Planning</h3>
-  <p>Recovery processes and procedures are executed and maintained to ensure timely restoration of systems and assets.</p>
+  <h3>RC.RP — 业务恢复计划</h3>
+  <p>有序执行系统恢复流程，尽快恢复受影响资产与核心业务正常运行。</p>
   <ul>
-    <li><strong>Recovery Status:</strong> {{ recovery or "In progress" }}</li>
-    <li><strong>Systems Restored:</strong> {{ restored_systems or "Pending" }}</li>
-    <li><strong>Recovery Time Objective:</strong> {{ rto or "To be defined" }}</li>
+    <li><strong>恢复状态：</strong> {{ recovery or "进行中" }}</li>
+    <li><strong>已恢复系统：</strong> {{ restored_systems or "待确认" }}</li>
+    <li><strong>恢复时间目标（RTO）：</strong> {{ rto or "待定义" }}</li>
   </ul>
 </div>
 
 <div class="nist-box nist-recover">
-  <h3>RC.IM — Improvements</h3>
-  <p>Recovery planning and processes are improved by incorporating lessons learned.</p>
+  <h3>RC.IM — 持续改进</h3>
+  <p>将安全事件复盘经验转化为长期防护能力与响应流程优化。</p>
   <ul>
-    <li><strong>Lessons Learned:</strong> {{ lessons_learned or "Pending post-incident review" }}</li>
+    <li><strong>复盘总结：</strong> {{ lessons_learned or "待事后复盘补充" }}</li>
     {% if recommendations %}
-    <h4>Improvement Actions:</h4>
+    <h4>改进项清单：</h4>
     {% for rec in recommendations %}
     <li>{{ rec }}</li>
     {% endfor %}
     {% else %}
-    <li>Update IR playbooks with findings</li>
-    <li>Enhance monitoring rules for similar patterns</li>
-    <li>Conduct tabletop exercise within 30 days</li>
+    <li>结合本次研判发现更新应急响应编排剧本</li>
+    <li>针对相似攻击手法补充优化实时检测规则</li>
+    <li>30 天内组织一次应急响应桌面推演</li>
     {% endif %}
   </ul>
 </div>
 
-<!-- 8. NIST CSF Control Cross-Reference -->
-<h2>8. NIST CSF Category Cross-Reference</h2>
+<!-- 8. 交叉映射 -->
+<h2>8. NIST CSF 控制分类交叉映射</h2>
 <table>
-  <tr><th>Function</th><th>Category</th><th>Description</th><th>Status</th></tr>
+  <tr><th>核心职能</th><th>控制分类</th><th>说明</th><th>触发状态</th></tr>
   {% for ctrl in nist_controls %}
   <tr style="{% if ctrl.applicable %}background:#fff3cd;{% endif %}">
     <td><strong>{{ ctrl.function }}</strong></td>
     <td>{{ ctrl.category }}</td>
     <td>{{ ctrl.description }}</td>
-    <td>{% if ctrl.applicable %}🔴 Triggered{% else %}⚪ N/A{% endif %}</td>
+    <td>{% if ctrl.applicable %}🔴 已触发{% else %}⚪ 未涉及{% endif %}</td>
   </tr>
   {% endfor %}
 </table>
 
-<!-- 9. IOC Summary -->
-<h2>9. Indicators of Compromise</h2>
+<!-- 9. IOC 汇总 -->
+<h2>9. 失陷指标（IOC）汇总</h2>
 {% if iocs %}
 <table>
-  <tr><th>Type</th><th>Value</th><th>Severity</th></tr>
+  <tr><th>类型</th><th>指标值</th><th>严重级别</th></tr>
   {% for ioc in iocs %}
   <tr><td>{{ ioc.type }}</td><td><code>{{ ioc.value }}</code></td><td>{{ ioc.severity }}</td></tr>
   {% endfor %}
 </table>
 {% else %}
-<p>No IOCs identified.</p>
+<p>暂未识别到失陷指标。</p>
 {% endif %}
 
-<!-- 10. Target Profile -->
-<h2>10. Target Profile Recommendations</h2>
+<!-- 10. 目标成熟度建议 -->
+<h2>10. 目标成熟度提升路线</h2>
 <div class="nist-box nist-identify">
-  <h3>Moving from Current to Target Profile</h3>
+  <h3>从当前画像向目标画像演进计划</h3>
   <table>
-    <tr><th>Gap Area</th><th>Current Tier</th><th>Target Tier</th><th>Action Plan</th></tr>
-    <tr><td>Asset Management</td><td>Tier 2</td><td>Tier 3</td><td>Implement automated asset discovery</td></tr>
-    <tr><td>Response Planning</td><td>Tier 2</td><td>Tier 3</td><td>Standardize IR playbooks; automate escalation</td></tr>
-    <tr><td>Recovery Planning</td><td>Tier 2</td><td>Tier 3</td><td>Conduct regular recovery drills</td></tr>
+    <tr><th>待改进域</th><th>当前等级</th><th>目标等级</th><th>改进计划</th></tr>
+    <tr><td>资产管理</td><td>Tier 2</td><td>Tier 3</td><td>建设自动化资产发现与风险画像同步机制</td></tr>
+    <tr><td>响应规划</td><td>Tier 2</td><td>Tier 3</td><td>标准化 SOAR 应急编排剧本与自动升级流转</td></tr>
+    <tr><td>恢复规划</td><td>Tier 2</td><td>Tier 3</td><td>建立常态化灾备恢复演练与 RTO 验证机制</td></tr>
   </table>
 </div>
 
 <table>
-  <tr><th>Role</th><th>Name</th><th>Signature</th><th>Date</th></tr>
-  <tr><td>Prepared by:</td><td>_________________</td><td>_________________</td><td>_________________</td></tr>
-  <tr><td>Reviewed by:</td><td>_________________</td><td>_________________</td><td>_________________</td></tr>
+  <tr><th>审批角色</th><th>姓名</th><th>签名</th><th>日期</th></tr>
+  <tr><td>编制人：</td><td>_________________</td><td>_________________</td><td>_________________</td></tr>
+  <tr><td>复核人：</td><td>_________________</td><td>_________________</td><td>_________________</td></tr>
 </table>
 
 <div class="footer">
-  <p>SOC Copilot — NIST CSF 2.0 Compliance Report</p>
-  <p>Generated: {{ generated_at }} | Version: {{ version }}</p>
-  <p>Framework: NIST Cybersecurity Framework (CSF) 2.0 — Identify, Protect, Detect, Respond, Recover</p>
+  <p>SOC Copilot — NIST CSF 2.0 合规评估报告</p>
+  <p>生成时间：{{ generated_at }} | 版本：{{ version }}</p>
+  <p>参考框架：NIST 网络安全框架（CSF）2.0 — 识别、防护、检测、响应、恢复</p>
 </div>
 </body>
 </html>
